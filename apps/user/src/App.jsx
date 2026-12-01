@@ -6,6 +6,11 @@ import Ledger from './pages/Ledger';
 import Login from './pages/Login';
 import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
+import Suppliers from './pages/Suppliers';
+
+const SUPPLIER_ROLES = [
+  'BMS_OFFICER', 'BMS_MANAGER', 'REQUESTER', 'FAD_ACCOUNTANT', 'APPROVER', 'EXECUTIVE', 'INTERNAL_AUDITOR',
+];
 
 const PLAN_ROLES = ['REQUESTER', 'BUDGET_OWNER', 'FAD_BUDGET', 'APPROVER', 'EXECUTIVE', 'INTERNAL_AUDITOR'];
 
@@ -17,6 +22,7 @@ export default function App() {
   const canBudget = hasRole(...PLAN_ROLES);
   const canControl = hasRole('BUDGET_OWNER', 'FAD_BUDGET', 'EXECUTIVE', 'APPROVER');
   const canLedger = hasRole('FAD_BUDGET', 'INTERNAL_AUDITOR');
+  const canSuppliers = hasRole(...SUPPLIER_ROLES);
 
   return (
     <>
@@ -27,19 +33,21 @@ export default function App() {
           {canControl && <NavLink to="/control">Budget Control</NavLink>}
           {canBudget && <NavLink to="/adjustments">Điều chỉnh</NavLink>}
           {canLedger && <NavLink to="/ledger">Sổ biến động</NavLink>}
+          {canSuppliers && <NavLink to="/suppliers">Nhà cung cấp</NavLink>}
         </nav>
         <span>{user.fullName}</span>
         <button className="secondary" onClick={() => void logout()}>Đăng xuất</button>
       </header>
       <main>
-        {!canBudget && <p>Tài khoản này không có quyền nghiệp vụ ngân sách.</p>}
+        {!canBudget && !canSuppliers && <p>Tài khoản này không có quyền nghiệp vụ.</p>}
         <Routes>
           {canBudget && <Route path="/plans" element={<Plans />} />}
           {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
           {canControl && <Route path="/control" element={<Control />} />}
           {canBudget && <Route path="/adjustments" element={<Adjustments />} />}
           {canLedger && <Route path="/ledger" element={<Ledger />} />}
-          <Route path="*" element={<Navigate to={canBudget ? '/plans' : '/'} replace />} />
+          {canSuppliers && <Route path="/suppliers" element={<Suppliers />} />}
+          <Route path="*" element={<Navigate to={canBudget ? '/plans' : canSuppliers ? '/suppliers' : '/'} replace />} />
         </Routes>
       </main>
     </>
