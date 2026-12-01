@@ -1,0 +1,40 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import { api } from './api';
+
+const Ctx = createContext(null);
+export const useAuth = () => useContext(Ctx);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!sessionStorage.getItem('token')) {
+      setLoading(false);
+      return;
+    }
+    api('/auth/me')
+      .then(setUser)
+      .catch(() => sessionStorage.removeItem('token'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const login = async (username, password) => {
+    const r = await api('/auth/login', { method: 'POST', body: { username, password } });
+    sessionStorage.setItem('token', r.token);
+    setUser(r.user);
+  };
+
+  const logout = async () => {
+    try {
+      await api('/auth/logout', { method: 'POST' });
+    } finally {
+      sessionStorage.removeItem('token');
+      setUser(null);
+    }
+  };
+
+  const hasRole = (...roles) => !!user && user.roles.some((r) => roles.includes(r));
+
+  return <Ctx.Provider value={{ user, loading, login, logout, hasRole }}>{children}</Ctx.Provider>;
+}

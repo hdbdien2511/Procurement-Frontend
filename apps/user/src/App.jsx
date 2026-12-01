@@ -1,0 +1,47 @@
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './auth';
+import Adjustments from './pages/Adjustments';
+import Control from './pages/Control';
+import Ledger from './pages/Ledger';
+import Login from './pages/Login';
+import PlanDetail from './pages/PlanDetail';
+import Plans from './pages/Plans';
+
+const PLAN_ROLES = ['REQUESTER', 'BUDGET_OWNER', 'FAD_BUDGET', 'APPROVER', 'EXECUTIVE', 'INTERNAL_AUDITOR'];
+
+export default function App() {
+  const { user, loading, logout, hasRole } = useAuth();
+  if (loading) return <main>Đang tải...</main>;
+  if (!user) return <Login />;
+
+  const canBudget = hasRole(...PLAN_ROLES);
+  const canControl = hasRole('BUDGET_OWNER', 'FAD_BUDGET', 'EXECUTIVE', 'APPROVER');
+  const canLedger = hasRole('FAD_BUDGET', 'INTERNAL_AUDITOR');
+
+  return (
+    <>
+      <header>
+        <strong>eProcurement HSC</strong>
+        <nav>
+          {canBudget && <NavLink to="/plans">Phiếu dự toán</NavLink>}
+          {canControl && <NavLink to="/control">Budget Control</NavLink>}
+          {canBudget && <NavLink to="/adjustments">Điều chỉnh</NavLink>}
+          {canLedger && <NavLink to="/ledger">Sổ biến động</NavLink>}
+        </nav>
+        <span>{user.fullName}</span>
+        <button className="secondary" onClick={() => void logout()}>Đăng xuất</button>
+      </header>
+      <main>
+        {!canBudget && <p>Tài khoản này không có quyền nghiệp vụ ngân sách.</p>}
+        <Routes>
+          {canBudget && <Route path="/plans" element={<Plans />} />}
+          {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
+          {canControl && <Route path="/control" element={<Control />} />}
+          {canBudget && <Route path="/adjustments" element={<Adjustments />} />}
+          {canLedger && <Route path="/ledger" element={<Ledger />} />}
+          <Route path="*" element={<Navigate to={canBudget ? '/plans' : '/'} replace />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
