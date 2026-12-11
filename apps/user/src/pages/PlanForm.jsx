@@ -6,6 +6,10 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Mã ngừng dùng chỉ còn hiện ở dòng đang chọn nó, để người lập thấy và đổi.
+  const options = (list, current) => list.filter((c) => c.active || c.code === current);
+  const optionText = (c) => `${c.code} - ${c.name}${c.active ? '' : ' (ngừng dùng)'}`;
+
   const setLine = (i, patch) =>
     setV({ ...v, lines: v.lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)) });
   const addLine = () =>
@@ -13,7 +17,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       ...v,
       lines: [
         ...v.lines,
-        { costCode: catalog.costCodes[0]?.code || '', costCenter: catalog.costCenters[0]?.code || '', projectCode: '', amount: 0 },
+        { costCode: catalog.costCodes.find((c) => c.active)?.code || '', costCenter: catalog.costCenters.find((c) => c.active)?.code || '', projectCode: '', amount: 0 },
       ],
     });
   const total = v.lines.reduce((s, l) => s + (Number(l.amount) || 0), 0);
@@ -30,7 +34,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
     }
   };
 
-  const divisionOptions = catalog.divisions.filter((d) => divisions.length === 0 || divisions.includes(d.code));
+  const divisionOptions = options(catalog.divisions, v.division).filter((d) => divisions.length === 0 || divisions.includes(d.code));
 
   return (
     <div className="card">
@@ -62,18 +66,18 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
             <tr key={i}>
               <td>
                 <select value={l.costCode} onChange={(e) => setLine(i, { costCode: e.target.value })}>
-                  {catalog.costCodes.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+                  {options(catalog.costCodes, l.costCode).map((c) => <option key={c.code} value={c.code}>{optionText(c)}</option>)}
                 </select>
               </td>
               <td>
                 <select value={l.costCenter} onChange={(e) => setLine(i, { costCenter: e.target.value })}>
-                  {catalog.costCenters.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+                  {options(catalog.costCenters, l.costCenter).map((c) => <option key={c.code} value={c.code}>{optionText(c)}</option>)}
                 </select>
               </td>
               <td>
                 <select value={l.projectCode} onChange={(e) => setLine(i, { projectCode: e.target.value })}>
                   <option value="">(BAU)</option>
-                  {catalog.projects.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+                  {options(catalog.projects, l.projectCode).map((c) => <option key={c.code} value={c.code}>{optionText(c)}</option>)}
                 </select>
               </td>
               <td className="num">
@@ -90,6 +94,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
         </tfoot>
       </table>
 
+      <p className="muted">Chưa có mã chi phí cần dùng? Đề nghị FAD ngân sách tạo mã trong Danh mục.</p>
       {error && <div className="error">{error}</div>}
       <div className="row" style={{ marginTop: 10 }}>
         <button className="secondary" onClick={addLine}>+ Thêm dòng</button>

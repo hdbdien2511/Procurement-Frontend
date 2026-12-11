@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { useCatalog } from '../catalog';
@@ -9,6 +9,7 @@ export default function PlanDetail() {
   const { id } = useParams();
   const { user, hasRole } = useAuth();
   const catalog = useCatalog();
+  const nav = useNavigate();
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -36,10 +37,11 @@ export default function PlanDetail() {
 
   if (!d || !user) return <>{error ? <div className="error">{error}</div> : 'Đang tải...'}</>;
 
-  const editable = ['DRAFT', 'RETURNED'].includes(d.status) && hasRole('REQUESTER');
+  const editable = ['DRAFT', 'RETURNED'].includes(d.status) && hasRole('REQUESTER', 'FAD_BUDGET');
   const ownerStep = d.status === 'PENDING_OWNER' && hasRole('BUDGET_OWNER');
   const fadStep = d.status === 'PENDING_FAD' && hasRole('FAD_BUDGET');
-  const canDecide = (ownerStep || fadStep) && d.createdBy !== user.id;
+  const isEditor = d.createdBy === user.id || d.editorIds.includes(user.id);
+  const canDecide = (ownerStep || fadStep) && !isEditor;
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
 
   return (
@@ -54,7 +56,7 @@ export default function PlanDetail() {
         <>
           <PlanForm
             catalog={catalog}
-            divisions={user.divisions}
+            divisions={[]}
             lockHeader
             submitLabel="Lưu thay đổi"
             initial={{
@@ -72,7 +74,19 @@ export default function PlanDetail() {
               load();
             }}
           />
-          <button onClick={() => void act('submit')}>Gửi duyệt</button>
+          <button onClick={() => void act('submit')}>Gửi duyệt</button>{' '}
+          <button
+            className="danger"
+            onClick={async () => {
+              if (!window.confirm(`Xóa phiếu #${d.id}?`)) return;
+              try {
+                await api(`/budget-plans/${id}`, { method: 'DELETE' });
+                nav('/plans');
+              } catch (e) {
+                setError(e.message);
+              }
+            }}
+          >Xóa phiếu</button>
         </>
       ) : (
         <table>
@@ -99,8 +113,8 @@ export default function PlanDetail() {
           </div>
         </div>
       )}
-      {(ownerStep || fadStep) && d.createdBy === user.id && (
-        <p className="muted">Bạn là người lập phiếu nên không được tự duyệt.</p>
+      {(ownerStep || fadStep) && isEditor && (
+        <p className="muted">Bạn là người lập hoặc sửa phiếu nên không được tự duyệt.</p>
       )}
 
       <h3>Lịch sử duyệt</h3>

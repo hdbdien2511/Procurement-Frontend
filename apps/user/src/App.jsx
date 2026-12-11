@@ -1,7 +1,10 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import Adjustments from './pages/Adjustments';
+import Catalog from './pages/Catalog';
+import ChangePassword from './pages/ChangePassword';
 import Control from './pages/Control';
+import Import from './pages/Import';
 import Ledger from './pages/Ledger';
 import Login from './pages/Login';
 import PlanDetail from './pages/PlanDetail';
@@ -23,6 +26,7 @@ export default function App() {
   const canControl = hasRole('BUDGET_OWNER', 'FAD_BUDGET', 'EXECUTIVE', 'APPROVER');
   const canLedger = hasRole('FAD_BUDGET', 'INTERNAL_AUDITOR');
   const canSuppliers = hasRole(...SUPPLIER_ROLES);
+  const canAdmin = hasRole('FAD_BUDGET');
 
   return (
     <>
@@ -34,7 +38,10 @@ export default function App() {
           {canBudget && <NavLink to="/adjustments">Điều chỉnh</NavLink>}
           {canLedger && <NavLink to="/ledger">Sổ biến động</NavLink>}
           {canSuppliers && <NavLink to="/suppliers">Nhà cung cấp</NavLink>}
+          {canAdmin && <NavLink to="/import">Nạp Excel</NavLink>}
+          {canAdmin && <NavLink to="/catalog">Danh mục</NavLink>}
         </nav>
+        <NavLink to="/password">Đổi mật khẩu</NavLink>
         <span>{user.fullName}</span>
         <button className="secondary" onClick={() => void logout()}>Đăng xuất</button>
       </header>
@@ -47,6 +54,9 @@ export default function App() {
           {canBudget && <Route path="/adjustments" element={<Adjustments />} />}
           {canLedger && <Route path="/ledger" element={<Ledger />} />}
           {canSuppliers && <Route path="/suppliers" element={<Suppliers />} />}
+          {canAdmin && <Route path="/import" element={<Import />} />}
+          {canAdmin && <Route path="/catalog" element={<Catalog />} />}
+          <Route path="/password" element={<ChangePassword />} />
           <Route path="*" element={<Navigate to={canBudget ? '/plans' : canSuppliers ? '/suppliers' : '/'} replace />} />
         </Routes>
       </main>

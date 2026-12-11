@@ -11,16 +11,31 @@ export default function Plans() {
   const nav = useNavigate();
   const [rows, setRows] = useState([]);
   const [year, setYear] = useState('');
+  const [division, setDivision] = useState('');
+  const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
-  const canCreate = hasRole('REQUESTER');
+  const isFad = hasRole('FAD_BUDGET');
+  const canCreate = isFad || hasRole('REQUESTER');
 
   const load = useCallback(() => {
-    api('/budget-plans' + (year ? `?year=${year}` : ''))
+    const qs = new URLSearchParams(Object.entries({ year, division, status }).filter(([, v]) => v));
+    setError('');
+    api(`/budget-plans?${qs}`)
       .then(setRows)
       .catch((e) => setError(e.message));
-  }, [year]);
+  }, [year, division, status]);
   useEffect(load, [load]);
+
+  const remove = async (p) => {
+    if (!window.confirm(`Xóa phiếu #${p.id} (${p.division} ${p.year})?`)) return;
+    try {
+      await api(`/budget-plans/${p.id}`, { method: 'DELETE' });
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
 
   const clone = async (p) => {
     const target = window.prompt('Kế thừa sang năm nào?', String(p.year + 1));
@@ -44,6 +59,20 @@ export default function Plans() {
           Năm
           <input value={year} onChange={(e) => setYear(e.target.value)} placeholder="tất cả" />
         </label>
+        <label>
+          Khối
+          <select value={division} onChange={(e) => setDivision(e.target.value)}>
+            <option value="">Tất cả</option>
+            {catalog?.divisions.map((d) => <option key={d.code} value={d.code}>{d.code}</option>)}
+          </select>
+        </label>
+        <label>
+          Trạng thái
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">Tất cả</option>
+            {['DRAFT', 'PENDING_OWNER', 'PENDING_FAD', 'ACTIVE', 'RETURNED'].map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </label>
         {canCreate && <button onClick={() => setCreating(!creating)}>{creating ? 'Đóng' : 'Lập phiếu mới'}</button>}
       </div>
       {error && <div className="error">{error}</div>}
@@ -51,11 +80,11 @@ export default function Plans() {
       {creating && catalog && user && (
         <PlanForm
           catalog={catalog}
-          divisions={user.divisions}
+          divisions={isFad ? [] : user.divisions}
           submitLabel="Lưu nháp"
           initial={{
             year: new Date().getFullYear() + 1,
-            division: user.divisions[0] || catalog.divisions[0]?.code || '',
+            division: user.divisions[0] || catalog.divisions.find((d) => d.active)?.code || '',
             note: '',
             lines: [],
           }}
@@ -86,7 +115,10 @@ export default function Plans() {
               <td>{p.division}</td>
               <td><span className={`badge ${p.status}`}>{p.status}</span></td>
               <td className="num">{money(p.total)}</td>
-              <td>{canCreate && p.status === 'ACTIVE' && <button className="secondary" onClick={() => void clone(p)}>Kế thừa</button>}</td>
+              <td>
+                {canCreate && p.status === 'ACTIVE' && <button className="secondary" onClick={() => void clone(p)}>Kế thừa</button>}
+                {canCreate && ['DRAFT', 'RETURNED'].includes(p.status) && <button className="danger" onClick={() => void remove(p)}>Xóa</button>}
+              </td>
             </tr>
           ))}
           {rows.length === 0 && <tr><td colSpan={6} className="muted">Chưa có phiếu nào.</td></tr>}

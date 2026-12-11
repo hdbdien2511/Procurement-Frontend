@@ -34,7 +34,12 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const changePassword = async (currentPassword, newPassword) => {
+    const r = await api('/auth/password', { method: 'POST', body: { currentPassword, newPassword } });
+    sessionStorage.setItem('token', r.token);
+  };
+
   const hasRole = (...roles) => !!user && user.roles.some((r) => roles.includes(r));
 
-  return <Ctx.Provider value={{ user, loading, login, logout, hasRole }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, login, logout, changePassword, hasRole }}>{children}</Ctx.Provider>;
 }

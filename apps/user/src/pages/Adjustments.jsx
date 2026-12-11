@@ -15,7 +15,7 @@ export default function Adjustments() {
   const [target, setTarget] = useState('');
   const [amount, setAmount] = useState(0);
   const [reason, setReason] = useState('');
-  const canCreate = hasRole('REQUESTER', 'BUDGET_OWNER');
+  const canCreate = hasRole('REQUESTER', 'BUDGET_OWNER', 'FAD_BUDGET');
   const canDecide = hasRole('FAD_BUDGET');
 
   const load = useCallback(() => {

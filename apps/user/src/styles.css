@@ -27,3 +27,4 @@ button:disabled { opacity: .5; cursor: default; }
 .neg { color: #b91c1c; font-weight: 600; }
 .login { max-width: 360px; margin: 80px auto; }
 .muted { color: #6b7280; font-size: 13px; }
+.badge.PENDING_BMS, .badge.PENDING_APPROVER { background: #fef3c7; color: #92400e; }
