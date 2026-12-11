@@ -1,54 +1,50 @@
 import { useEffect, useState } from 'react';
 import { api, money } from '../api';
+import { Alerts, DataTable, PageHead } from '../ui';
 
 export default function Control() {
-  const [data, setData] = useState(null);
+  const [rows, setRows] = useState([]);
   const [year, setYear] = useState('');
+  const [division, setDivision] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api('/budget-control' + (year ? `?year=${year}` : ''))
-      .then(setData)
-      .catch((e) => setError(e.message));
-  }, [year]);
+    api('/budget-control').then((d) => setRows(d.rows)).catch((e) => setError(e.message));
+  }, []);
+
+  const list = rows.filter((r) => (!year || r.year === Number(year)) && (!division || r.division === division));
+  const sum = (k) => money(list.reduce((s, r) => s + r[k], 0));
+  const num = (key, label) => ({ key, label, num: true, render: (r) => <span className={r[key] < 0 ? 'neg' : ''}>{money(r[key])}</span> });
+  const columns = [
+    { key: 'year', label: 'Năm' },
+    { key: 'division', label: 'Khối' },
+    { key: 'costCode', label: 'Mã chi phí' },
+    { key: 'costCenter', label: 'Cost Center' },
+    { key: 'projectCode', label: 'Dự án', value: (r) => r.projectCode || 'BAU' },
+    num('budget', 'Dự toán'),
+    num('reserved', 'Tạm giữ'),
+    num('actual', 'Thực chi'),
+    num('remaining', 'Còn lại'),
+  ];
+  const filter = (label, value, set, field) => (
+    <select aria-label={label} value={value} onChange={(e) => set(e.target.value)}>
+      <option value="">{label}</option>
+      {[...new Set(rows.map((r) => r[field]))].sort().map((v) => <option key={v}>{v}</option>)}
+    </select>
+  );
 
   return (
     <>
-      <h2>Budget Control</h2>
-      <div className="row">
-        <label>Năm<input value={year} onChange={(e) => setYear(e.target.value)} placeholder="tất cả" /></label>
-      </div>
-      {error && <div className="error">{error}</div>}
-      <table>
-        <thead>
-          <tr>
-            <th>Năm</th><th>Khối</th><th>Code chi phí</th><th>Cost Center</th><th>Dự án</th>
-            <th className="num">Dự toán</th><th className="num">Tạm giữ</th><th className="num">Thực chi</th><th className="num">Còn lại</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data?.rows.map((r) => (
-            <tr key={r.lineId}>
-              <td>{r.year}</td><td>{r.division}</td><td>{r.costCode}</td><td>{r.costCenter}</td><td>{r.projectCode || 'BAU'}</td>
-              <td className="num">{money(r.budget)}</td><td className="num">{money(r.reserved)}</td>
-              <td className="num">{money(r.actual)}</td>
-              <td className={`num ${r.remaining < 0 ? 'neg' : ''}`}>{money(r.remaining)}</td>
-            </tr>
-          ))}
-          {data && data.rows.length === 0 && <tr><td colSpan={9} className="muted">Chưa có ngân sách đang hiệu lực.</td></tr>}
-        </tbody>
-        {data && data.rows.length > 0 && (
-          <tfoot>
-            <tr>
-              <td colSpan={5}><strong>Tổng</strong></td>
-              <td className="num"><strong>{money(data.totals.budget)}</strong></td>
-              <td className="num"><strong>{money(data.totals.reserved)}</strong></td>
-              <td className="num"><strong>{money(data.totals.actual)}</strong></td>
-              <td className="num"><strong>{money(data.totals.remaining)}</strong></td>
-            </tr>
-          </tfoot>
-        )}
-      </table>
+      <PageHead title="Budget Control" note={`Dự toán ${sum('budget')} · Tạm giữ ${sum('reserved')} · Thực chi ${sum('actual')} · Còn lại ${sum('remaining')} (VND)`} />
+      <Alerts error={error} />
+      <DataTable
+        columns={columns}
+        rows={list}
+        rowKey="lineId"
+        exportName="budget-control"
+        empty="Chưa có ngân sách đang hiệu lực."
+        filters={<>{filter('Mọi năm', year, setYear, 'year')}{filter('Mọi Khối', division, setDivision, 'division')}</>}
+      />
     </>
   );
 }

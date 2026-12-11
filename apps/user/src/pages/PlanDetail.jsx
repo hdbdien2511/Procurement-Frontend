@@ -51,7 +51,7 @@ export default function PlanDetail() {
       {msg && <div className="ok">{msg}</div>}
 
       {editable && catalog ? (
-        <>
+        <div className="card">
           <PlanForm
             catalog={catalog}
             divisions={[]}
@@ -61,7 +61,10 @@ export default function PlanDetail() {
               year: d.year,
               division: d.division,
               note: d.note || '',
-              lines: d.lines.map((l) => ({ ...l, projectCode: l.projectCode || '' })),
+              lines: d.lines.map((l) => ({
+                costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '',
+                currency: l.currency, amount: l.originalAmount,
+              })),
             }}
             onSubmit={async (v) => {
               await api(`/budget-plans/${id}`, {
@@ -85,16 +88,16 @@ export default function PlanDetail() {
               }
             }}
           >Xóa phiếu</button>
-        </>
+        </div>
       ) : (
         <table>
-          <thead><tr><th>Code chi phí</th><th>Cost Center</th><th>Dự án</th><th className="num">Số tiền (VND)</th></tr></thead>
+          <thead><tr><th>Code chi phí</th><th>Cost Center</th><th>Dự án</th><th className="num">Nguyên tệ</th><th className="num">Quy đổi VND</th></tr></thead>
           <tbody>
             {d.lines.map((l) => (
-              <tr key={l.id}><td>{l.costCode}</td><td>{l.costCenter}</td><td>{l.projectCode || 'BAU'}</td><td className="num">{money(l.amount)}</td></tr>
+              <tr key={l.id}><td>{l.costCode}</td><td>{l.costCenter}</td><td>{l.projectCode || 'BAU'}</td><td className="num">{money(l.originalAmount)} {l.currency}</td><td className="num">{money(l.amount)}</td></tr>
             ))}
           </tbody>
-          <tfoot><tr><td colSpan={3}><strong>Tổng</strong></td><td className="num"><strong>{money(total)}</strong></td></tr></tfoot>
+          <tfoot><tr><td colSpan={4}><strong>Tổng</strong></td><td className="num"><strong>{money(total)}</strong></td></tr></tfoot>
         </table>
       )}
 

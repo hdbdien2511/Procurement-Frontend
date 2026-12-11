@@ -41,7 +41,7 @@ export default function ChangePassword() {
   );
 
   return (
-    <form className="card login" onSubmit={submit}>
+    <form className="card narrow" onSubmit={submit}>
       <h2>Đổi mật khẩu</h2>
       {field('currentPassword', 'Mật khẩu hiện tại', 'current-password')}
       {field('newPassword', 'Mật khẩu mới (tối thiểu 8 ký tự, có chữ và số)', 'new-password')}

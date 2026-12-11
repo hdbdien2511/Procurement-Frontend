@@ -1,24 +1,30 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
+import { Alerts, DataTable, Modal, PageHead } from '../ui';
 
 const KINDS = [
   ['cost-codes', 'costCodes', 'Mã chi phí'],
   ['cost-centers', 'costCenters', 'Cost Center'],
   ['projects', 'projects', 'Dự án'],
   ['divisions', 'divisions', 'Khối/Phòng ban'],
+  ['currencies', 'currencies', 'Loại tiền'],
 ];
 
 export default function Catalog() {
   const [kind, setKind] = useState(KINDS[0]);
   const [data, setData] = useState(null);
-  const [form, setForm] = useState({ code: '', name: '' });
-  const [edit, setEdit] = useState(null);
+  const [form, setForm] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [path, key, title] = kind;
+  const isMoney = path === 'currencies';
+  const base = isMoney ? '/currencies' : `/catalog/${path}`;
+  const close = useCallback(() => { setForm(null); setError(''); }, []);
 
   const load = useCallback(() => {
-    api('/catalog').then(setData).catch((e) => setError(e.message));
+    Promise.all([api('/catalog'), api('/currencies')])
+      .then(([catalog, currencies]) => setData({ ...catalog, currencies }))
+      .catch((e) => setError(e.message));
   }, []);
   useEffect(load, [load]);
 
@@ -28,89 +34,80 @@ export default function Catalog() {
     try {
       await fn();
       setMsg(ok);
+      setForm(null);
       load();
     } catch (e) {
       setError(e.message);
     }
   };
 
-  const create = (e) => {
-    e.preventDefault();
-    void run(async () => {
-      await api(`/catalog/${path}`, { method: 'POST', body: form });
-      setForm({ code: '', name: '' });
-    }, 'Đã tạo mã.');
-  };
+  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}) });
 
-  const update = (row, patch, ok) =>
-    run(async () => {
-      await api(`/catalog/${path}/${row.code}`, { method: 'PUT', body: { name: row.name, active: row.active, ...patch } });
-      setEdit(null);
-    }, ok);
+  const save = (e) => {
+    e.preventDefault();
+    void run(
+      () => (form.isNew
+        ? api(base, { method: 'POST', body: { code: form.code, ...payload(form) } })
+        : api(`${base}/${form.code}`, { method: 'PUT', body: payload(form) })),
+      'Đã lưu.',
+    );
+  };
 
   const remove = (row) => {
-    if (!window.confirm(`Xóa mã ${row.code}?`)) return;
-    void run(() => api(`/catalog/${path}/${row.code}`, { method: 'DELETE' }), 'Đã xóa.');
+    if (window.confirm(`Xóa mã ${row.code}?`)) void run(() => api(`${base}/${row.code}`, { method: 'DELETE' }), 'Đã xóa.');
   };
+
+  const columns = [
+    { key: 'code', label: 'Mã' },
+    { key: 'name', label: `Tên ${title.toLowerCase()}` },
+    ...(isMoney ? [{ key: 'rate', label: 'Tỷ giá quy đổi VND', num: true, render: (r) => Number(r.rate).toLocaleString('vi-VN') }] : []),
+    {
+      key: 'active',
+      label: 'Trạng thái',
+      value: (r) => (r.active ? 'Đang dùng' : 'Ngừng dùng'),
+      render: (r) => <span className={`badge ${r.active ? 'ACTIVE' : ''}`}>{r.active ? 'Đang dùng' : 'Ngừng dùng'}</span>,
+    },
+  ];
 
   return (
     <>
-      <h2>Danh mục</h2>
-      <div className="row">
+      <PageHead title="Danh mục" note={isMoney ? 'Tỷ giá được chụp lại vào từng dòng ngân sách khi lưu.' : 'Mã đã sử dụng chỉ có thể ngừng dùng.'}>
+        <button onClick={() => setForm({ isNew: true, code: '', name: '', rate: '', active: true })}>+ Thêm {title.toLowerCase()}</button>
+      </PageHead>
+      <div className="tabs">
         {KINDS.map((k) => (
-          <button
-            key={k[0]}
-            className={k[0] === path ? '' : 'secondary'}
-            onClick={() => { setKind(k); setEdit(null); setError(''); setMsg(''); }}
-          >{k[2]}</button>
+          <button key={k[0]} className={k[0] === path ? 'on' : ''} onClick={() => { setKind(k); setForm(null); setError(''); setMsg(''); }}>{k[2]}</button>
         ))}
       </div>
-      {error && <div className="error">{error}</div>}
-      {msg && <div className="ok">{msg}</div>}
-
-      <form className="card" onSubmit={create}>
-        <div className="row">
-          <label>Mã<input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
-          <label style={{ flex: 1 }}>Tên {title}
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </label>
-          <button type="submit" disabled={!form.code.trim() || !form.name.trim()}>Tạo mã</button>
-        </div>
-      </form>
-
-      <table>
-        <thead><tr><th>Mã</th><th>Tên</th><th>Trạng thái</th><th /></tr></thead>
-        <tbody>
-          {data?.[key].map((row) => (
-            <tr key={row.code}>
-              <td>{row.code}</td>
-              <td>
-                {edit?.code === row.code
-                  ? <input style={{ width: '100%' }} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
-                  : row.name}
-              </td>
-              <td><span className={`badge ${row.active ? 'ACTIVE' : ''}`}>{row.active ? 'Đang dùng' : 'Ngừng dùng'}</span></td>
-              <td>
-                {edit?.code === row.code ? (
-                  <>
-                    <button disabled={!edit.name.trim()} onClick={() => void update(row, { name: edit.name }, 'Đã lưu.')}>Lưu</button>{' '}
-                    <button className="secondary" onClick={() => setEdit(null)}>Hủy</button>
-                  </>
-                ) : (
-                  <>
-                    <button className="secondary" onClick={() => setEdit({ code: row.code, name: row.name })}>Sửa</button>{' '}
-                    <button className="secondary" onClick={() => void update(row, { active: !row.active }, 'Đã cập nhật.')}>
-                      {row.active ? 'Ngừng dùng' : 'Dùng lại'}
-                    </button>{' '}
-                    <button className="danger" onClick={() => remove(row)}>Xóa</button>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-          {data && data[key].length === 0 && <tr><td colSpan={4} className="muted">Chưa có mã nào.</td></tr>}
-        </tbody>
-      </table>
+      <Alerts error={form ? '' : error} msg={msg} />
+      <DataTable
+        key={path}
+        columns={columns}
+        rows={data?.[key] || []}
+        rowKey="code"
+        exportName={`danh-muc-${path}`}
+        actions={(r) => (
+          <>
+            <button className="outline" onClick={() => setForm({ ...r, isNew: false })}>Sửa</button>
+            {r.code !== 'VND' && <button className="outline" onClick={() => void run(() => api(`${base}/${r.code}`, { method: 'PUT', body: payload({ ...r, active: !r.active }) }), 'Đã cập nhật.')}>{r.active ? 'Ngừng dùng' : 'Dùng lại'}</button>}
+            {r.code !== 'VND' && <button className="danger" onClick={() => remove(r)}>Xóa</button>}
+          </>
+        )}
+      />
+      {form && (
+        <Modal title={form.isNew ? `Thêm ${title.toLowerCase()}` : `Sửa ${form.code}`} onClose={close}>
+          <form className="form-grid" onSubmit={save}>
+            <label>Mã<input value={form.code} disabled={!form.isNew} maxLength={isMoney ? 3 : 30} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
+            <label className="full">Tên<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+            {isMoney && <label>Tỷ giá (VND cho 1 đơn vị)<input type="number" min={0} step="any" value={form.rate} disabled={form.code === 'VND' && !form.isNew} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></label>}
+            <div className="full"><Alerts error={error} /></div>
+            <div className="full form-actions">
+              <button type="button" className="outline" onClick={close}>Hủy</button>
+              <button type="submit" disabled={!form.code.trim() || !form.name.trim() || (isMoney && !(Number(form.rate) > 0))}>Lưu</button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </>
   );
 }

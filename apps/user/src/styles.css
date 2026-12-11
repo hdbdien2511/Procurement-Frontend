@@ -133,6 +133,7 @@ button:disabled { opacity: .45; cursor: default; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
 
+.grid-1-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0 12px; }
 .donut { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
 .donut svg { width: 140px; height: 140px; }
 .arc { fill: none; stroke-width: 20; }
@@ -213,7 +214,7 @@ button.check.on { background: var(--brand); color: #fff; border-color: var(--bra
   .sidebar .nav-item { justify-content: center; padding: 8px 0; }
   .sidebar .nav-item span, .sidebar h4, .sidebar .toggle, .brand span { display: none; }
   .brand img { height: 16px; }
-  .builder, .login-page, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .builder, .login-page, .grid-2, .grid-3, .grid-1-2 { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero, .user span:last-child { display: none; }
   main { padding: 10px; }

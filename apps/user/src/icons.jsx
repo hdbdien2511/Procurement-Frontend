@@ -14,7 +14,18 @@ const PATHS = {
   wallet: 'M3 7h16v12H3zM3 7l12-3v3M15 13h4',
   lock: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
   check: 'M5 12l5 5 9-10',
-  panel: 'M3 4h18v16H3zM15 4v16',
+  panel: 'M3 4h18v16H3zM9 4v16',
+  close: 'M6 6l12 12M18 6L6 18',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+  bell: 'M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19',
+  moon: 'M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z',
+  bug: 'M9 9h6v7a3 3 0 0 1-6 0zM9 9a3 3 0 0 1 6 0M4 8l5 3M20 8l-5 3M3 14h6M21 14h-6M5 20l4-3M19 20l-4-3',
+  megaphone: 'M4 10v4h3l9 5V5L7 10zM19 9a4 4 0 0 1 0 6',
+  history: 'M4 12a8 8 0 1 0 3-6L4 8M4 4v4h4M12 8v5l3 2',
+  money: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9h.01M18 15h.01',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
 };
 
 export function Icon({ name, size = 20 }) {

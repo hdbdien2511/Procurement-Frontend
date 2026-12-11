@@ -5,6 +5,10 @@ export const STATUS_LABEL = {
   RETURNED: 'Trả lại',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Từ chối',
+  NEW: 'Mới',
+  IN_PROGRESS: 'Đang xử lý',
+  RESOLVED: 'Đã xử lý',
+  CLOSED: 'Đóng',
 };
 
 export const ROLE_LABEL = {

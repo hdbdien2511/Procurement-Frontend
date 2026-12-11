@@ -143,11 +143,12 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <div className="grid-2">
+      <div className="grid-3">
         <div className="card">
           <h3>Cơ cấu sử dụng</h3>
           {rows.length ? <Donut total={total} /> : <p className="muted">Chưa có ngân sách đang hiệu lực.</p>}
         </div>
+        {rows.length > 0 && <div className="card"><h3>Theo Khối</h3><Bars items={groupBy(rows, 'division')} /></div>}
         <div className="card">
           <h3>Chờ bạn duyệt <span className="count">{pending.length}</span></h3>
           {pending.map((p) => (
@@ -163,12 +164,10 @@ export default function Dashboard() {
 
       {rows.length > 0 && (
         <>
-          <div className="grid-2">
-            <div className="card"><h3>Theo Khối</h3><Bars items={groupBy(rows, 'division')} /></div>
+          <div className="grid-1-2">
             <div className="card"><h3>Theo mã chi phí</h3><Bars items={groupBy(rows, 'costCode')} /></div>
-          </div>
           <div className="card">
-            <h3>Số liệu chi tiết theo Khối (VND)</h3>
+            <h3>Chi tiết theo Khối (VND)</h3>
             <table>
               <thead><tr><th>Khối</th><th className="num">Dự toán</th><th className="num">Tạm giữ</th><th className="num">Thực chi</th><th className="num">Còn lại</th></tr></thead>
               <tbody>
@@ -180,6 +179,7 @@ export default function Dashboard() {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         </>
       )}

@@ -4,7 +4,9 @@ import { api } from './api';
 export function useCatalog() {
   const [c, setC] = useState(null);
   useEffect(() => {
-    api('/catalog').then(setC).catch(() => setC(null));
+    Promise.all([api('/catalog'), api('/currencies')])
+      .then(([catalog, currencies]) => setC({ ...catalog, currencies }))
+      .catch(() => setC(null));
   }, []);
   return c;
 }

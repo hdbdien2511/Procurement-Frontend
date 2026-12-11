@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../api';
+import { Icon } from '../icons';
+import { Alerts, PageHead, downloadCsv } from '../ui';
 
-const HEADER = ['Năm', 'Khối', 'Mã chi phí', 'Cost Center', 'Dự án', 'Số tiền'];
+const HEADER = ['Năm', 'Khối', 'Mã chi phí', 'Cost Center', 'Dự án', 'Số tiền', 'Loại tiền'];
+const FIELDS = ['year', 'division', 'costCode', 'costCenter', 'projectCode', 'amount', 'currency'];
 
-// Chỉ nhận số nguyên VND, có thể kèm dấu phân nhóm nghìn. Số lẻ bị từ chối để không đọc sai giá trị.
+// Số nguyên hoặc có phân nhóm nghìn; với ngoại tệ cho phép 2 số lẻ sau dấu chấm.
 function parseAmount(text) {
-  if (!/^(\d+|\d{1,3}([.,\s]\d{3})+)$/.test(text)) return null;
-  return Number(text.replace(/[.,\s]/g, ''));
+  if (/^(\d+|\d{1,3}([.,\s]\d{3})+)$/.test(text)) return Number(text.replace(/[.,\s]/g, ''));
+  return /^\d+\.\d{1,2}$/.test(text) ? Number(text) : null;
 }
 
 function parseRows(text) {
@@ -15,46 +18,71 @@ function parseRows(text) {
   if (lines.length < 2) throw new Error('Cần dòng tiêu đề và ít nhất một dòng dữ liệu.');
   const sep = ['\t', ';', ','].find((s) => lines[0].includes(s));
   const cells = (line) => line.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, '$1').trim());
-  if (!sep || cells(lines[0]).length !== HEADER.length) throw new Error(`Dòng tiêu đề phải có 6 cột: ${HEADER.join(', ')}.`);
-
-  const errors = [];
-  const rows = lines.slice(1).map((line, i) => {
-    const [year, division, costCode, costCenter, projectCode, amountText, ...rest] = cells(line);
-    const amount = parseAmount(amountText || '');
-    if (rest.length) errors.push({ row: i + 1, message: 'Thừa cột (kiểm tra dấu phân cách trong số tiền)' });
-    if (!/^20\d\d$/.test(year)) errors.push({ row: i + 1, message: `Năm không hợp lệ: ${year}` });
-    if (!division || !costCode || !costCenter) errors.push({ row: i + 1, message: 'Thiếu Khối, Mã chi phí hoặc Cost Center' });
-    if (!amount) errors.push({ row: i + 1, message: `Số tiền không hợp lệ: ${amountText || '(trống)'}` });
-    return {
-      year: Number(year),
-      division: division.toUpperCase(),
-      costCode: (costCode || '').toUpperCase(),
-      costCenter: (costCenter || '').toUpperCase(),
-      projectCode: !projectCode || projectCode.toUpperCase() === 'BAU' ? null : projectCode.toUpperCase(),
-      amount,
-    };
+  const width = sep ? cells(lines[0]).length : 0;
+  if (width !== 6 && width !== 7) throw new Error(`Dòng tiêu đề phải có 6 hoặc 7 cột: ${HEADER.join(', ')}.`);
+  return lines.slice(1).map((line) => {
+    const c = cells(line);
+    return Object.fromEntries(FIELDS.map((f, i) => [f, c[i] || (f === 'currency' ? 'VND' : '')]));
   });
-  return { rows, errors };
+}
+
+// Chuẩn hóa dòng đang sửa thành dữ liệu gửi API, kèm lỗi định dạng.
+function normalize(row, i) {
+  const errors = [];
+  const amount = parseAmount(String(row.amount).trim());
+  const upper = (v) => String(v).trim().toUpperCase();
+  if (!/^20\d\d$/.test(String(row.year).trim())) errors.push({ row: i + 1, message: `Năm không hợp lệ: ${row.year || '(trống)'}` });
+  if (!row.division || !row.costCode || !row.costCenter) errors.push({ row: i + 1, message: 'Thiếu Khối, Mã chi phí hoặc Cost Center' });
+  if (!amount) errors.push({ row: i + 1, message: `Số tiền không hợp lệ: ${row.amount || '(trống)'}` });
+  const project = upper(row.projectCode);
+  return {
+    errors,
+    data: {
+      year: Number(row.year),
+      division: upper(row.division),
+      costCode: upper(row.costCode),
+      costCenter: upper(row.costCenter),
+      projectCode: !project || project === 'BAU' ? null : project,
+      amount,
+      currency: upper(row.currency) || 'VND',
+    },
+  };
 }
 
 export default function Import() {
   const [text, setText] = useState('');
   const [rows, setRows] = useState([]);
   const [result, setResult] = useState(null);
+  const [checked, setChecked] = useState(null);
+  const [over, setOver] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const reset = (value) => {
-    setText(value);
+  const edit = (next) => {
+    setRows(next);
     setResult(null);
+    setChecked(null);
     setError('');
+  };
+
+  const load = (value) => {
+    setText(value);
+    setError('');
+    try {
+      edit(parseRows(value));
+    } catch (e) {
+      edit([]);
+      setError(e.message);
+    }
   };
 
   const send = async (data, dryRun) => {
     setBusy(true);
     setError('');
     try {
-      setResult(await api('/budget-plans/import', { method: 'POST', body: { rows: data, dryRun } }));
+      const r = await api('/budget-plans/import', { method: 'POST', body: { rows: data, dryRun } });
+      setResult(r);
+      setChecked(r.errors.length ? null : data);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -63,71 +91,89 @@ export default function Import() {
   };
 
   const check = () => {
-    setResult(null);
-    setError('');
-    try {
-      const parsed = parseRows(text);
-      if (parsed.errors.length) {
-        setResult({ errors: parsed.errors, plans: [], created: false });
-        return;
-      }
-      setRows(parsed.rows);
-      void send(parsed.rows, true);
-    } catch (e) {
-      setError(e.message);
+    const parsed = rows.map(normalize);
+    const errors = parsed.flatMap((p) => p.errors);
+    if (errors.length) {
+      setResult({ errors, plans: [], created: false });
+      return;
     }
+    void send(parsed.map((p) => p.data), true);
   };
 
-  const readFile = (e) => {
-    const file = e.target.files[0];
-    if (file) file.text().then(reset);
-    e.target.value = '';
-  };
-
-  const template = () => {
-    const csv = '﻿' + [HEADER, ['2027', 'IT', 'CP-IT-SW', 'CC-010', 'BAU', '500000000']].map((r) => r.join(';')).join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'mau-nap-ngan-sach.csv';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+  const readFile = (file) => { if (file) void file.text().then(load); };
+  const bad = new Set((result?.errors || []).map((e) => e.row));
 
   return (
     <>
-      <h2>Nạp ngân sách từ Excel</h2>
-      <div className="card">
-        <p className="muted">
-          Dán thẳng vùng dữ liệu copy từ Excel (kèm dòng tiêu đề), hoặc chọn file lưu dạng CSV UTF-8.
-          Cột: {HEADER.join(' | ')}. Dự án để trống hoặc ghi BAU.
-        </p>
-        <div className="row">
-          <button className="secondary" onClick={template}>Tải file mẫu</button>
-          <label>Chọn file CSV<input type="file" accept=".csv,.txt" onChange={readFile} /></label>
-        </div>
-        <div className="row">
-          <textarea style={{ flex: 1 }} rows={8} value={text} onChange={(e) => reset(e.target.value)} />
-        </div>
-        <button disabled={busy || !text.trim()} onClick={check}>Kiểm tra</button>
-      </div>
-      {error && <div className="error">{error}</div>}
+      <PageHead title="Nạp ngân sách" note="Nạp file CSV hoặc dán từ Excel, sửa trực tiếp, kiểm tra rồi xác nhận.">
+        <button className="outline" onClick={() => downloadCsv('mau-nap-ngan-sach', HEADER, [['2027', 'IT', 'CP-IT-SW', 'CC-010', 'BAU', 500000000, 'VND']])}>
+          <Icon name="download" size={16} /> Tải file mẫu
+        </button>
+      </PageHead>
 
-      {result?.errors.length > 0 && (
-        <table>
-          <thead><tr><th>Dòng</th><th>Lỗi</th></tr></thead>
-          <tbody>
-            {result.errors.map((e, i) => <tr key={i}><td>{e.row ?? '-'}</td><td className="error">{e.message}</td></tr>)}
-          </tbody>
-        </table>
+      <div className="grid-2">
+        <label
+          className={`card dropzone ${over ? 'over' : ''}`}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); readFile(e.dataTransfer.files[0]); }}
+        >
+          <Icon name="upload" size={32} />
+          <b>Kéo thả file CSV UTF-8 vào đây, hoặc bấm để chọn</b>
+          <small>Cột: {HEADER.join(' | ')}</small>
+          <input type="file" accept=".csv,.txt" hidden onChange={(e) => { readFile(e.target.files[0]); e.target.value = ''; }} />
+        </label>
+        <div className="card">
+          <label>Hoặc dán vùng dữ liệu copy từ Excel (kèm dòng tiêu đề)
+            <textarea rows={5} value={text} onChange={(e) => load(e.target.value)} />
+          </label>
+        </div>
+      </div>
+
+      <Alerts error={error} msg={result?.created ? 'Đã tạo phiếu nháp. Mở phiếu để gửi duyệt.' : ''} />
+
+      {rows.length > 0 && !result?.created && (
+        <div className="card">
+          <h3>Dữ liệu chờ nạp ({rows.length} dòng)</h3>
+          <div className="table-scroll tall">
+            <table className="edit">
+              <thead><tr><th>#</th>{HEADER.map((h) => <th key={h}>{h}</th>)}<th /></tr></thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i} className={bad.has(i + 1) ? 'bad' : ''}>
+                    <td>{i + 1}</td>
+                    {FIELDS.map((f, n) => (
+                      <td key={f}><input aria-label={`${HEADER[n]} dòng ${i + 1}`} value={r[f]} onChange={(e) => edit(rows.map((x, k) => (k === i ? { ...x, [f]: e.target.value } : x)))} /></td>
+                    ))}
+                    <td><button type="button" className="danger" onClick={() => edit(rows.filter((_, k) => k !== i))} aria-label={`Xóa dòng ${i + 1}`}>✕</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="form-actions">
+            <button type="button" className="outline" onClick={() => edit([...rows, { ...rows[rows.length - 1], amount: '' }])}>+ Thêm dòng</button>
+            <button type="button" disabled={busy} onClick={check}>Kiểm tra</button>
+            <button type="button" disabled={busy || !checked} onClick={() => void send(checked, false)}>Xác nhận nạp</button>
+          </div>
+        </div>
       )}
 
-      {result && result.errors.length === 0 && (
+      {result?.errors.length > 0 && (
         <div className="card">
-          <div className="ok">
-            {result.created ? 'Đã tạo phiếu nháp. Mở phiếu để gửi duyệt.' : 'Dữ liệu hợp lệ. Xác nhận để tạo phiếu nháp.'}
-          </div>
+          <h3>Lỗi cần sửa</h3>
           <table>
-            <thead><tr><th>Năm</th><th>Khối</th><th className="num">Số dòng</th><th className="num">Tổng (VND)</th><th /></tr></thead>
+            <thead><tr><th>Dòng</th><th>Lỗi</th></tr></thead>
+            <tbody>{result.errors.map((e, i) => <tr key={i}><td>{e.row ?? '-'}</td><td className="neg">{e.message}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+
+      {result && !result.errors.length && (
+        <div className="card">
+          <h3>{result.created ? 'Phiếu đã tạo' : 'Dữ liệu hợp lệ, sẽ tạo'}</h3>
+          <table>
+            <thead><tr><th>Năm</th><th>Khối</th><th className="num">Số dòng</th><th className="num">Tổng quy đổi (VND)</th><th /></tr></thead>
             <tbody>
               {result.plans.map((p) => (
                 <tr key={`${p.year}-${p.division}`}>
@@ -137,7 +183,6 @@ export default function Import() {
               ))}
             </tbody>
           </table>
-          {!result.created && <button disabled={busy} onClick={() => void send(rows, false)}>Xác nhận nạp</button>}
         </div>
       )}
     </>

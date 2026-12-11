@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { ROLE_LABEL } from '../status';
+import { Alerts, DataTable, Modal, PageHead } from '../ui';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', roles: [], divisions: [], active: true };
 
@@ -11,9 +12,10 @@ export default function AdminUsers() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
-  const [search, setSearch] = useState('');
+  const [role, setRole] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const close = useCallback(() => { setForm(null); setError(''); }, []);
 
   const load = useCallback(() => {
     api('/admin/users').then(setData).catch((e) => setError(e.message));
@@ -33,7 +35,8 @@ export default function AdminUsers() {
     }
   };
 
-  const save = () => {
+  const save = (e) => {
+    e.preventDefault();
     const { id, username, password, fullName, roles, divisions, active } = form;
     const profile = { fullName, roles, divisions, active };
     void run(
@@ -50,10 +53,12 @@ export default function AdminUsers() {
     void run(() => api(`/admin/users/${u.id}/password`, { method: 'POST', body: { password } }), 'Đã đặt lại mật khẩu và mở khóa.');
   };
 
-  if (!data) return error ? <div className="error">{error}</div> : <p>Đang tải...</p>;
+  const remove = (u) => {
+    if (window.confirm(`Xóa tài khoản ${u.username}?`)) void run(() => api(`/admin/users/${u.id}`, { method: 'DELETE' }), 'Đã xóa tài khoản.');
+  };
 
-  const keyword = search.trim().toLowerCase();
-  const users = data.users.filter((u) => !keyword || `${u.username} ${u.fullName}`.toLowerCase().includes(keyword));
+  if (!data) return error ? <Alerts error={error} /> : <p>Đang tải...</p>;
+
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const chips = (field, list) => (
     <div className="checks">
@@ -64,67 +69,74 @@ export default function AdminUsers() {
       ))}
     </div>
   );
+  const roleNames = (u) => u.roles.map((r) => ROLE_LABEL[r] || r).join(', ');
+
+  const columns = [
+    { key: 'username', label: 'Tên đăng nhập' },
+    { key: 'fullName', label: 'Họ tên' },
+    { key: 'roles', label: 'Vai trò', value: roleNames },
+    { key: 'divisions', label: 'Khối', value: (u) => u.divisions.join(', ') },
+    {
+      key: 'active',
+      label: 'Trạng thái',
+      value: (u) => (u.active ? 'Hoạt động' : 'Đã khóa'),
+      render: (u) => (
+        <>
+          <span className={`badge ${u.active ? 'ACTIVE' : 'REJECTED'}`}>{u.active ? 'Hoạt động' : 'Đã khóa'}</span>
+          {u.locked && <span className="badge PENDING">Tạm khóa</span>}
+        </>
+      ),
+    },
+  ];
 
   return (
     <>
-      <div className="page-head">
-        <h2>Người dùng và phân quyền</h2>
+      <PageHead title="Người dùng và phân quyền" note={`${data.users.length} tài khoản`}>
         <button onClick={() => setForm(EMPTY)}>+ Thêm người dùng</button>
-      </div>
-      {error && <div className="error">{error}</div>}
-      {msg && <div className="ok">{msg}</div>}
-
+      </PageHead>
+      <Alerts error={form ? '' : error} msg={msg} />
+      <DataTable
+        columns={columns}
+        rows={data.users.filter((u) => !role || u.roles.includes(role))}
+        exportName="nguoi-dung"
+        filters={(
+          <select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="">Mọi vai trò</option>
+            {data.roles.map((r) => <option key={r.code} value={r.code}>{ROLE_LABEL[r.code] || r.name}</option>)}
+          </select>
+        )}
+        actions={(u) => u.id !== user.id && (
+          <>
+            <button className="outline" onClick={() => setForm({ ...EMPTY, ...u })}>Sửa</button>
+            <button className="outline" onClick={() => resetPassword(u)}>Mật khẩu</button>
+            <button className="danger" onClick={() => remove(u)}>Xóa</button>
+          </>
+        )}
+      />
       {form && (
-        <div className="card">
-          <h3>{form.id ? `Sửa tài khoản ${form.username}` : 'Tài khoản mới'}</h3>
-          <div className="row">
+        <Modal title={form.id ? `Sửa tài khoản ${form.username}` : 'Tài khoản mới'} wide onClose={close}>
+          <form className="form-grid" onSubmit={save}>
             {!form.id && <label>Tên đăng nhập<input value={form.username} onChange={set('username')} /></label>}
-            <label style={{ flex: 1 }}>Họ tên<input value={form.fullName} onChange={set('fullName')} /></label>
+            <label>Họ tên<input value={form.fullName} onChange={set('fullName')} /></label>
             {!form.id && <label>Mật khẩu tạm<input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></label>}
-          </div>
-          <h4>Vai trò</h4>
-          {chips('roles', data.roles.map((r) => [r.code, ROLE_LABEL[r.code] || r.name]))}
-          <h4>Phạm vi Khối</h4>
-          {chips('divisions', data.divisions.map((d) => [d.code, d.code]))}
-          {form.id && (
-            <div className="checks" style={{ marginTop: 12 }}>
-              <button type="button" className={`check ${form.active ? 'on' : ''}`} aria-pressed={form.active} onClick={() => setForm({ ...form, active: !form.active })}>
-                {form.active ? 'Đang hoạt động' : 'Đã khóa'}
-              </button>
+            {form.id && (
+              <label>Trạng thái
+                <select value={form.active ? '1' : '0'} onChange={(e) => setForm({ ...form, active: e.target.value === '1' })}>
+                  <option value="1">Hoạt động</option>
+                  <option value="0">Khóa</option>
+                </select>
+              </label>
+            )}
+            <div className="full"><h4>Vai trò</h4>{chips('roles', data.roles.map((r) => [r.code, ROLE_LABEL[r.code] || r.name]))}</div>
+            <div className="full"><h4>Phạm vi Khối</h4>{chips('divisions', data.divisions.map((d) => [d.code, d.code]))}</div>
+            <div className="full"><Alerts error={error} /><small>Quản trị hệ thống không được kiêm vai trò phê duyệt nghiệp vụ.</small></div>
+            <div className="full form-actions">
+              <button type="button" className="outline" onClick={close}>Hủy</button>
+              <button type="submit" disabled={!form.fullName || !form.roles.length || (!form.id && (!form.username || !form.password))}>Lưu</button>
             </div>
-          )}
-          <div className="row" style={{ marginTop: 12 }}>
-            <button disabled={!form.fullName || !form.roles.length || (!form.id && (!form.username || !form.password))} onClick={save}>Lưu</button>
-            <button className="secondary" onClick={() => setForm(null)}>Hủy</button>
-          </div>
-          <p className="muted">Quản trị hệ thống không được kiêm vai trò phê duyệt nghiệp vụ.</p>
-        </div>
+          </form>
+        </Modal>
       )}
-
-      <div className="card">
-        <div className="row"><input style={{ flex: 1 }} aria-label="Tìm người dùng" placeholder="Tìm theo tên hoặc tên đăng nhập" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
-        <table>
-          <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Khối</th><th>Trạng thái</th><th /></tr></thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td>{u.username}</td>
-                <td>{u.fullName}</td>
-                <td>{u.roles.map((r) => <span className="badge" key={r}>{ROLE_LABEL[r] || r}</span>)}</td>
-                <td>{u.divisions.join(', ') || '-'}</td>
-                <td>
-                  <span className={`badge ${u.active ? 'ACTIVE' : 'REJECTED'}`}>{u.active ? 'Hoạt động' : 'Đã khóa'}</span>
-                  {u.locked && <span className="badge PENDING">Tạm khóa</span>}
-                </td>
-                <td className="actions">
-                  {u.id !== user.id && <button className="outline" onClick={() => setForm({ ...EMPTY, ...u })}>Sửa</button>}
-                  {u.id !== user.id && <button className="outline" onClick={() => resetPassword(u)}>Đặt lại mật khẩu</button>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </>
   );
 }

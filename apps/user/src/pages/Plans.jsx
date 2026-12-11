@@ -4,6 +4,7 @@ import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { useCatalog } from '../catalog';
 import { Badge, STATUS_LABEL } from '../status';
+import { Alerts, DataTable, Modal, PageHead } from '../ui';
 import PlanForm from './PlanForm';
 
 export default function Plans() {
@@ -18,14 +19,11 @@ export default function Plans() {
   const [creating, setCreating] = useState(false);
   const isFad = hasRole('FAD_BUDGET');
   const canCreate = isFad || hasRole('REQUESTER');
+  const close = useCallback(() => setCreating(false), []);
 
   const load = useCallback(() => {
-    const qs = new URLSearchParams(Object.entries({ year, division, status }).filter(([, v]) => v));
-    setError('');
-    api(`/budget-plans?${qs}`)
-      .then(setRows)
-      .catch((e) => setError(e.message));
-  }, [year, division, status]);
+    api('/budget-plans').then(setRows).catch((e) => setError(e.message));
+  }, []);
   useEffect(load, [load]);
 
   const remove = async (p) => {
@@ -42,89 +40,78 @@ export default function Plans() {
     const target = window.prompt('Kế thừa sang năm nào?', String(p.year + 1));
     if (!target) return;
     try {
-      const r = await api('/budget-plans/clone', {
-        method: 'POST',
-        body: { fromPlanId: p.id, year: Number(target) },
-      });
+      const r = await api('/budget-plans/clone', { method: 'POST', body: { fromPlanId: p.id, year: Number(target) } });
       nav(`/plans/${r.id}`);
     } catch (e) {
       setError(e.message);
     }
   };
 
+  const columns = [
+    { key: 'id', label: 'Phiếu', num: false, render: (p) => <Link to={`/plans/${p.id}`}>#{p.id}</Link> },
+    { key: 'year', label: 'Năm' },
+    { key: 'division', label: 'Khối' },
+    { key: 'status', label: 'Trạng thái', value: (p) => STATUS_LABEL[p.status], render: (p) => <Badge status={p.status} /> },
+    { key: 'step', label: 'Bước hiện tại', value: (p) => (p.status === 'PENDING' ? p.flow[p.stepIndex]?.name : '') },
+    { key: 'total', label: 'Tổng dự toán (VND)', num: true, render: (p) => money(p.total) },
+  ];
+  const years = [...new Set(rows.map((r) => r.year))].sort((a, b) => b - a);
+  const filter = (label, value, set, options) => (
+    <select aria-label={label} value={value} onChange={(e) => set(e.target.value)}>
+      <option value="">{label}</option>
+      {options.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+    </select>
+  );
+
   return (
     <>
-      <h2>Phiếu dự toán ngân sách</h2>
-      <div className="row">
-        <label>
-          Năm
-          <input value={year} onChange={(e) => setYear(e.target.value)} placeholder="tất cả" />
-        </label>
-        <label>
-          Khối
-          <select value={division} onChange={(e) => setDivision(e.target.value)}>
-            <option value="">Tất cả</option>
-            {catalog?.divisions.map((d) => <option key={d.code} value={d.code}>{d.code}</option>)}
-          </select>
-        </label>
-        <label>
-          Trạng thái
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Tất cả</option>
-            {['DRAFT', 'PENDING', 'ACTIVE', 'RETURNED'].map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-          </select>
-        </label>
-        {canCreate && <button onClick={() => setCreating(!creating)}>{creating ? 'Đóng' : 'Lập phiếu mới'}</button>}
-      </div>
-      {error && <div className="error">{error}</div>}
-
+      <PageHead title="Phiếu dự toán ngân sách">
+        {isFad && <Link className="btn outline" to="/import">Nạp từ file</Link>}
+        {canCreate && <button onClick={() => setCreating(true)}>+ Lập phiếu mới</button>}
+      </PageHead>
+      <Alerts error={error} />
+      <DataTable
+        columns={columns}
+        rows={rows.filter((p) => (!year || p.year === Number(year)) && (!division || p.division === division) && (!status || p.status === status))}
+        exportName="phieu-du-toan"
+        empty="Chưa có phiếu nào."
+        filters={(
+          <>
+            {filter('Mọi năm', year, setYear, years.map((y) => [y, y]))}
+            {filter('Mọi Khối', division, setDivision, (catalog?.divisions || []).map((d) => [d.code, d.code]))}
+            {filter('Mọi trạng thái', status, setStatus, ['DRAFT', 'PENDING', 'ACTIVE', 'RETURNED'].map((s) => [s, STATUS_LABEL[s]]))}
+          </>
+        )}
+        actions={(p) => (
+          <>
+            <Link className="btn outline" to={`/plans/${p.id}`}>{['DRAFT', 'RETURNED'].includes(p.status) && canCreate ? 'Sửa' : 'Xem'}</Link>
+            {canCreate && p.status === 'ACTIVE' && <button className="outline" onClick={() => void clone(p)}>Kế thừa</button>}
+            {canCreate && ['DRAFT', 'RETURNED'].includes(p.status) && <button className="danger" onClick={() => void remove(p)}>Xóa</button>}
+          </>
+        )}
+      />
       {creating && catalog && user && (
-        <PlanForm
-          catalog={catalog}
-          divisions={isFad ? [] : user.divisions}
-          submitLabel="Lưu nháp"
-          initial={{
-            year: new Date().getFullYear() + 1,
-            division: user.divisions[0] || catalog.divisions.find((d) => d.active)?.code || '',
-            note: '',
-            lines: [],
-          }}
-          onSubmit={async (v) => {
-            const r = await api('/budget-plans', {
-              method: 'POST',
-              body: {
-                year: v.year,
-                division: v.division,
-                note: v.note || null,
-                lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })),
-              },
-            });
-            nav(`/plans/${r.id}`);
-          }}
-        />
+        <Modal title="Lập phiếu dự toán" wide onClose={close}>
+          <PlanForm
+            catalog={catalog}
+            divisions={isFad ? [] : user.divisions}
+            submitLabel="Lưu nháp"
+            initial={{
+              year: new Date().getFullYear() + 1,
+              division: user.divisions[0] || catalog.divisions.find((d) => d.active)?.code || '',
+              note: '',
+              lines: [],
+            }}
+            onSubmit={async (v) => {
+              const r = await api('/budget-plans', {
+                method: 'POST',
+                body: { year: v.year, division: v.division, note: v.note || null, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
+              });
+              nav(`/plans/${r.id}`);
+            }}
+          />
+        </Modal>
       )}
-
-      <table>
-        <thead>
-          <tr><th>#</th><th>Năm</th><th>Khối</th><th>Trạng thái</th><th className="num">Tổng dự toán</th><th /></tr>
-        </thead>
-        <tbody>
-          {rows.map((p) => (
-            <tr key={p.id}>
-              <td><Link to={`/plans/${p.id}`}>#{p.id}</Link></td>
-              <td>{p.year}</td>
-              <td>{p.division}</td>
-              <td><Badge status={p.status} />{p.status === 'PENDING' && <small>{p.flow[p.stepIndex]?.name}</small>}</td>
-              <td className="num">{money(p.total)}</td>
-              <td>
-                {canCreate && p.status === 'ACTIVE' && <button className="secondary" onClick={() => void clone(p)}>Kế thừa</button>}
-                {canCreate && ['DRAFT', 'RETURNED'].includes(p.status) && <button className="danger" onClick={() => void remove(p)}>Xóa</button>}
-              </td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={6} className="muted">Chưa có phiếu nào.</td></tr>}
-        </tbody>
-      </table>
     </>
   );
 }

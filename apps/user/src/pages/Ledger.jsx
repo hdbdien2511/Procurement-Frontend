@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
+import { Alerts, DataTable, PageHead } from '../ui';
 
 export default function Ledger() {
   const { hasRole } = useAuth();
@@ -32,40 +33,36 @@ export default function Ledger() {
     }
   };
 
+  const columns = [
+    { key: 'id', label: '#', num: true },
+    { key: 'createdAt', label: 'Thời điểm', render: (e) => new Date(e.createdAt).toLocaleString('vi-VN') },
+    { key: 'line', label: 'Dòng', value: (e) => `#${e.lineId} ${e.year} ${e.division} ${e.costCode}/${e.costCenter}` },
+    { key: 'type', label: 'Loại' },
+    { key: 'amount', label: 'Số tiền (VND)', num: true, render: (e) => money(e.amount) },
+    { key: 'ref', label: 'Hồ sơ', value: (e) => `${e.refType || ''} ${e.refId || ''}` },
+    { key: 'actorName', label: 'Người thực hiện' },
+    { key: 'note', label: 'Ghi chú' },
+  ];
+
   return (
     <>
-      <h2>Sổ biến động ngân sách</h2>
-      {error && <div className="error">{error}</div>}
-      {msg && <div className="ok">{msg}</div>}
+      <PageHead title="Sổ biến động ngân sách" />
+      <Alerts error={error} msg={msg} />
 
       {canTest && (
-        <div className="card">
-          <strong>Giả lập tạm giữ / hoàn trả (thay cho PR/PO, chỉ để kiểm thử AC-01, AC-07)</strong>
-          <div className="row" style={{ marginTop: 8 }}>
+        <details className="card">
+          <summary>Giả lập tạm giữ / hoàn trả (thay cho PR/PO, chỉ để kiểm thử AC-01, AC-07)</summary>
+          <div className="row">
             <label>Mã dòng ngân sách<input value={lineId} onChange={(e) => setLineId(e.target.value)} /></label>
             <label>Số tiền<input type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
             <label>Mã hồ sơ<input value={refId} onChange={(e) => setRefId(e.target.value)} /></label>
             <button disabled={!lineId || !amount} onClick={() => void move('reserve')}>Tạm giữ</button>
-            <button className="secondary" disabled={!lineId || !amount} onClick={() => void move('release')}>Hoàn trả</button>
+            <button className="outline" disabled={!lineId || !amount} onClick={() => void move('release')}>Hoàn trả</button>
           </div>
-        </div>
+        </details>
       )}
 
-      <table>
-        <thead>
-          <tr><th>#</th><th>Thời điểm</th><th>Dòng</th><th>Loại</th><th className="num">Số tiền</th><th>Hồ sơ</th><th>Người thực hiện</th><th>Ghi chú</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((e) => (
-            <tr key={e.id}>
-              <td>{e.id}</td><td>{new Date(e.createdAt).toLocaleString('vi-VN')}</td>
-              <td>#{e.lineId} {e.year} {e.division} {e.costCode}/{e.costCenter}</td>
-              <td>{e.type}</td><td className="num">{money(e.amount)}</td>
-              <td>{e.refType} {e.refId}</td><td>{e.actorName}</td><td>{e.note}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable columns={columns} rows={rows} exportName="so-bien-dong" />
     </>
   );
 }

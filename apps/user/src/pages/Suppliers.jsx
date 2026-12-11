@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
+import { Alerts, DataTable, Modal, PageHead } from '../ui';
 
 const EMPTY = {
   legalName: '', taxCode: '', address: '', bankName: '', bankAccount: '',
@@ -12,21 +13,19 @@ export default function Suppliers() {
   const { hasRole } = useAuth();
   const [rows, setRows] = useState([]);
   const [groups, setGroups] = useState([]);
-  const [filter, setFilter] = useState({ q: '', status: '' });
+  const [status, setStatus] = useState('');
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   const [form, setForm] = useState(EMPTY);
-  const [groupName, setGroupName] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const canCreate = hasRole('BMS_OFFICER');
   const canGroup = hasRole('BMS_MANAGER');
 
   const load = useCallback(() => {
-    const qs = new URLSearchParams();
-    if (filter.q) qs.set('q', filter.q);
-    if (filter.status) qs.set('status', filter.status);
-    api(`/suppliers?${qs}`).then(setRows).catch((e) => setError(e.message));
+    api('/suppliers').then(setRows).catch((e) => setError(e.message));
     api('/suppliers/groups').then(setGroups).catch(() => setGroups([]));
-  }, [filter]);
+  }, []);
   useEffect(load, [load]);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -55,6 +54,7 @@ export default function Suppliers() {
       },
     });
     setForm(EMPTY);
+    setOpen(false);
   }, 'Đã tạo hồ sơ NCC.');
 
   const decide = (s, decision) => {
@@ -63,39 +63,68 @@ export default function Suppliers() {
     void run(() => api(`/suppliers/${s.id}/decision`, { method: 'POST', body: { decision, comment: comment || null } }));
   };
 
+  const columns = [
+    { key: 'id', label: '#', num: true },
+    { key: 'legalName', label: 'Tên pháp lý' },
+    { key: 'taxCode', label: 'MST' },
+    { key: 'groupName', label: 'Nhóm' },
+    { key: 'approvalType', label: 'Loại', value: (x) => (x.approvalType === 'AD_HOC' ? 'Đột xuất' : 'Định kỳ') },
+    { key: 'linkedValue', label: 'Giá trị gói', num: true, render: (x) => (x.linkedValue ? money(x.linkedValue) : '-') },
+    {
+      key: 'status',
+      label: 'Trạng thái',
+      value: (x) => STATUS_LABEL[x.status],
+      render: (x) => (
+        <>
+          <Badge status={x.status} />
+          <small>{x.status === 'PENDING' ? x.flow[x.stepIndex]?.name : x.decisionComment}</small>
+        </>
+      ),
+    },
+  ];
+  const field = (key, label) => <label>{label}<input value={form[key]} onChange={set(key)} /></label>;
+
   return (
     <>
-      <h2>Danh mục nhà cung cấp</h2>
-      {error && <div className="error">{error}</div>}
-      {msg && <div className="ok">{msg}</div>}
-
-      {canGroup && (
-        <div className="card">
-          <div className="row">
-            <label style={{ flex: 1 }}>Nhóm hàng hóa / dịch vụ mới
-              <input value={groupName} onChange={(e) => setGroupName(e.target.value)} />
-            </label>
-            <button
-              disabled={!groupName.trim()}
-              onClick={() => void run(async () => {
-                await api('/suppliers/groups', { method: 'POST', body: { name: groupName } });
-                setGroupName('');
-              }, 'Đã tạo nhóm.')}
-            >Thêm nhóm</button>
-          </div>
-        </div>
-      )}
-
-      {canCreate && (
-        <div className="card">
-          <div className="row">
-            <label>Tên pháp lý<input value={form.legalName} onChange={set('legalName')} /></label>
-            <label>MST<input value={form.taxCode} onChange={set('taxCode')} /></label>
-            <label style={{ flex: 1 }}>Địa chỉ<input value={form.address} onChange={set('address')} /></label>
-          </div>
-          <div className="row">
-            <label>Ngân hàng<input value={form.bankName} onChange={set('bankName')} /></label>
-            <label>Số tài khoản<input value={form.bankAccount} onChange={set('bankAccount')} /></label>
+      <PageHead title="Danh mục nhà cung cấp">
+        {canGroup && (
+          <button
+            className="outline"
+            onClick={() => {
+              const name = window.prompt('Tên nhóm hàng hóa / dịch vụ mới');
+              if (name?.trim()) void run(() => api('/suppliers/groups', { method: 'POST', body: { name: name.trim() } }), 'Đã tạo nhóm.');
+            }}
+          >+ Nhóm hàng hóa</button>
+        )}
+        {canCreate && <button onClick={() => setOpen(true)}>+ Tạo hồ sơ NCC</button>}
+      </PageHead>
+      <Alerts error={open ? '' : error} msg={msg} />
+      <DataTable
+        columns={columns}
+        rows={rows.filter((x) => !status || x.status === status)}
+        exportName="nha-cung-cap"
+        empty="Chưa có nhà cung cấp nào."
+        filters={(
+          <select aria-label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">Mọi trạng thái</option>
+            {['PENDING', 'APPROVED', 'REJECTED'].map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
+          </select>
+        )}
+        actions={(x) => x.canDecide && (
+          <>
+            <button onClick={() => decide(x, 'APPROVE')}>Duyệt</button>
+            <button className="danger" onClick={() => decide(x, 'REJECT')}>Từ chối</button>
+          </>
+        )}
+      />
+      {open && (
+        <Modal title="Tạo hồ sơ nhà cung cấp" wide onClose={close}>
+          <div className="form-grid">
+            {field('legalName', 'Tên pháp lý')}
+            {field('taxCode', 'Mã số thuế')}
+            <label className="full">Địa chỉ<input value={form.address} onChange={set('address')} /></label>
+            {field('bankName', 'Ngân hàng')}
+            {field('bankAccount', 'Số tài khoản')}
             <label>Nhóm
               <select value={form.groupId} onChange={set('groupId')}>
                 <option value="">-- chọn nhóm --</option>
@@ -108,59 +137,17 @@ export default function Suppliers() {
                 <option value="AD_HOC">Bổ sung đột xuất</option>
               </select>
             </label>
+            {form.approvalType === 'AD_HOC' && (
+              <>
+                <label>Giá trị gói liên quan<input type="number" min={0} value={form.linkedValue} onChange={set('linkedValue')} /></label>
+                <label>Lý do bổ sung<input value={form.adhocReason} onChange={set('adhocReason')} /></label>
+              </>
+            )}
+            <div className="full"><Alerts error={error} /><small>Số bước duyệt theo cấu hình luồng phê duyệt (ngưỡng giá trị chờ chốt Q-05).</small></div>
+            <div className="full form-actions"><button type="button" disabled={!form.legalName || !form.taxCode || !form.groupId} onClick={() => void create()}>Tạo hồ sơ</button></div>
           </div>
-          {form.approvalType === 'AD_HOC' && (
-            <div className="row">
-              <label>Giá trị gói liên quan
-                <input type="number" min={0} value={form.linkedValue} onChange={set('linkedValue')} />
-              </label>
-              <label style={{ flex: 1 }}>Lý do bổ sung<input value={form.adhocReason} onChange={set('adhocReason')} /></label>
-            </div>
-          )}
-          <button
-            disabled={!form.legalName || !form.taxCode || !form.groupId}
-            onClick={() => void create()}
-          >Tạo hồ sơ NCC</button>
-          <p className="muted">Số bước duyệt theo cấu hình luồng phê duyệt (ngưỡng giá trị chờ chốt Q-05).</p>
-        </div>
+        </Modal>
       )}
-
-      <div className="row">
-        <label style={{ flex: 1 }}>Tìm theo tên / MST
-          <input value={filter.q} onChange={(e) => setFilter({ ...filter, q: e.target.value })} />
-        </label>
-        <label>Trạng thái
-          <select value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}>
-            <option value="">Tất cả</option>
-            {['PENDING', 'APPROVED', 'REJECTED'].map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
-          </select>
-        </label>
-      </div>
-
-      <table>
-        <thead>
-          <tr><th>#</th><th>Tên pháp lý</th><th>MST</th><th>Nhóm</th><th>Loại</th><th className="num">Giá trị gói</th><th>Trạng thái</th><th /></tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr key={s.id}>
-              <td>{s.id}</td><td>{s.legalName}</td><td>{s.taxCode}</td><td>{s.groupName}</td>
-              <td>{s.approvalType === 'AD_HOC' ? 'Đột xuất' : 'Định kỳ'}</td>
-              <td className="num">{s.linkedValue ? money(s.linkedValue) : '-'}</td>
-              <td><Badge status={s.status} />{s.status === 'PENDING' && <small>{s.flow[s.stepIndex]?.name}</small>}{s.decisionComment ? ` - ${s.decisionComment}` : ''}</td>
-              <td>
-                {s.canDecide && (
-                  <>
-                    <button onClick={() => decide(s, 'APPROVE')}>Duyệt</button>{' '}
-                    <button className="danger" onClick={() => decide(s, 'REJECT')}>Từ chối</button>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={8} className="muted">Chưa có nhà cung cấp nào.</td></tr>}
-        </tbody>
-      </table>
     </>
   );
 }
