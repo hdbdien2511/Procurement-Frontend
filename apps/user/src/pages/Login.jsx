@@ -4,9 +4,13 @@ import logo from '../assets/hsc-logo.png';
 import { useAuth } from '../auth';
 import heroPhoto from '../assets/login-hero.jpg';
 
+const SERVICES = ['Công nghệ thông tin', 'Tư vấn và kiểm toán', 'Dữ liệu thị trường', 'Văn phòng và vận hành'];
+const REMEMBER_KEY = 'eproc.username';
+
 export default function Login() {
   const { login, loginSso } = useAuth();
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(() => localStorage.getItem(REMEMBER_KEY) || '');
+  const [remember, setRemember] = useState(() => Boolean(localStorage.getItem(REMEMBER_KEY)));
   const [password, setPassword] = useState('');
   const [ssoMock, setSsoMock] = useState(false);
   const [error, setError] = useState('');
@@ -25,6 +29,8 @@ export default function Login() {
     setBusy(true);
     try {
       await action();
+      if (remember) localStorage.setItem(REMEMBER_KEY, username.trim());
+      else localStorage.removeItem(REMEMBER_KEY);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -40,10 +46,13 @@ export default function Login() {
   return (
     <div className="login-page">
       <section className="hero">
-        <img className="hero-photo" src={heroPhoto} alt="Lối đi trong kho hàng với các kệ chứa thùng hàng" />
+        <img className="hero-photo" src={heroPhoto} alt="Nhóm nhân sự rà soát hồ sơ trong phòng họp nhìn ra khu tài chính" />
         <div className="hero-copy">
-          <h1>Mọi khoản mua sắm, <br />rõ ràng từ đầu đến cuối</h1>
-          <p>Ngân sách, nhà cung cấp, phê duyệt và thanh toán trên một hệ thống.</p>
+          <h1>Mua sắm dịch vụ <br />minh bạch, đúng thẩm quyền</h1>
+          <p>Từ đề xuất, so sánh báo giá, phê duyệt đến hợp đồng và thanh toán.</p>
+          <ul aria-label="Nhóm dịch vụ">
+            {SERVICES.map((name) => <li key={name}>{name}</li>)}
+          </ul>
         </div>
       </section>
       <main className="login-side">
@@ -53,7 +62,7 @@ export default function Login() {
           <p className="lead">Dùng tài khoản được cấp cho bạn tại HSC.</p>
           <label>
             Tên đăng nhập
-            <input value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus autoComplete="username" />
+            <input value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus={!username} autoComplete="username" />
           </label>
           <label>
             Mật khẩu
@@ -64,10 +73,15 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyUp={(e) => setCaps(e.getModifierState('CapsLock'))}
                 required
+                autoFocus={Boolean(localStorage.getItem(REMEMBER_KEY))}
                 autoComplete="current-password"
               />
               <button type="button" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Ẩn' : 'Hiện'}</button>
             </span>
+          </label>
+          <label className="remember">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            Ghi nhớ tên đăng nhập trên máy này
           </label>
           {caps && <p className="caps" role="status">Phím Caps Lock đang bật.</p>}
           {error && <div className="alert error" role="alert">{error}</div>}
@@ -87,6 +101,7 @@ export default function Login() {
             </>
           )}
           <p className="help">Quên mật khẩu? Liên hệ quản trị hệ thống để được cấp lại.</p>
+          <p className="legal">© 2026 Công ty Cổ phần Chứng khoán TP.HCM. Chỉ dành cho người dùng được cấp quyền.</p>
         </form>
       </main>
     </div>
