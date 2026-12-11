@@ -25,6 +25,12 @@ export function AuthProvider({ children }) {
     setUser(r.user);
   };
 
+  const loginSso = async (username) => {
+    const r = await api('/auth/sso-mock', { method: 'POST', body: { username } });
+    sessionStorage.setItem('token', r.token);
+    setUser(r.user);
+  };
+
   const logout = async () => {
     try {
       await api('/auth/logout', { method: 'POST' });
@@ -41,5 +47,5 @@ export function AuthProvider({ children }) {
 
   const hasRole = (...roles) => !!user && user.roles.some((r) => roles.includes(r));
 
-  return <Ctx.Provider value={{ user, loading, login, logout, changePassword, hasRole }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, login, loginSso, logout, changePassword, hasRole }}>{children}</Ctx.Provider>;
 }

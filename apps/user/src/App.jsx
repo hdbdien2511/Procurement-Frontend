@@ -1,9 +1,11 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import logo from './assets/hsc-logo.png';
 import { useAuth } from './auth';
 import Adjustments from './pages/Adjustments';
 import Catalog from './pages/Catalog';
 import ChangePassword from './pages/ChangePassword';
 import Control from './pages/Control';
+import Dashboard from './pages/Dashboard';
 import Import from './pages/Import';
 import Ledger from './pages/Ledger';
 import Login from './pages/Login';
@@ -31,8 +33,10 @@ export default function App() {
   return (
     <>
       <header>
-        <strong>eProcurement HSC</strong>
+        <img src={logo} alt="HSC" />
+        <strong>eProcurement</strong>
         <nav>
+          {canControl && <NavLink to="/dashboard">Tổng quan</NavLink>}
           {canBudget && <NavLink to="/plans">Phiếu dự toán</NavLink>}
           {canControl && <NavLink to="/control">Budget Control</NavLink>}
           {canBudget && <NavLink to="/adjustments">Điều chỉnh</NavLink>}
@@ -48,6 +52,7 @@ export default function App() {
       <main>
         {!canBudget && !canSuppliers && <p>Tài khoản này không có quyền nghiệp vụ.</p>}
         <Routes>
+          {canControl && <Route path="/dashboard" element={<Dashboard />} />}
           {canBudget && <Route path="/plans" element={<Plans />} />}
           {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
           {canControl && <Route path="/control" element={<Control />} />}
@@ -57,7 +62,7 @@ export default function App() {
           {canAdmin && <Route path="/import" element={<Import />} />}
           {canAdmin && <Route path="/catalog" element={<Catalog />} />}
           <Route path="/password" element={<ChangePassword />} />
-          <Route path="*" element={<Navigate to={canBudget ? '/plans' : canSuppliers ? '/suppliers' : '/'} replace />} />
+          <Route path="*" element={<Navigate to={canControl ? '/dashboard' : canBudget ? '/plans' : canSuppliers ? '/suppliers' : '/'} replace />} />
         </Routes>
       </main>
     </>
