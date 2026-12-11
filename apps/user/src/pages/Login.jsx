@@ -2,13 +2,9 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import logo from '../assets/hsc-logo.png';
 import { useAuth } from '../auth';
-import { Icon } from '../icons';
+import ProcurementArt from './ProcurementArt';
 
-const FEATURES = [
-  ['wallet', 'Ngân sách', 'Lập, duyệt và kiểm soát hạn mức'],
-  ['building', 'Nhà cung cấp', 'Hồ sơ và thẩm định tập trung'],
-  ['flow', 'Phê duyệt', 'Luồng cấu hình theo thẩm quyền'],
-];
+const STEPS = ['Ngân sách', 'Nhà cung cấp', 'Mua sắm', 'Phê duyệt', 'Hợp đồng', 'Đặt hàng', 'Nghiệm thu', 'Thanh toán'];
 
 export default function Login() {
   const { login, loginSso } = useAuth();
@@ -44,18 +40,12 @@ export default function Login() {
   return (
     <div className="login-page">
       <section className="hero">
-        <span className="pill">eProcurement HSC</span>
-        <h1>Mua sắm số hóa, <em>minh bạch</em> từng bước</h1>
+        <h1>Hệ thống mua sắm eProcurement</h1>
         <p>Công ty Cổ phần Chứng khoán TP.HCM</p>
-        <ul>
-          {FEATURES.map(([icon, name, note]) => (
-            <li key={name}>
-              <span className="chip blue"><Icon name={icon} size={24} /></span>
-              <strong>{name}</strong>
-              <small>{note}</small>
-            </li>
-          ))}
-        </ul>
+        <ProcurementArt />
+        <ol aria-label="Quy trình mua sắm">
+          {STEPS.map((name) => <li key={name}>{name}</li>)}
+        </ol>
       </section>
       <form className="card login" onSubmit={submit}>
         <img src={logo} alt="HSC" />
