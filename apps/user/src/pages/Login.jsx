@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import logo from '../assets/hsc-logo.png';
 import { useAuth } from '../auth';
-import ProcurementArt from './ProcurementArt';
-
-const STEPS = ['Ngân sách', 'Nhà cung cấp', 'Mua sắm', 'Phê duyệt', 'Hợp đồng', 'Đặt hàng', 'Nghiệm thu', 'Thanh toán'];
+import heroPhoto from '../assets/login-hero.jpg';
 
 export default function Login() {
   const { login, loginSso } = useAuth();
@@ -42,14 +40,11 @@ export default function Login() {
   return (
     <div className="login-page">
       <section className="hero">
-        <header>
-          <h1>Mua sắm tại HSC,<br />từ đề xuất đến thanh toán</h1>
-          <p>Theo dõi ngân sách, báo giá, phê duyệt và giao nhận trên cùng một hệ thống.</p>
-        </header>
-        <ProcurementArt />
-        <ol aria-label="Quy trình mua sắm">
-          {STEPS.map((name) => <li key={name}>{name}</li>)}
-        </ol>
+        <img className="hero-photo" src={heroPhoto} alt="Lối đi trong kho hàng với các kệ chứa thùng hàng" />
+        <div className="hero-copy">
+          <h1>Mọi khoản mua sắm, <br />rõ ràng từ đầu đến cuối</h1>
+          <p>Ngân sách, nhà cung cấp, phê duyệt và thanh toán trên một hệ thống.</p>
+        </div>
       </section>
       <main className="login-side">
         <form className="login-form" onSubmit={submit}>
