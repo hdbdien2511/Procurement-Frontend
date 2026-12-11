@@ -1,73 +1,107 @@
-const ROWS = [0, 1, 2, 3];
+const ITEMS = [
+  ['Laptop làm việc', '20 x 25.000.000', '500.000.000', 'M9 10h22v15H9z M5 29h30'],
+  ['Màn hình 27 inch', '20 x 6.000.000', '120.000.000', 'M8 9h24v17H8z M20 26v5 M14 31h12'],
+  ['Bộ lưu điện', '4 x 12.500.000', '50.000.000', 'M12 10h16v21H12z M17 7h6 M21 15l-4 7h6l-4 6'],
+];
+const APPROVALS = ['Người đề xuất', 'Trưởng bộ phận', 'FAD kiểm soát', 'Tổng Giám đốc'];
+const QUOTES = [
+  ['An Phát', 150, '670 tr'],
+  ['Minh Long', 168, '702 tr'],
+  ['Đại Việt', 178, '718 tr'],
+];
 
-function Carton({ x, y, w, h }) {
+const INK = '#10213f';
+const SUB = '#5d6b82';
+const LINE = '#e4eaf3';
+const BLUE = '#0b4f9f';
+const GREEN = '#0f8a5a';
+
+function T({ x, y, size = 13, color = INK, bold, end, children }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect width={w} height={h} rx="4" fill="#e3ac63" />
-      <rect width={w} height="12" rx="4" fill="#f0c488" />
-      <rect x={w / 2 - 8} width="16" height={h * 0.45} fill="#b87f3a" />
-      <path d={`M10 ${h - 12}h22M10 ${h - 20}h14`} stroke="#8a5a24" strokeWidth="3" strokeLinecap="round" />
+    <text x={x} y={y} fontSize={size} fill={color} fontWeight={bold ? 700 : 400} textAnchor={end ? 'end' : 'start'}>
+      {children}
+    </text>
+  );
+}
+
+function Panel({ x, y, w, h }) {
+  return (
+    <g>
+      <rect x={x} y={y + 10} width={w} height={h} rx="14" fill="#020f24" opacity=".28" />
+      <rect x={x} y={y} width={w} height={h} rx="14" fill="#fff" />
     </g>
   );
 }
 
-function Wheel({ x }) {
+function Tick({ x, y }) {
   return (
-    <g transform={`translate(${x} 372)`}>
-      <circle r="28" fill="#0b1f3f" />
-      <circle r="11" fill="#b9d3f5" />
+    <g transform={`translate(${x} ${y})`}>
+      <circle r="10" fill={GREEN} />
+      <path d="M-4.5 0l3 3 6-6" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </g>
   );
 }
 
 export default function ProcurementArt() {
   return (
-    <svg className="hero-art" viewBox="0 0 720 420" role="img" aria-label="Đơn đặt hàng đã duyệt, các kiện hàng và xe giao hàng">
-      <circle cx="360" cy="215" r="195" fill="#fff" opacity=".07" />
-      <path d="M20 400h680" stroke="#fff" strokeOpacity=".35" strokeWidth="3" strokeLinecap="round" />
-
-      <g transform="rotate(-3 300 200)">
-        <rect x="185" y="30" width="250" height="340" rx="14" fill="#fff" />
-        <rect x="270" y="16" width="80" height="30" rx="8" fill="#8ec0f5" />
-        <text x="210" y="82" fontSize="19" fontWeight="700" fill="#14213d">ĐƠN ĐẶT HÀNG</text>
-        <path d="M210 98h110" stroke="#c9d8ee" strokeWidth="6" strokeLinecap="round" />
-        {ROWS.map((i) => (
-          <g key={i} transform={`translate(210 ${124 + i * 40})`}>
-            <rect width="22" height="22" rx="6" fill="#e6f0ff" />
-            <path d="M5 11l4 4 8-8" fill="none" stroke="#0b4f9f" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            <path d={`M34 11h${96 - i * 12}`} stroke="#c9d8ee" strokeWidth="8" strokeLinecap="round" />
-            <path d="M162 11h34" stroke="#8aa9d6" strokeWidth="8" strokeLinecap="round" />
-          </g>
-        ))}
-        <path d="M210 292h200" stroke="#e3ebf6" strokeWidth="2" />
-        <path d="M210 316h60" stroke="#8aa9d6" strokeWidth="8" strokeLinecap="round" />
-        <path d="M330 316h76" stroke="#0b4f9f" strokeWidth="12" strokeLinecap="round" />
-      </g>
-
-      <g transform="translate(418 76) rotate(-12)">
-        <circle r="58" fill="#1f9d6b" />
-        <circle r="47" fill="none" stroke="#fff" strokeWidth="2.5" strokeDasharray="5 5" />
-        <path d="M-17 -12l11 11 23-23" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-        <text y="28" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">ĐÃ DUYỆT</text>
-      </g>
-
-      <Carton x={48} y={302} w={112} h={96} />
-      <Carton x={164} y={326} w={92} h={72} />
-      <Carton x={72} y={228} w={82} h={72} />
-
-      <g>
-        <rect x="372" y="242" width="188" height="122" rx="10" fill="#d6e7ff" />
-        <path d="M564 272h56c10 0 17 4 23 13l27 40c4 5 5 10 5 16v23H564z" fill="#8ec0f5" />
-        <path d="M580 286h38l25 37h-63z" fill="#0b2f60" />
-        <rect x="372" y="352" width="303" height="20" rx="6" fill="#2f7de1" />
-        <g transform="translate(466 300)" fill="none" stroke="#0b4f9f" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M-34 -22h12l9 34h34l9-24h-46" />
-          <circle cx="-9" cy="27" r="4" />
-          <circle cx="18" cy="27" r="4" />
+    <svg className="hero-art" viewBox="0 0 760 540" role="img" aria-label="Minh họa mua sắm: đơn đặt hàng, các cấp phê duyệt, so sánh báo giá và lịch giao hàng">
+      <Panel x={8} y={12} w={470} h={412} />
+      <T x={32} y={52} size={20} bold>Đơn đặt hàng</T>
+      <T x={32} y={74} color={SUB}>PO-2026-0148, nhà cung cấp An Phát</T>
+      <rect x="358" y="34" width="96" height="28" rx="14" fill="#dcf5ea" />
+      <Tick x={376} y={48} />
+      <T x={392} y={53} color={GREEN} bold>Đã duyệt</T>
+      <path d="M32 94h422" stroke={LINE} />
+      {ITEMS.map(([name, qty, amount, icon], i) => (
+        <g key={name} transform={`translate(32 ${108 + i * 64})`}>
+          <rect width="44" height="44" rx="10" fill="#eaf2fd" />
+          <path d={icon} transform="translate(2 2)" fill="none" stroke={BLUE} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <T x={58} y={19} size={14} bold>{name}</T>
+          <T x={58} y={37} size={12} color={SUB}>{qty}</T>
+          <T x={422} y={28} size={14} end>{amount}</T>
+          <path d="M0 54h422" stroke={LINE} />
         </g>
-        <Wheel x={430} />
-        <Wheel x={622} />
+      ))}
+      <T x={32} y={326} color={SUB}>Tổng cộng (VND)</T>
+      <T x={454} y={328} size={24} bold color={BLUE} end>670.000.000</T>
+      <rect x="32" y="346" width="422" height="58" rx="10" fill="#f3f7fd" />
+      <T x={46} y={369} size={12} color={SUB}>Ngân sách còn lại sau đơn này</T>
+      <T x={440} y={369} size={12} bold end>1.330.000.000</T>
+      <rect x="46" y="382" width="394" height="8" rx="4" fill="#dbe6f6" />
+      <rect x="46" y="382" width="132" height="8" rx="4" fill={BLUE} />
+
+      <Panel x={500} y={44} w={252} h={216} />
+      <T x={522} y={76} size={15} bold>Phê duyệt</T>
+      <path d="M532 106v114" stroke="#bfe5d3" strokeWidth="2" />
+      {APPROVALS.map((name, i) => (
+        <g key={name}>
+          <Tick x={532} y={106 + i * 38} />
+          <T x={552} y={111 + i * 38}>{name}</T>
+        </g>
+      ))}
+
+      <Panel x={500} y={282} w={252} h={170} />
+      <T x={522} y={314} size={15} bold>So sánh báo giá</T>
+      {QUOTES.map(([name, width, price], i) => (
+        <g key={name} transform={`translate(522 ${330 + i * 38})`}>
+          <T x={0} y={11} size={12} color={i ? SUB : INK} bold={!i}>{name}</T>
+          <T x={208} y={11} size={12} color={i ? SUB : GREEN} bold={!i} end>{price}</T>
+          <rect y="18" width="208" height="7" rx="3.5" fill="#eef2f8" />
+          <rect y="18" width={width} height="7" rx="3.5" fill={i ? '#aebdd4' : GREEN} />
+        </g>
+      ))}
+
+      <Panel x={40} y={446} w={406} h={80} />
+      <g transform="translate(62 462)" strokeLinejoin="round">
+        <path d="M24 0l24 12-24 12L0 12z" fill="#f4cf96" />
+        <path d="M0 12l24 12v26L0 38z" fill="#d99c4e" />
+        <path d="M48 12L24 24v26l24-12z" fill="#bd8238" />
+        <path d="M12 6l24 12v10l-6 3V21L6 9z" fill="#fbe7c6" />
       </g>
+      <T x={128} y={482} size={14} bold>Đang giao hàng, 3 kiện</T>
+      <T x={128} y={503} size={12} color={SUB}>Dự kiến nghiệm thu ngày 18/12</T>
+      <rect x="342" y="472" width="84" height="28" rx="14" fill="#fff1d6" />
+      <T x={360} y={491} size={12} bold color="#8a5800">Đang đến</T>
     </svg>
   );
 }

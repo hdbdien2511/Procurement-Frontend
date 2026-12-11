@@ -191,18 +191,32 @@ button.check.on { background: var(--brand); color: #fff; border-color: var(--bra
 .step.skipped { opacity: .4; }
 .handle { align-self: center; cursor: grab; font-size: 18px; color: var(--muted); }
 
-.login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; background: var(--card); }
-.hero { align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 40px 4vw; color: #fff; background: #0a3f82; }
-.hero h1 { margin: 0; font-size: clamp(26px, 2.6vw, 40px); line-height: 1.2; text-align: center; }
-.hero p { margin: -12px 0 0; color: #b9d3f5; font-size: 16px; text-align: center; }
-.hero-art { display: block; width: 100%; max-width: 760px; max-height: 56vh; margin: 0 auto; }
-.hero ol { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; max-width: 860px; margin: 0 auto; padding: 0; list-style: none; counter-reset: step; }
-.hero li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 2px; text-align: center; font-size: 12px; counter-increment: step; }
-.hero li::before { content: counter(step); position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #0a3f82; font-weight: 700; }
-.hero li + li::after { content: ""; position: absolute; top: 13px; right: 50%; width: 100%; height: 2px; background: rgba(255, 255, 255, .35); }
-.login { width: calc(100% - 48px); max-width: 400px; justify-self: center; display: flex; flex-direction: column; gap: 12px; padding: 28px; margin: 0; }
-.login-page .login { border: 0; box-shadow: none; }
-.login-page .login input, .login-page .login button { min-height: 40px; }
+.login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); background: var(--card); }
+.hero { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: clamp(24px, 5vh, 56px) clamp(24px, 4vw, 72px); color: #fff; background: #082b57; }
+.hero h1 { margin: 0 0 10px; max-width: 28ch; font-size: clamp(26px, 2.4vw, 42px); line-height: 1.2; text-wrap: balance; }
+.hero p { margin: 0; color: #b7cdea; font-size: 15px; }
+.hero-art { display: block; width: 100%; max-width: 880px; height: auto; max-height: 62vh; margin: 0 auto; }
+.hero ol { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.hero li { padding-top: 10px; border-top: 3px solid #3d6ea8; color: #d5e3f7; font-size: 12px; }
+.login-side { display: grid; place-items: center; padding: 32px 24px; }
+.login-form { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 380px; }
+.login-form img { width: 128px; margin-bottom: 14px; background: #fff; border-radius: 8px; }
+.login-form h2 { font-size: 26px; }
+.login-form p { margin: 0; }
+.login-form .lead { margin-top: -10px; color: var(--muted); font-size: 14px; }
+.login-form label { gap: 6px; color: var(--text2); font-size: 13.5px; font-weight: 600; }
+.login-form input { width: 100%; height: 48px; padding: 0 14px; border-radius: 10px; font-size: 15px; font-weight: 400; }
+.login-form button { min-height: 48px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+.login-form button[type='submit']:hover:not(:disabled) { filter: brightness(1.12); }
+.password { position: relative; display: block; }
+.password input { padding-right: 64px; }
+.login-form .password button { position: absolute; top: 4px; right: 4px; min-height: 40px; padding: 0 12px; background: none; color: var(--link); font-size: 13px; }
+.login-form .caps { color: var(--warn-ink); }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.login-form .hint { margin-top: -10px; color: var(--muted); font-size: 12.5px; }
+.login-form .help { padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); }
+.login { width: 100%; max-width: 400px; justify-self: center; display: flex; flex-direction: column; gap: 12px; padding: 28px; margin: 40px auto; }
 .login img { width: 160px; align-self: center; background: #fff; border-radius: 10px; }
 .login h2, .login p { text-align: center; margin: 0; }
 

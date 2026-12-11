@@ -13,6 +13,8 @@ export default function Login() {
   const [ssoMock, setSsoMock] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
 
   useEffect(() => {
     api('/auth/config')
@@ -40,37 +42,58 @@ export default function Login() {
   return (
     <div className="login-page">
       <section className="hero">
-        <h1>Hệ thống mua sắm eProcurement</h1>
-        <p>Công ty Cổ phần Chứng khoán TP.HCM</p>
+        <header>
+          <h1>Mua sắm tại HSC,<br />từ đề xuất đến thanh toán</h1>
+          <p>Theo dõi ngân sách, báo giá, phê duyệt và giao nhận trên cùng một hệ thống.</p>
+        </header>
         <ProcurementArt />
         <ol aria-label="Quy trình mua sắm">
           {STEPS.map((name) => <li key={name}>{name}</li>)}
         </ol>
       </section>
-      <form className="card login" onSubmit={submit}>
-        <img src={logo} alt="HSC" />
-        <h2>Đăng nhập</h2>
-        <label>
-          Tên đăng nhập
-          <input value={username} onChange={(e) => setUsername(e.target.value)} autoFocus autoComplete="username" />
-        </label>
-        <label>
-          Mật khẩu
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-        </label>
-        {error && <div className="error" role="alert">{error}</div>}
-        <button type="submit" disabled={busy || !username || !password}>
-          {busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
-        </button>
-        {ssoMock && (
-          <>
-            <button type="button" className="outline" disabled={busy || !username} onClick={() => void run(() => loginSso(username.trim()))}>
-              Đăng nhập SSO (mô phỏng)
-            </button>
-            <p className="muted">SSO mô phỏng chỉ cần tên đăng nhập. Chỉ dùng cho môi trường thử với dữ liệu giả.</p>
-          </>
-        )}
-      </form>
+      <main className="login-side">
+        <form className="login-form" onSubmit={submit}>
+          <img src={logo} alt="HSC" />
+          <h2>Đăng nhập eProcurement</h2>
+          <p className="lead">Dùng tài khoản được cấp cho bạn tại HSC.</p>
+          <label>
+            Tên đăng nhập
+            <input value={username} onChange={(e) => setUsername(e.target.value)} required autoFocus autoComplete="username" />
+          </label>
+          <label>
+            Mật khẩu
+            <span className="password">
+              <input
+                type={show ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyUp={(e) => setCaps(e.getModifierState('CapsLock'))}
+                required
+                autoComplete="current-password"
+              />
+              <button type="button" aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Ẩn' : 'Hiện'}</button>
+            </span>
+          </label>
+          {caps && <p className="caps" role="status">Phím Caps Lock đang bật.</p>}
+          {error && <div className="alert error" role="alert">{error}</div>}
+          <button type="submit" disabled={busy}>{busy ? 'Đang đăng nhập...' : 'Đăng nhập'}</button>
+          {ssoMock && (
+            <>
+              <div className="or">hoặc</div>
+              <button
+                type="button"
+                className="outline"
+                disabled={busy}
+                onClick={() => (username.trim() ? void run(() => loginSso(username.trim())) : setError('Nhập tên đăng nhập trước khi đăng nhập SSO.'))}
+              >
+                Đăng nhập bằng SSO (mô phỏng)
+              </button>
+              <p className="hint">SSO mô phỏng chỉ cần tên đăng nhập, dùng cho môi trường thử với dữ liệu giả.</p>
+            </>
+          )}
+          <p className="help">Quên mật khẩu? Liên hệ quản trị hệ thống để được cấp lại.</p>
+        </form>
+      </main>
     </div>
   );
 }
