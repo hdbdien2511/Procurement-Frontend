@@ -46,7 +46,7 @@ export default function Login() {
   return (
     <div className="login-page">
       <section className="hero">
-        <img className="hero-photo" src={heroPhoto} alt="Nhóm nhân sự rà soát hồ sơ trong phòng họp nhìn ra khu tài chính" />
+        <img className="hero-photo" src={heroPhoto} alt="Thành phố Hồ Chí Minh về đêm nhìn từ trên cao" />
         <div className="hero-copy">
           <h1>Mua sắm dịch vụ <br />minh bạch, đúng thẩm quyền</h1>
           <p>Từ đề xuất, so sánh báo giá, phê duyệt đến hợp đồng và thanh toán.</p>
