@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import logo from '../assets/hsc-logo.png';
 import { useAuth } from '../auth';
-import heroPhoto from '../assets/login-hero.jpg';
+import ProcurementArt from './ProcurementArt';
 
-const SERVICES = ['Công nghệ thông tin', 'Tư vấn và kiểm toán', 'Dữ liệu thị trường', 'Văn phòng và vận hành'];
 const REMEMBER_KEY = 'eproc.username';
 
 export default function Login() {
@@ -46,14 +45,11 @@ export default function Login() {
   return (
     <div className="login-page">
       <section className="hero">
-        <img className="hero-photo" src={heroPhoto} alt="Thành phố Hồ Chí Minh về đêm nhìn từ trên cao" />
         <div className="hero-copy">
           <h1>Mua sắm dịch vụ <br />minh bạch, đúng thẩm quyền</h1>
           <p>Từ đề xuất, so sánh báo giá, phê duyệt đến hợp đồng và thanh toán.</p>
-          <ul aria-label="Nhóm dịch vụ">
-            {SERVICES.map((name) => <li key={name}>{name}</li>)}
-          </ul>
         </div>
+        <ProcurementArt />
       </section>
       <main className="login-side">
         <form className="login-form" onSubmit={submit}>
