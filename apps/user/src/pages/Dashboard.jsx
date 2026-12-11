@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, money } from '../api';
+import { Icon } from '../icons';
 
 // Ngưỡng cảnh báo tạm, chờ FAD xác nhận.
 const WARN_PERCENT = 90;
@@ -14,45 +16,81 @@ function groupBy(rows, key) {
   return [...groups.values()].sort((a, b) => b.budget - a.budget);
 }
 
-const percent = (g) => (g.budget > 0 ? Math.round(((g.reserved + g.actual) / g.budget) * 100) : 0);
+const percent = (value, total) => (total > 0 ? Math.round((value / total) * 100) : 0);
 
-function Usage({ title, label, items }) {
+function compact(n) {
+  if (Math.abs(n) >= 1e9) return `${(n / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`;
+  if (Math.abs(n) >= 1e6) return `${(n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu`;
+  return money(n);
+}
+
+function Donut({ total }) {
+  const used = total.actual + total.reserved;
+  const base = Math.max(total.budget, used);
+  const parts = [
+    ['Thực chi', total.actual, 'actual'],
+    ['Tạm giữ', total.reserved, 'reserved'],
+    ['Còn lại', Math.max(total.remaining, 0), 'remaining'],
+  ];
+  const radius = 62;
+  const length = 2 * Math.PI * radius;
+  let offset = 0;
   return (
-    <div className="card">
-      <h3>{title}</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>{label}</th><th className="num">Dự toán</th><th className="num">Tạm giữ</th><th className="num">Thực chi</th>
-            <th className="num">Còn lại</th><th>Đã dùng</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((g) => (
-            <tr key={g.name}>
-              <td>{g.name}</td>
-              <td className="num">{money(g.budget)}</td>
-              <td className="num">{money(g.reserved)}</td>
-              <td className="num">{money(g.actual)}</td>
-              <td className={`num ${g.remaining < 0 ? 'neg' : ''}`}>{money(g.remaining)}</td>
-              <td>
-                <div className="meter">
-                  <span className={percent(g) >= WARN_PERCENT ? 'warn' : ''} style={{ width: `${Math.min(percent(g), 100)}%` }} />
-                </div>
-                <small className={percent(g) >= WARN_PERCENT ? 'neg' : 'muted'}>
-                  {percent(g)}%{percent(g) >= WARN_PERCENT ? ' - cảnh báo' : ''}
-                </small>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="donut">
+      <svg viewBox="0 0 160 160" role="img" aria-label={`Đã dùng ${percent(used, total.budget)}% dự toán`}>
+        <g transform="rotate(-90 80 80)">
+          {parts.map(([name, value, key]) => {
+            const size = base > 0 ? (value / base) * length : 0;
+            const arc = (
+              <circle key={key} className={`arc ${key}`} cx="80" cy="80" r={radius} strokeDasharray={`${Math.max(size - 2, 0)} ${length}`} strokeDashoffset={-offset}>
+                <title>{`${name}: ${money(value)} VND`}</title>
+              </circle>
+            );
+            offset += size;
+            return arc;
+          })}
+        </g>
+        <text x="80" y="82" className="big">{percent(used, total.budget)}%</text>
+        <text x="80" y="102" className="small">đã dùng</text>
+      </svg>
+      <ul className="legend">
+        {parts.map(([name, value, key]) => (
+          <li key={key}><i className={key} />{name}<b>{compact(value)}</b></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Bars({ items }) {
+  const max = Math.max(...items.map((g) => Math.max(g.budget, g.actual + g.reserved)), 1);
+  return (
+    <div>
+      {items.map((g) => {
+        const used = percent(g.actual + g.reserved, g.budget);
+        const tip = `${g.name} - Dự toán ${money(g.budget)}, thực chi ${money(g.actual)}, tạm giữ ${money(g.reserved)}, còn lại ${money(g.remaining)} VND`;
+        return (
+          <div className="bar-row" key={g.name} title={tip}>
+            <span>{g.name}</span>
+            <div className="track">
+              <div className="total" style={{ width: `${(g.budget / max) * 100}%` }} />
+              <div className="stack">
+                <i className="actual" style={{ width: `${(g.actual / max) * 100}%` }} />
+                <i className="reserved" style={{ width: `${(g.reserved / max) * 100}%` }} />
+              </div>
+            </div>
+            <small className={used >= WARN_PERCENT ? 'neg' : 'muted'}>{used >= WARN_PERCENT ? '⚠ ' : ''}{used}%</small>
+          </div>
+        );
+      })}
+      <div className="keys"><i className="actual" />Thực chi<i className="reserved" />Tạm giữ<i className="remaining" />Dự toán</div>
     </div>
   );
 }
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
+  const [pending, setPending] = useState([]);
   const [year, setYear] = useState('');
   const [error, setError] = useState('');
 
@@ -60,6 +98,12 @@ export default function Dashboard() {
     api('/budget-control')
       .then(setData)
       .catch((e) => setError(e.message));
+    Promise.all([api('/budget-plans?status=PENDING'), api('/budget-adjustments')])
+      .then(([plans, adjustments]) => setPending([
+        ...plans.filter((p) => p.canDecide).map((p) => ({ key: `p${p.id}`, to: `/plans/${p.id}`, title: `Dự toán ${p.division} ${p.year}`, note: `${money(p.total)} VND` })),
+        ...adjustments.filter((a) => a.canDecide).map((a) => ({ key: `a${a.id}`, to: '/adjustments', title: `Điều chỉnh #${a.id}`, note: `${money(a.amount)} VND` })),
+      ]))
+      .catch(() => setPending([]));
   }, []);
 
   if (error) return <div className="error">{error}</div>;
@@ -68,37 +112,77 @@ export default function Dashboard() {
   const years = [...new Set(data.rows.map((r) => r.year))].sort((a, b) => b - a);
   const current = Number(year) || years[0];
   const rows = data.rows.filter((r) => r.year === current);
-  if (!rows.length) return <p className="muted">Chưa có ngân sách đang hiệu lực.</p>;
-
-  const total = groupBy(rows, 'year')[0];
+  const total = rows.length ? groupBy(rows, 'year')[0] : { budget: 0, reserved: 0, actual: 0, remaining: 0 };
   const cards = [
-    ['Dự toán', total.budget],
-    ['Tạm giữ', total.reserved],
-    ['Thực chi', total.actual],
-    ['Còn lại', total.remaining],
+    ['Dự toán', total.budget, 'wallet', 'blue', 'ngân sách đang hiệu lực'],
+    ['Tạm giữ', total.reserved, 'lock', 'violet', `${percent(total.reserved, total.budget)}% dự toán`],
+    ['Thực chi', total.actual, 'check', 'teal', `${percent(total.actual, total.budget)}% dự toán`],
+    ['Còn lại', total.remaining, 'gauge', total.remaining < 0 ? 'red' : 'amber', `${percent(total.remaining, total.budget)}% dự toán`],
   ];
 
   return (
     <>
-      <h2>Tổng quan ngân sách {current}</h2>
-      <div className="row">
-        <label>
-          Năm
-          <select value={current} onChange={(e) => setYear(e.target.value)}>
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+      <div className="page-head">
+        <h2>Tổng quan ngân sách {current || ''}</h2>
+        {years.length > 0 && (
+          <select aria-label="Năm" value={current} onChange={(e) => setYear(e.target.value)}>
+            {years.map((y) => <option key={y} value={y}>Năm {y}</option>)}
           </select>
-        </label>
+        )}
       </div>
       <div className="stats">
-        {cards.map(([name, value]) => (
-          <div className="card" key={name}>
-            <div className="muted">{name} (VND)</div>
-            <strong>{money(value)}</strong>
+        {cards.map(([name, value, icon, tone, note]) => (
+          <div className="card stat" key={name}>
+            <span className={`chip ${tone}`}><Icon name={icon} size={22} /></span>
+            <div>
+              <small>{name}</small>
+              <strong title={`${money(value)} VND`}>{compact(value)}</strong>
+              <small>{note}</small>
+            </div>
           </div>
         ))}
       </div>
-      <Usage title="Theo Khối" label="Khối" items={groupBy(rows, 'division')} />
-      <Usage title="Theo mã chi phí" label="Mã chi phí" items={groupBy(rows, 'costCode')} />
+
+      <div className="grid-2">
+        <div className="card">
+          <h3>Cơ cấu sử dụng</h3>
+          {rows.length ? <Donut total={total} /> : <p className="muted">Chưa có ngân sách đang hiệu lực.</p>}
+        </div>
+        <div className="card">
+          <h3>Chờ bạn duyệt <span className="count">{pending.length}</span></h3>
+          {pending.map((p) => (
+            <Link className="todo" key={p.key} to={p.to}>
+              <span className="chip blue"><Icon name="file" size={18} /></span>
+              <span>{p.title}<small>{p.note}</small></span>
+              <b>›</b>
+            </Link>
+          ))}
+          {!pending.length && <p className="muted">Không có hồ sơ nào đang chờ bạn.</p>}
+        </div>
+      </div>
+
+      {rows.length > 0 && (
+        <>
+          <div className="grid-2">
+            <div className="card"><h3>Theo Khối</h3><Bars items={groupBy(rows, 'division')} /></div>
+            <div className="card"><h3>Theo mã chi phí</h3><Bars items={groupBy(rows, 'costCode')} /></div>
+          </div>
+          <div className="card">
+            <h3>Số liệu chi tiết theo Khối (VND)</h3>
+            <table>
+              <thead><tr><th>Khối</th><th className="num">Dự toán</th><th className="num">Tạm giữ</th><th className="num">Thực chi</th><th className="num">Còn lại</th></tr></thead>
+              <tbody>
+                {groupBy(rows, 'division').map((g) => (
+                  <tr key={g.name}>
+                    <td>{g.name}</td><td className="num">{money(g.budget)}</td><td className="num">{money(g.reserved)}</td>
+                    <td className="num">{money(g.actual)}</td><td className={`num ${g.remaining < 0 ? 'neg' : ''}`}>{money(g.remaining)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </>
   );
 }

@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
+import { Badge, STATUS_LABEL } from '../status';
 
-const STATUS_LABEL = {
-  PENDING_BMS: 'Chờ BMS duyệt',
-  PENDING_APPROVER: 'Chờ Người phê duyệt',
-  APPROVED: 'Đã duyệt',
-  REJECTED: 'Từ chối',
-};
 const EMPTY = {
   legalName: '', taxCode: '', address: '', bankName: '', bankAccount: '',
   groupId: '', approvalType: 'ANNUAL', linkedValue: 0, adhocReason: '',
@@ -68,10 +63,6 @@ export default function Suppliers() {
     void run(() => api(`/suppliers/${s.id}/decision`, { method: 'POST', body: { decision, comment: comment || null } }));
   };
 
-  const canDecide = (s) =>
-    (s.status === 'PENDING_BMS' && hasRole('BMS_MANAGER')) ||
-    (s.status === 'PENDING_APPROVER' && hasRole('APPROVER'));
-
   return (
     <>
       <h2>Danh mục nhà cung cấp</h2>
@@ -130,7 +121,7 @@ export default function Suppliers() {
             disabled={!form.legalName || !form.taxCode || !form.groupId}
             onClick={() => void create()}
           >Tạo hồ sơ NCC</button>
-          <p className="muted">Gói đột xuất trên ngưỡng cần thêm bước Người phê duyệt (ngưỡng chờ chốt Q-05).</p>
+          <p className="muted">Số bước duyệt theo cấu hình luồng phê duyệt (ngưỡng giá trị chờ chốt Q-05).</p>
         </div>
       )}
 
@@ -141,7 +132,7 @@ export default function Suppliers() {
         <label>Trạng thái
           <select value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}>
             <option value="">Tất cả</option>
-            {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {['PENDING', 'APPROVED', 'REJECTED'].map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
           </select>
         </label>
       </div>
@@ -156,9 +147,9 @@ export default function Suppliers() {
               <td>{s.id}</td><td>{s.legalName}</td><td>{s.taxCode}</td><td>{s.groupName}</td>
               <td>{s.approvalType === 'AD_HOC' ? 'Đột xuất' : 'Định kỳ'}</td>
               <td className="num">{s.linkedValue ? money(s.linkedValue) : '-'}</td>
-              <td><span className={`badge ${s.status}`}>{STATUS_LABEL[s.status]}</span>{s.decisionComment ? ` - ${s.decisionComment}` : ''}</td>
+              <td><Badge status={s.status} />{s.status === 'PENDING' && <small>{s.flow[s.stepIndex]?.name}</small>}{s.decisionComment ? ` - ${s.decisionComment}` : ''}</td>
               <td>
-                {canDecide(s) && (
+                {s.canDecide && (
                   <>
                     <button onClick={() => decide(s, 'APPROVE')}>Duyệt</button>{' '}
                     <button className="danger" onClick={() => decide(s, 'REJECT')}>Từ chối</button>

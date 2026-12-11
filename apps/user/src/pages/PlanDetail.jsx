@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { useCatalog } from '../catalog';
+import { Badge, FlowSteps, ROLE_LABEL } from '../status';
 import PlanForm from './PlanForm';
 
 export default function PlanDetail() {
@@ -38,16 +39,13 @@ export default function PlanDetail() {
   if (!d || !user) return <>{error ? <div className="error">{error}</div> : 'Đang tải...'}</>;
 
   const editable = ['DRAFT', 'RETURNED'].includes(d.status) && hasRole('REQUESTER', 'FAD_BUDGET');
-  const ownerStep = d.status === 'PENDING_OWNER' && hasRole('BUDGET_OWNER');
-  const fadStep = d.status === 'PENDING_FAD' && hasRole('FAD_BUDGET');
-  const isEditor = d.createdBy === user.id || d.editorIds.includes(user.id);
-  const canDecide = (ownerStep || fadStep) && !isEditor;
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
 
   return (
     <>
       <p><Link to="/plans">&larr; Danh sách</Link></p>
-      <h2>Phiếu dự toán #{d.id} - {d.year} - {d.division} <span className={`badge ${d.status}`}>{d.status}</span></h2>
+      <h2>Phiếu dự toán #{d.id} - {d.year} - {d.division} <Badge status={d.status} /></h2>
+      <FlowSteps flow={d.flow} stepIndex={d.stepIndex} status={d.status} />
       {d.note && <p className="muted">{d.note}</p>}
       {error && <div className="error">{error}</div>}
       {msg && <div className="ok">{msg}</div>}
@@ -100,9 +98,9 @@ export default function PlanDetail() {
         </table>
       )}
 
-      {canDecide && (
+      {d.canDecide && (
         <div className="card" style={{ marginTop: 16 }}>
-          <h3>Xử lý duyệt ({ownerStep ? 'BUDGET_OWNER' : 'FAD_BUDGET'})</h3>
+          <h3>Xử lý duyệt: {d.flow[d.stepIndex]?.name}</h3>
           <label>
             Nhận xét (bắt buộc khi trả lại)
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} />
@@ -113,9 +111,7 @@ export default function PlanDetail() {
           </div>
         </div>
       )}
-      {(ownerStep || fadStep) && isEditor && (
-        <p className="muted">Bạn là người lập hoặc sửa phiếu nên không được tự duyệt.</p>
-      )}
+      {d.blockedMessage && <p className="muted">{d.blockedMessage}</p>}
 
       <h3>Lịch sử duyệt</h3>
       <table>
@@ -123,8 +119,8 @@ export default function PlanDetail() {
         <tbody>
           {d.approvals.map((a) => (
             <tr key={a.id}>
-              <td>{new Date(a.createdAt).toLocaleString('vi-VN')}</td><td>{a.step}</td><td>{a.actorName}</td>
-              <td>{a.decision}</td><td>{a.comment}</td>
+              <td>{new Date(a.createdAt).toLocaleString('vi-VN')}</td><td>{ROLE_LABEL[a.step] || a.step}</td><td>{a.actorName}</td>
+              <td>{{ APPROVE: 'Duyệt', RETURN: 'Trả lại', REJECT: 'Từ chối' }[a.decision]}</td><td>{a.comment}</td>
             </tr>
           ))}
           {d.approvals.length === 0 && <tr><td colSpan={5} className="muted">Chưa có.</td></tr>}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
+import { Badge } from '../status';
 
 const TYPE_LABEL = { SUPPLEMENT: 'Bổ sung', TRANSFER: 'Điều chuyển', ADJUST: 'Điều chỉnh giảm' };
 
@@ -16,7 +17,6 @@ export default function Adjustments() {
   const [amount, setAmount] = useState(0);
   const [reason, setReason] = useState('');
   const canCreate = hasRole('REQUESTER', 'BUDGET_OWNER', 'FAD_BUDGET');
-  const canDecide = hasRole('FAD_BUDGET');
 
   const load = useCallback(() => {
     api('/budget-adjustments').then(setRows).catch((e) => setError(e.message));
@@ -103,9 +103,9 @@ export default function Adjustments() {
               <td>{a.sourceLineId ? `#${a.sourceLineId} ${a.sourceDivision}/${a.sourceCostCode}` : '-'}</td>
               <td>{a.targetLineId ? `#${a.targetLineId} ${a.targetDivision}/${a.targetCostCode}` : '-'}</td>
               <td className="num">{money(a.amount)}</td><td>{a.reason}</td><td>{a.createdByName}</td>
-              <td><span className={`badge ${a.status}`}>{a.status}</span>{a.decisionComment ? ` - ${a.decisionComment}` : ''}</td>
+              <td><Badge status={a.status} />{a.status === 'PENDING' && <small>{a.flow[a.stepIndex]?.name}</small>}{a.decisionComment ? ` - ${a.decisionComment}` : ''}</td>
               <td>
-                {canDecide && a.status === 'PENDING' && (
+                {a.canDecide && (
                   <>
                     <button onClick={() => void decide(a.id, 'APPROVE')}>Duyệt</button>{' '}
                     <button className="danger" onClick={() => void decide(a.id, 'REJECT')}>Từ chối</button>

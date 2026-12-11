@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { useCatalog } from '../catalog';
+import { Badge, STATUS_LABEL } from '../status';
 import PlanForm from './PlanForm';
 
 export default function Plans() {
@@ -70,7 +71,7 @@ export default function Plans() {
           Trạng thái
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Tất cả</option>
-            {['DRAFT', 'PENDING_OWNER', 'PENDING_FAD', 'ACTIVE', 'RETURNED'].map((s) => <option key={s}>{s}</option>)}
+            {['DRAFT', 'PENDING', 'ACTIVE', 'RETURNED'].map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
           </select>
         </label>
         {canCreate && <button onClick={() => setCreating(!creating)}>{creating ? 'Đóng' : 'Lập phiếu mới'}</button>}
@@ -113,7 +114,7 @@ export default function Plans() {
               <td><Link to={`/plans/${p.id}`}>#{p.id}</Link></td>
               <td>{p.year}</td>
               <td>{p.division}</td>
-              <td><span className={`badge ${p.status}`}>{p.status}</span></td>
+              <td><Badge status={p.status} />{p.status === 'PENDING' && <small>{p.flow[p.stepIndex]?.name}</small>}</td>
               <td className="num">{money(p.total)}</td>
               <td>
                 {canCreate && p.status === 'ACTIVE' && <button className="secondary" onClick={() => void clone(p)}>Kế thừa</button>}
