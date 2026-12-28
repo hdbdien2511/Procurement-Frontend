@@ -93,7 +93,7 @@ export default function Monitoring() {
   const head = (
     <PageHead
       title="Giám sát hạ tầng"
-      note={data ? `Cập nhật lúc ${time(data.at)}, tự làm mới mỗi 30 giây.` : 'Đang tải...'}
+      note={data ? `Cập nhật lúc ${time(data.at)}, tự làm mới mỗi 30 giây.` : error ? 'Chưa có số liệu, tự thử lại mỗi 30 giây.' : 'Đang tải...'}
     />
   );
   if (!data) return <>{head}<Alerts error={error} /></>;
