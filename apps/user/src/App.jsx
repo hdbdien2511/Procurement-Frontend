@@ -28,6 +28,7 @@ import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
 import ReportBug from './pages/ReportBug';
 import Roles from './pages/Roles';
+import SupplierLists from './pages/SupplierLists';
 import Suppliers from './pages/Suppliers';
 import Workflows from './pages/Workflows';
 
@@ -84,6 +85,7 @@ export default function App() {
     ]],
     ['Nhà cung cấp', [
       ['/suppliers', 'Nhà cung cấp', 'building', can('supplier.view'), <Suppliers />],
+      ['/supplier-lists', 'NCC theo Phòng ban', 'list', can('supplier_list.view'), <SupplierLists />],
       ['/evaluations', 'Đánh giá NCC', 'check', isBusiness || can('supplier_evaluation.view'), <Evaluations />],
       ['/criteria', 'Tiêu chí đánh giá', 'list', can('supplier.view', 'supplier_eval.manage'), <Criteria />],
     ]],

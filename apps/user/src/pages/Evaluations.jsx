@@ -71,6 +71,7 @@ function Detail({ id, options, onChanged }) {
   const [note, setNote] = useState('');
   const [comment, setComment] = useState('');
   const [invite, setInvite] = useState([]);
+  const [fad, setFad] = useState({ document: '', credit: '', note: '' });
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -80,6 +81,7 @@ function Detail({ id, options, onChanged }) {
         setD(r);
         setScores(r.mine?.scores || {});
         setNote(r.mine?.comment || '');
+        setFad({ document: r.fadDocument ?? '', credit: r.fadCredit ?? '', note: r.fadNote || '' });
       })
       .catch((e) => setError(e.message));
   }, [id]);
@@ -111,6 +113,20 @@ function Detail({ id, options, onChanged }) {
       submit ? 'Đã nộp phiếu.' : 'Đã lưu nháp.',
     );
   };
+  const scoreFad = can('supplier_eval.fad') && d.status === 'OPEN';
+  const validScore = (v) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 10;
+  const saveFad = () => void run(
+    () => api(`/supplier-evaluations/${id}/fad-score`, {
+      method: 'PUT',
+      body: { document: Number(fad.document), credit: Number(fad.credit), note: fad.note || null },
+    }),
+    'Đã lưu điểm FAD.',
+  );
+  const fadInput = (key, label) => (
+    <label><span>{label}{scoreFad && <Req />}</span>
+      <input type="number" min={1} max={10} step={1} disabled={!scoreFad} value={fad[key]} onChange={(e) => setFad({ ...fad, [key]: e.target.value })} />
+    </label>
+  );
   const decide = (decision) => void run(
     () => api(`/supplier-evaluations/${id}/decision`, { method: 'POST', body: { decision, comment: comment || null } }),
     'Đã cập nhật.',
@@ -183,6 +199,20 @@ function Detail({ id, options, onChanged }) {
         </>
       )}
 
+      <h4>Phần FAD (10% tổng điểm)</h4>
+      {scoreFad || d.fadDocument ? (
+        <div className="form-grid">
+          {fadInput('document', 'Tuân thủ yêu cầu chứng từ thanh toán (1-10)')}
+          {fadInput('credit', 'Thời gian công nợ đối với HSC (1-10)')}
+          <label className="full">FAD Note<textarea rows={2} disabled={!scoreFad} value={fad.note} onChange={(e) => setFad({ ...fad, note: e.target.value })} /></label>
+          {scoreFad && (
+            <div className="full form-actions">
+              <button type="button" className="outline" disabled={!validScore(fad.document) || !validScore(fad.credit)} onClick={saveFad}>Lưu điểm FAD</button>
+            </div>
+          )}
+        </div>
+      ) : <p className="muted">FAD chưa chấm. Cần có điểm FAD mới chốt được đợt đánh giá.</p>}
+
       {d.raters.length > 0 && (
         <>
           <h4>Người chấm ({d.submittedCount}/{d.raterCount} đã nộp)</h4>
@@ -223,7 +253,7 @@ function Detail({ id, options, onChanged }) {
           <div className="form-actions">
             <button
               type="button"
-              disabled={!d.submittedCount}
+              disabled={!d.submittedCount || !d.fadDocument}
               onClick={() => {
                 if (window.confirm('Chốt điểm và trình duyệt? Phiếu chưa nộp sẽ không được tính.')) {
                   void run(() => api(`/supplier-evaluations/${id}/submit`, { method: 'POST' }), 'Đã trình duyệt.');
@@ -319,7 +349,7 @@ export default function Evaluations() {
 
   return (
     <>
-      <PageHead title="Đánh giá nhà cung cấp" note="A từ 8,0 · B 7,0-7,9 · C 6,0-6,9 · A* dưới 6,0 (tiềm năng, chờ đánh giá lại)">
+      <PageHead title="Đánh giá nhà cung cấp" note="Tổng điểm = 90% người dùng chấm + 10% FAD · A từ 8,0 · B 7,0-7,9 · C 6,0-6,9 · A* dưới 6,0 (tiềm năng, chờ đánh giá lại)">
         {annual.length > 0 && <button className="outline" onClick={() => void approveAll()}>Duyệt {annual.length} đợt đầu năm</button>}
         {manage && options && <button onClick={() => setOpen('new')}>+ Mở đợt đánh giá</button>}
       </PageHead>
