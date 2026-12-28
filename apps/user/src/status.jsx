@@ -43,7 +43,8 @@ export function FlowSteps({ flow, stepIndex, status }) {
         let state = 'todo';
         if (done || i < stepIndex) state = 'done';
         else if (i === stepIndex && status === 'PENDING') state = 'current';
-        else if (i === stepIndex) state = 'stopped';
+        else if (i === stepIndex && status === 'RETURNED') state = 'returned';
+        else if (i === stepIndex && status === 'REJECTED') state = 'stopped';
         return (
           <li key={s.id} className={state}>
             <b>{state === 'done' ? '✓' : i + 1}</b>
