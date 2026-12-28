@@ -8,7 +8,7 @@ import { Alerts, DataTable, Modal, PageHead } from '../ui';
 import PlanForm from './PlanForm';
 
 export default function Plans() {
-  const { user, hasRole } = useAuth();
+  const { user, can } = useAuth();
   const catalog = useCatalog();
   const nav = useNavigate();
   const [rows, setRows] = useState([]);
@@ -17,8 +17,7 @@ export default function Plans() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
-  const isFad = hasRole('FAD_BUDGET');
-  const canCreate = isFad || hasRole('REQUESTER');
+  const canCreate = can('budget_plan.edit');
   const close = useCallback(() => setCreating(false), []);
 
   const load = useCallback(() => {
@@ -66,7 +65,7 @@ export default function Plans() {
   return (
     <>
       <PageHead title="Phiếu dự toán ngân sách">
-        {isFad && <Link className="btn outline" to="/import">Nạp từ file</Link>}
+        {can('budget_plan.import') && <Link className="btn outline" to="/import">Nạp từ file</Link>}
         {canCreate && <button onClick={() => setCreating(true)}>+ Lập phiếu mới</button>}
       </PageHead>
       <Alerts error={error} />
@@ -94,7 +93,7 @@ export default function Plans() {
         <Modal title="Lập phiếu dự toán" wide onClose={close}>
           <PlanForm
             catalog={catalog}
-            divisions={isFad ? [] : user.divisions}
+            divisions={user.writeAll ? [] : user.divisions}
             submitLabel="Lưu nháp"
             initial={{
               year: new Date().getFullYear() + 1,

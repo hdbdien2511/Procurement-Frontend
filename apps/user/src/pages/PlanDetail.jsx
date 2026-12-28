@@ -8,7 +8,7 @@ import PlanForm from './PlanForm';
 
 export default function PlanDetail() {
   const { id } = useParams();
-  const { user, hasRole } = useAuth();
+  const { user, can } = useAuth();
   const catalog = useCatalog();
   const nav = useNavigate();
   const [d, setD] = useState(null);
@@ -38,7 +38,7 @@ export default function PlanDetail() {
 
   if (!d || !user) return <>{error ? <div className="error">{error}</div> : 'Đang tải...'}</>;
 
-  const editable = ['DRAFT', 'RETURNED'].includes(d.status) && hasRole('REQUESTER', 'FAD_BUDGET');
+  const editable = ['DRAFT', 'RETURNED'].includes(d.status) && can('budget_plan.edit');
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
 
   return (

@@ -9,7 +9,7 @@ const TYPES = {
 };
 
 let seq = 0;
-const newStep = (role) => ({ id: `n${Date.now()}-${(seq += 1)}`, name: `${ROLE_LABEL[role]} duyệt`, role, minAmount: null });
+const newStep = (role, label) => ({ id: `n${Date.now()}-${(seq += 1)}`, name: `${label} duyệt`, role, minAmount: null });
 
 export default function Workflows() {
   const [items, setItems] = useState([]);
@@ -28,6 +28,7 @@ export default function Workflows() {
   useEffect(load, [load]);
 
   const current = items.find((i) => i.type === type);
+  const label = (role) => ROLE_LABEL[role] || current?.roleNames?.[role] || role;
   useEffect(() => {
     setSteps(current?.steps || []);
     setDirty(false);
@@ -45,7 +46,7 @@ export default function Workflows() {
     if (!source) return;
     const next = [...steps];
     if (source.role) {
-      next.splice(index, 0, newStep(source.role));
+      next.splice(index, 0, newStep(source.role, label(source.role)));
     } else {
       const [moved] = next.splice(source.from, 1);
       next.splice(source.from < index ? index - 1 : index, 0, moved);
@@ -110,8 +111,8 @@ export default function Workflows() {
           <h3>Vai trò duyệt</h3>
           <p className="muted">Kéo vào luồng, hoặc bấm để thêm vào cuối.</p>
           {current?.roles.map((role) => (
-            <button key={role} draggable onDragStart={start({ role })} onDragEnd={end} onClick={() => change([...steps, newStep(role)])}>
-              ⠿ {ROLE_LABEL[role]}
+            <button key={role} draggable onDragStart={start({ role })} onDragEnd={end} onClick={() => change([...steps, newStep(role, label(role))])}>
+              ⠿ {label(role)}
             </button>
           ))}
           <h3>Chạy thử</h3>
@@ -130,7 +131,7 @@ export default function Workflows() {
                 <label>Tên bước<input value={s.name} onChange={(e) => update(i, { name: e.target.value })} /></label>
                 <label>Vai trò
                   <select value={s.role} onChange={(e) => update(i, { role: e.target.value })}>
-                    {current?.roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                    {current?.roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}
                   </select>
                 </label>
                 <label>Chỉ khi giá trị lớn hơn

@@ -4,14 +4,14 @@ import { useAuth } from '../auth';
 import { Alerts, DataTable, PageHead } from '../ui';
 
 export default function Ledger() {
-  const { hasRole } = useAuth();
+  const { can } = useAuth();
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [lineId, setLineId] = useState('');
   const [amount, setAmount] = useState(0);
   const [refId, setRefId] = useState('TEST-PR-001');
-  const canTest = hasRole('FAD_BUDGET');
+  const canTest = can('budget_ledger.post');
 
   const load = useCallback(() => {
     api('/budget-ledger').then(setRows).catch((e) => setError(e.message));

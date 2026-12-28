@@ -8,8 +8,8 @@ const SEVERITY = { LOW: 'Nhẹ', NORMAL: 'Bình thường', HIGH: 'Nghiêm trọ
 const STATUSES = ['NEW', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
 
 export default function Feedback() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole('SYSTEM_ADMIN');
+  const { can } = useAuth();
+  const isAdmin = can('feedback.manage');
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('');
   const [item, setItem] = useState(null);

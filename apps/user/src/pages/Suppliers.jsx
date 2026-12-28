@@ -10,7 +10,7 @@ const EMPTY = {
 };
 
 export default function Suppliers() {
-  const { hasRole } = useAuth();
+  const { can } = useAuth();
   const [rows, setRows] = useState([]);
   const [groups, setGroups] = useState([]);
   const [status, setStatus] = useState('');
@@ -19,8 +19,8 @@ export default function Suppliers() {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
-  const canCreate = hasRole('BMS_OFFICER');
-  const canGroup = hasRole('BMS_MANAGER');
+  const canCreate = can('supplier.create');
+  const canGroup = can('supplier_group.manage');
 
   const load = useCallback(() => {
     api('/suppliers').then(setRows).catch((e) => setError(e.message));

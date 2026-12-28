@@ -12,6 +12,7 @@ import Announcements from './pages/Announcements';
 import AuditLog from './pages/AuditLog';
 import Catalog from './pages/Catalog';
 import ChangePassword from './pages/ChangePassword';
+import Delegations from './pages/Delegations';
 import Control from './pages/Control';
 import Dashboard from './pages/Dashboard';
 import Feedback from './pages/Feedback';
@@ -21,17 +22,14 @@ import Login from './pages/Login';
 import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
 import ReportBug from './pages/ReportBug';
+import Roles from './pages/Roles';
 import Suppliers from './pages/Suppliers';
 import Workflows from './pages/Workflows';
 
-const SUPPLIER_ROLES = [
-  'BMS_OFFICER', 'BMS_MANAGER', 'REQUESTER', 'FAD_ACCOUNTANT', 'APPROVER', 'EXECUTIVE', 'INTERNAL_AUDITOR',
-];
-const PLAN_ROLES = ['REQUESTER', 'BUDGET_OWNER', 'FAD_BUDGET', 'APPROVER', 'EXECUTIVE', 'INTERNAL_AUDITOR'];
 const COLLAPSE_KEY = 'navCollapsed';
 
 export default function App() {
-  const { user, loading, logout, hasRole } = useAuth();
+  const { user, loading, logout, can } = useAuth();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const [theme, toggleTheme] = useTheme();
   const [notices, setNotices] = useState([]);
@@ -46,11 +44,14 @@ export default function App() {
   }, [user, pathname]);
 
   useEffect(() => {
-    if (!user || !hasRole(...PLAN_ROLES)) {
+    if (!user) {
       setPending(0);
       return;
     }
-    Promise.all([api('/budget-plans?status=PENDING'), api('/budget-adjustments')])
+    Promise.all([
+      can('budget_plan.view') ? api('/budget-plans?status=PENDING') : [],
+      can('budget_adjustment.view') ? api('/budget-adjustments') : [],
+    ])
       .then(([p, a]) => setPending([...p, ...a].filter((x) => x.canDecide).length))
       .catch(() => setPending(0));
   }, [user, pathname]);
@@ -58,31 +59,32 @@ export default function App() {
   if (loading) return <main>Đang tải...</main>;
   if (!user) return <Login />;
 
-  const canBudget = hasRole(...PLAN_ROLES);
-  const canControl = hasRole('BUDGET_OWNER', 'FAD_BUDGET', 'EXECUTIVE', 'APPROVER');
-  const canAdmin = hasRole('SYSTEM_ADMIN');
+  const canBudget = can('budget_plan.view');
+  const canControl = can('budget_control.view');
 
   const sections = [
     ['Ngân sách', [
       ['/dashboard', 'Tổng quan', 'grid', canControl, <Dashboard />],
       ['/plans', 'Phiếu dự toán', 'file', canBudget, <Plans />],
       ['/control', 'Budget Control', 'gauge', canControl, <Control />],
-      ['/adjustments', 'Điều chỉnh', 'swap', canBudget, <Adjustments />],
-      ['/ledger', 'Sổ biến động', 'list', hasRole('FAD_BUDGET', 'INTERNAL_AUDITOR'), <Ledger />],
-      ['/import', 'Nạp ngân sách', 'upload', hasRole('FAD_BUDGET'), <Import />],
-      ['/catalog', 'Danh mục', 'tag', hasRole('FAD_BUDGET'), <Catalog />],
+      ['/adjustments', 'Điều chỉnh', 'swap', can('budget_adjustment.view'), <Adjustments />],
+      ['/ledger', 'Sổ biến động', 'list', can('budget_ledger.view'), <Ledger />],
+      ['/import', 'Nạp ngân sách', 'upload', can('budget_plan.import'), <Import />],
+      ['/catalog', 'Danh mục', 'tag', can('catalog.manage', 'currency.manage'), <Catalog />],
     ]],
     ['Nhà cung cấp', [
-      ['/suppliers', 'Nhà cung cấp', 'building', hasRole(...SUPPLIER_ROLES), <Suppliers />],
+      ['/suppliers', 'Nhà cung cấp', 'building', can('supplier.view'), <Suppliers />],
     ]],
     ['Quản trị', [
-      ['/quan-tri/users', 'Người dùng', 'users', canAdmin, <AdminUsers />],
-      ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', canAdmin, <Workflows />],
-      ['/quan-tri/announcements', 'Thông báo', 'megaphone', canAdmin, <Announcements />],
-      ['/quan-tri/audit', 'Nhật ký truy vết', 'history', hasRole('SYSTEM_ADMIN', 'INTERNAL_AUDITOR'), <AuditLog />],
+      ['/quan-tri/users', 'Người dùng', 'users', can('user.manage', 'access.assign'), <AdminUsers />],
+      ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
+      ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
+      ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'delegation.revoke'), <Delegations />],
+      ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],
+      ['/quan-tri/audit', 'Nhật ký truy vết', 'history', can('audit.view'), <AuditLog />],
     ]],
     ['Hỗ trợ', [
-      ['/feedback', canAdmin ? 'Xử lý báo lỗi' : 'Báo lỗi của tôi', 'bug', true, <Feedback />],
+      ['/feedback', can('feedback.manage') ? 'Xử lý báo lỗi' : 'Báo lỗi của tôi', 'bug', true, <Feedback />],
     ]],
   ]
     .map(([title, list]) => [title, list.filter((i) => i[3])])

@@ -45,7 +45,8 @@ export function AuthProvider({ children }) {
     sessionStorage.setItem('token', r.token);
   };
 
-  const hasRole = (...roles) => !!user && user.roles.some((r) => roles.includes(r));
+  // Chỉ cần một trong các quyền.
+  const can = (...permissions) => !!user && permissions.some((p) => user.permissions?.includes(p));
 
-  return <Ctx.Provider value={{ user, loading, login, loginSso, logout, changePassword, hasRole }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, login, loginSso, logout, changePassword, can }}>{children}</Ctx.Provider>;
 }

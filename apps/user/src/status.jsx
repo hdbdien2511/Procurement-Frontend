@@ -27,7 +27,8 @@ export const ROLE_LABEL = {
   EXECUTIVE: 'Lãnh đạo',
   SUPPLIER_USER: 'Nhà cung cấp',
   INTERNAL_AUDITOR: 'Kiểm toán nội bộ',
-  SYSTEM_ADMIN: 'Quản trị hệ thống',
+  SUPER_ADMIN: 'Quản trị hệ thống (CNTT)',
+  ADMIN: 'Quản trị nghiệp vụ mua sắm',
 };
 
 export const Badge = ({ status }) => <span className={`badge ${status}`}>{STATUS_LABEL[status] || status}</span>;

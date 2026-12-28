@@ -7,7 +7,7 @@ import { Alerts, DataTable, Modal, PageHead } from '../ui';
 const TYPE_LABEL = { SUPPLEMENT: 'Bổ sung', TRANSFER: 'Điều chuyển', ADJUST: 'Điều chỉnh giảm' };
 
 export default function Adjustments() {
-  const { hasRole } = useAuth();
+  const { can } = useAuth();
   const [rows, setRows] = useState([]);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -19,7 +19,7 @@ export default function Adjustments() {
   const [target, setTarget] = useState('');
   const [amount, setAmount] = useState(0);
   const [reason, setReason] = useState('');
-  const canCreate = hasRole('REQUESTER', 'BUDGET_OWNER', 'FAD_BUDGET');
+  const canCreate = can('budget_adjustment.create');
 
   const load = useCallback(() => {
     api('/budget-adjustments').then(setRows).catch((e) => setError(e.message));
