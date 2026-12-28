@@ -52,7 +52,7 @@ export default function Control() {
         rows={list}
         rowKey="lineId"
         exportName="budget-control"
-        empty="Chưa có ngân sách đang hiệu lực. Phiếu dự toán duyệt xong mới hiện ở đây."
+        empty="Chưa có ngân sách đang hiệu lực. Số liệu hiện sau khi FAD áp dụng chính thức ở trang Tổng hợp ngân sách."
         filters={<>{filter('Mọi năm', year, setYear, 'year')}{filter('Mọi Khối', group, setGroup, 'groupName')}{filter('Mọi Phòng ban', division, setDivision, 'division')}</>}
       />
     </>

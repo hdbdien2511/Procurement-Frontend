@@ -79,7 +79,7 @@ export default function Plans() {
           <>
             {filter('Mọi năm', year, setYear, years.map((y) => [y, y]))}
             {filter('Mọi Phòng ban', division, setDivision, (catalog?.divisions || []).map((d) => [d.code, d.code]))}
-            {filter('Mọi trạng thái', status, setStatus, ['DRAFT', 'PENDING', 'ACTIVE', 'RETURNED', 'CANCELLED'].map((s) => [s, STATUS_LABEL[s]]))}
+            {filter('Mọi trạng thái', status, setStatus, ['DRAFT', 'PENDING', 'APPROVED', 'ACTIVE', 'RETURNED', 'CANCELLED'].map((s) => [s, STATUS_LABEL[s]]))}
           </>
         )}
         actions={(p) => (

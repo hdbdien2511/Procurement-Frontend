@@ -14,6 +14,7 @@ import AuditLog from './pages/AuditLog';
 import Catalog from './pages/Catalog';
 import ChangePassword from './pages/ChangePassword';
 import Delegations from './pages/Delegations';
+import Consolidation from './pages/Consolidation';
 import Control from './pages/Control';
 import Criteria from './pages/Criteria';
 import Dashboard from './pages/Dashboard';
@@ -74,6 +75,7 @@ export default function App() {
     ['Ngân sách', [
       ['/dashboard', 'Tổng quan', 'grid', canControl, <Dashboard />],
       ['/plans', 'Phiếu dự toán', 'file', canBudget, <Plans />],
+      ['/consolidation', 'Tổng hợp ngân sách', 'list', canBudget, <Consolidation />],
       ['/control', 'Budget Control', 'gauge', canControl, <Control />],
       ['/adjustments', 'Điều chỉnh', 'swap', can('budget_adjustment.view'), <Adjustments />],
       ['/ledger', 'Sổ biến động', 'list', can('budget_ledger.view'), <Ledger />],

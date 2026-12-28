@@ -6,6 +6,7 @@ import { cancelRecord } from '../cancel';
 import { useCatalog } from '../catalog';
 import { Badge, Duty, FlowSteps, ROLE_LABEL } from '../status';
 import PlanForm from './PlanForm';
+import Versions from './Versions';
 
 export default function PlanDetail() {
   const { id } = useParams();
@@ -60,6 +61,20 @@ export default function PlanDetail() {
               }
             }}
           >Hủy hồ sơ lỗi</button>
+        </p>
+      )}
+      {d.status === 'APPROVED' && (
+        <p className="muted">
+          Đã duyệt, chờ FAD áp dụng chính thức tại trang <Link to="/consolidation">Tổng hợp ngân sách</Link>.{' '}
+          {can('budget_plan.apply') && (
+            <button
+              className="outline"
+              onClick={() => {
+                const reason = window.prompt('Lý do yêu cầu điều chỉnh?');
+                if (reason?.trim()) void act('reopen', { reason: reason.trim() });
+              }}
+            >Mở điều chỉnh</button>
+          )}
         </p>
       )}
       {d.note && <p className="muted">{d.note}</p>}
@@ -131,6 +146,8 @@ export default function PlanDetail() {
         </div>
       )}
       {d.blockedMessage && <p className="muted">{d.blockedMessage}</p>}
+
+      {d.versions.length > 0 && <Versions versions={d.versions} lines={d.lines} />}
 
       <h3>Lịch sử duyệt</h3>
       <table>
