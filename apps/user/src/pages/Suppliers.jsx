@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
-import { Badge, STATUS_LABEL } from '../status';
+import { Badge, Duty, STATUS_LABEL, kindOf } from '../status';
 import { Alerts, DataTable, Modal, PageHead } from '../ui';
 
 const EMPTY = {
@@ -70,6 +70,8 @@ export default function Suppliers() {
     { key: 'groupName', label: 'Nhóm' },
     { key: 'approvalType', label: 'Loại', value: (x) => (x.approvalType === 'AD_HOC' ? 'Đột xuất' : 'Định kỳ') },
     { key: 'linkedValue', label: 'Giá trị gói', num: true, render: (x) => (x.linkedValue ? money(x.linkedValue) : '-') },
+    { key: 'score', label: 'Điểm', num: true, render: (x) => (x.score === null ? '-' : `${x.score.toFixed(1)} (${x.evaluationYear})`) },
+    { key: 'rank', label: 'Hạng', value: (x) => x.rank || '', render: (x) => x.rank || '-' },
     {
       key: 'status',
       label: 'Trạng thái',
@@ -77,7 +79,9 @@ export default function Suppliers() {
       render: (x) => (
         <>
           <Badge status={x.status} />
-          <small>{x.status === 'PENDING' ? x.flow[x.stepIndex]?.name : x.decisionComment}</small>
+          <small>
+            {x.status === 'PENDING' ? <><Duty kind={kindOf(x.flow, x.stepIndex)} /> {x.flow[x.stepIndex]?.name}</> : x.decisionComment}
+          </small>
         </>
       ),
     },

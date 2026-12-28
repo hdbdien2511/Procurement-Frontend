@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { useCatalog } from '../catalog';
-import { Badge, FlowSteps, ROLE_LABEL } from '../status';
+import { Badge, Duty, FlowSteps, ROLE_LABEL } from '../status';
 import PlanForm from './PlanForm';
 
 export default function PlanDetail() {
@@ -62,7 +62,7 @@ export default function PlanDetail() {
               division: d.division,
               note: d.note || '',
               lines: d.lines.map((l) => ({
-                costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '',
+                costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '', expenseType: l.expenseType,
                 currency: l.currency, amount: l.originalAmount,
               })),
             }}
@@ -91,13 +91,13 @@ export default function PlanDetail() {
         </div>
       ) : (
         <table>
-          <thead><tr><th>Code chi phí</th><th>Cost Center</th><th>Dự án</th><th className="num">Nguyên tệ</th><th className="num">Quy đổi VND</th></tr></thead>
+          <thead><tr><th>Mã chi phí (L8)</th><th>Cost Center</th><th>Dự án (L10)</th><th>Loại</th><th className="num">Nguyên tệ</th><th className="num">Quy đổi VND</th></tr></thead>
           <tbody>
             {d.lines.map((l) => (
-              <tr key={l.id}><td>{l.costCode}</td><td>{l.costCenter}</td><td>{l.projectCode || 'BAU'}</td><td className="num">{money(l.originalAmount)} {l.currency}</td><td className="num">{money(l.amount)}</td></tr>
+              <tr key={l.id}><td>{l.costCode}</td><td>{l.costCenter}</td><td>{l.projectCode || '-'}</td><td>{l.expenseType}</td><td className="num">{money(l.originalAmount)} {l.currency}</td><td className="num">{money(l.amount)}</td></tr>
             ))}
           </tbody>
-          <tfoot><tr><td colSpan={4}><strong>Tổng</strong></td><td className="num"><strong>{money(total)}</strong></td></tr></tfoot>
+          <tfoot><tr><td colSpan={5}><strong>Tổng</strong></td><td className="num"><strong>{money(total)}</strong></td></tr></tfoot>
         </table>
       )}
 
@@ -122,7 +122,7 @@ export default function PlanDetail() {
         <tbody>
           {d.approvals.map((a) => (
             <tr key={a.id}>
-              <td>{new Date(a.createdAt).toLocaleString('vi-VN')}</td><td>{ROLE_LABEL[a.step] || a.step}</td><td>{a.actorName}</td>
+              <td>{new Date(a.createdAt).toLocaleString('vi-VN')}</td><td><Duty kind={a.kind} /> {ROLE_LABEL[a.step] || a.step}</td><td>{a.actorName}</td>
               <td>{{ APPROVE: 'Duyệt', RETURN: 'Trả lại', REJECT: 'Từ chối' }[a.decision]}</td><td>{a.comment}</td>
             </tr>
           ))}

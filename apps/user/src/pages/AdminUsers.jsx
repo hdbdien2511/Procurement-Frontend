@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { ROLE_LABEL } from '../status';
+import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead } from '../ui';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true };
@@ -79,6 +79,8 @@ export default function AdminUsers() {
   );
   const roleName = (code) => ROLE_LABEL[code] || data.roles.find((r) => r.code === code)?.name || code;
   const roleNames = (u) => u.roles.map(roleName).join(', ');
+  const dutiesOf = (u) => ['L', 'CONTROL', 'APPROVE']
+    .filter((k) => u.roles.some((r) => (data.duties?.[r] || []).includes(DUTY[k][0])));
   const businessRoles = data.roles.filter((r) => !r.isSystem && (r.active || form?.roles.includes(r.code)));
 
   const columns = [
@@ -86,6 +88,12 @@ export default function AdminUsers() {
     { key: 'fullName', label: 'Họ tên' },
     { key: 'roles', label: 'Vai trò', value: roleNames },
     { key: 'divisions', label: 'Khối', value: (u) => u.divisions.join(', ') },
+    {
+      key: 'duties',
+      label: 'L / KS / PD',
+      value: (u) => dutiesOf(u).map((k) => DUTY[k][0]).join(' '),
+      render: (u) => dutiesOf(u).map((k) => <Duty key={k} kind={k} />),
+    },
     {
       key: 'active',
       label: 'Trạng thái',

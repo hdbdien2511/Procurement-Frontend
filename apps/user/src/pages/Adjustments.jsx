@@ -27,7 +27,7 @@ export default function Adjustments() {
   }, []);
   useEffect(load, [load]);
 
-  const label = (l) => `#${l.lineId} ${l.year} ${l.division} ${l.costCode}/${l.costCenter} (còn ${money(l.remaining)})`;
+  const label = (l) => `#${l.lineId} ${l.year} ${l.division} ${l.costCode}/${l.costCenter}${l.projectCode ? `/${l.projectCode}` : ''} ${l.expenseType} (còn ${money(l.remaining)})`;
 
   const create = async () => {
     setError('');

@@ -4,6 +4,7 @@ export const STATUS_LABEL = {
   ACTIVE: 'Hiệu lực',
   RETURNED: 'Trả lại',
   APPROVED: 'Đã duyệt',
+  OPEN: 'Đang chấm',
   REJECTED: 'Từ chối',
   NEW: 'Mới',
   IN_PROGRESS: 'Đang xử lý',
@@ -33,12 +34,18 @@ export const ROLE_LABEL = {
 
 export const Badge = ({ status }) => <span className={`badge ${status}`}>{STATUS_LABEL[status] || status}</span>;
 
+export const DUTY = { L: ['L', 'Lập'], CONTROL: ['KS', 'Kiểm soát'], APPROVE: ['PD', 'Phê duyệt'] };
+export const Duty = ({ kind }) => (DUTY[kind] ? <span className={`duty ${DUTY[kind][0]}`} title={DUTY[kind][1]}>{DUTY[kind][0]}</span> : null);
+// Hồ sơ cũ chưa lưu kind: bước cuối là Phê duyệt.
+export const kindOf = (flow, i) => flow[i]?.kind || (i === flow.length - 1 ? 'APPROVE' : 'CONTROL');
+
 // Tiến trình duyệt của một hồ sơ.
 export function FlowSteps({ flow, stepIndex, status }) {
   if (!flow?.length) return null;
   const done = status === 'ACTIVE' || status === 'APPROVED';
   return (
     <ol className="steps">
+      <li className="done"><b>✓</b><span><Duty kind="L" /> Lập hồ sơ<small>Người tạo</small></span></li>
       {flow.map((s, i) => {
         let state = 'todo';
         if (done || i < stepIndex) state = 'done';
@@ -48,7 +55,7 @@ export function FlowSteps({ flow, stepIndex, status }) {
         return (
           <li key={s.id} className={state}>
             <b>{state === 'done' ? '✓' : i + 1}</b>
-            <span>{s.name}<small>{ROLE_LABEL[s.role] || s.role}</small></span>
+            <span><Duty kind={kindOf(flow, i)} /> {s.name}<small>{ROLE_LABEL[s.role] || s.role}</small></span>
           </li>
         );
       })}

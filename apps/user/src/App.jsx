@@ -14,7 +14,9 @@ import Catalog from './pages/Catalog';
 import ChangePassword from './pages/ChangePassword';
 import Delegations from './pages/Delegations';
 import Control from './pages/Control';
+import Criteria from './pages/Criteria';
 import Dashboard from './pages/Dashboard';
+import Evaluations from './pages/Evaluations';
 import Feedback from './pages/Feedback';
 import Import from './pages/Import';
 import Ledger from './pages/Ledger';
@@ -39,6 +41,9 @@ export default function App() {
   const { pathname } = useLocation();
   const closeReport = useCallback(() => setReporting(false), []);
 
+  // Tài khoản quản trị không chấm điểm NCC.
+  const isBusiness = !!user && !user.roles.some((r) => r === 'SUPER_ADMIN' || r === 'ADMIN');
+
   useEffect(() => {
     if (!user) return;
     api('/announcements').then((list) => setNotices(list.filter((a) => a.active))).catch(() => setNotices([]));
@@ -52,8 +57,9 @@ export default function App() {
     Promise.all([
       can('budget_plan.view') ? api('/budget-plans?status=PENDING') : [],
       can('budget_adjustment.view') ? api('/budget-adjustments') : [],
+      isBusiness ? api('/supplier-evaluations') : [],
     ])
-      .then(([p, a]) => setPending([...p, ...a].filter((x) => x.canDecide).length))
+      .then(([p, a, e]) => setPending([...p, ...a, ...e].filter((x) => x.canDecide || x.canScore).length))
       .catch(() => setPending(0));
   }, [user, pathname]);
 
@@ -75,12 +81,14 @@ export default function App() {
     ]],
     ['Nhà cung cấp', [
       ['/suppliers', 'Nhà cung cấp', 'building', can('supplier.view'), <Suppliers />],
+      ['/evaluations', 'Đánh giá NCC', 'check', isBusiness || can('supplier_evaluation.view'), <Evaluations />],
+      ['/criteria', 'Tiêu chí đánh giá', 'list', can('supplier.view', 'supplier_eval.manage'), <Criteria />],
     ]],
     ['Quản trị', [
       ['/quan-tri/users', 'Người dùng', 'users', can('user.manage', 'access.assign'), <AdminUsers />],
       ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
-      ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'delegation.revoke'), <Delegations />],
+      ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'delegation.revoke'), <Delegations />],
       ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],
       ['/quan-tri/monitoring', 'Giám sát hạ tầng', 'gauge', can('system.monitor'), <Monitoring />],
       ['/quan-tri/audit', 'Nhật ký truy vết', 'history', can('audit.view'), <AuditLog />],

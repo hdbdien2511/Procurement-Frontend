@@ -18,6 +18,7 @@ export default function Catalog() {
   const [msg, setMsg] = useState('');
   const [path, key, title] = kind;
   const isMoney = path === 'currencies';
+  const isCost = path === 'cost-codes';
   const base = isMoney ? '/currencies' : `/catalog/${path}`;
   const close = useCallback(() => { setForm(null); setError(''); }, []);
 
@@ -41,7 +42,7 @@ export default function Catalog() {
     }
   };
 
-  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}) });
+  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU' } : {}) });
 
   const save = (e) => {
     e.preventDefault();
@@ -60,6 +61,7 @@ export default function Catalog() {
   const columns = [
     { key: 'code', label: 'Mã' },
     { key: 'name', label: `Tên ${title.toLowerCase()}` },
+    ...(isCost ? [{ key: 'expenseType', label: 'BAU/NEW' }] : []),
     ...(isMoney ? [{ key: 'rate', label: 'Tỷ giá quy đổi VND', num: true, render: (r) => Number(r.rate).toLocaleString('vi-VN') }] : []),
     {
       key: 'active',
@@ -99,6 +101,14 @@ export default function Catalog() {
           <form className="form-grid" onSubmit={save}>
             <label>Mã<input value={form.code} disabled={!form.isNew} maxLength={isMoney ? 3 : 30} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
             <label className="full">Tên<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+            {isCost && (
+              <label>BAU/NEW mặc định
+                <select value={form.expenseType || 'BAU'} onChange={(e) => setForm({ ...form, expenseType: e.target.value })}>
+                  <option>BAU</option>
+                  <option>NEW</option>
+                </select>
+              </label>
+            )}
             {isMoney && <label>Tỷ giá (VND cho 1 đơn vị)<input type="number" min={0} step="any" value={form.rate} disabled={form.code === 'VND' && !form.isNew} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></label>}
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">

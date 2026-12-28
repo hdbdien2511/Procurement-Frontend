@@ -4,8 +4,8 @@ import { api, money } from '../api';
 import { Icon } from '../icons';
 import { Alerts, PageHead, downloadCsv } from '../ui';
 
-const HEADER = ['Năm', 'Khối', 'Mã chi phí', 'Cost Center', 'Dự án', 'Số tiền', 'Loại tiền'];
-const FIELDS = ['year', 'division', 'costCode', 'costCenter', 'projectCode', 'amount', 'currency'];
+const HEADER = ['Năm', 'Khối', 'Mã chi phí', 'Cost Center', 'Dự án', 'Số tiền', 'Loại tiền', 'BAU/NEW'];
+const FIELDS = ['year', 'division', 'costCode', 'costCenter', 'projectCode', 'amount', 'currency', 'expenseType'];
 
 // Số nguyên hoặc có phân nhóm nghìn; với ngoại tệ cho phép 2 số lẻ sau dấu chấm.
 function parseAmount(text) {
@@ -19,7 +19,7 @@ function parseRows(text) {
   const sep = ['\t', ';', ','].find((s) => lines[0].includes(s));
   const cells = (line) => line.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, '$1').trim());
   const width = sep ? cells(lines[0]).length : 0;
-  if (width !== 6 && width !== 7) throw new Error(`Dòng tiêu đề phải có 6 hoặc 7 cột: ${HEADER.join(', ')}.`);
+  if (width < 6 || width > 8) throw new Error(`Dòng tiêu đề phải có 6 đến 8 cột: ${HEADER.join(', ')}.`);
   return lines.slice(1).map((line) => {
     const c = cells(line);
     return Object.fromEntries(FIELDS.map((f, i) => [f, c[i] || (f === 'currency' ? 'VND' : '')]));
@@ -35,6 +35,8 @@ function normalize(row, i) {
   if (!row.division || !row.costCode || !row.costCenter) errors.push({ row: i + 1, message: 'Thiếu Khối, Mã chi phí hoặc Cost Center' });
   if (!amount) errors.push({ row: i + 1, message: `Số tiền không hợp lệ: ${row.amount || '(trống)'}` });
   const project = upper(row.projectCode);
+  const expenseType = upper(row.expenseType);
+  if (expenseType && !['BAU', 'NEW'].includes(expenseType)) errors.push({ row: i + 1, message: `BAU/NEW không hợp lệ: ${row.expenseType}` });
   return {
     errors,
     data: {
@@ -45,6 +47,7 @@ function normalize(row, i) {
       projectCode: !project || project === 'BAU' ? null : project,
       amount,
       currency: upper(row.currency) || 'VND',
+      expenseType: expenseType || null,
     },
   };
 }
@@ -106,7 +109,7 @@ export default function Import() {
   return (
     <>
       <PageHead title="Nạp ngân sách" note="Nạp file CSV hoặc dán từ Excel, sửa trực tiếp, kiểm tra rồi xác nhận.">
-        <button className="outline" onClick={() => downloadCsv('mau-nap-ngan-sach', HEADER, [['2027', 'IT', 'CP-IT-SW', 'CC-010', 'BAU', 500000000, 'VND']])}>
+        <button className="outline" onClick={() => downloadCsv('mau-nap-ngan-sach', HEADER, [['2027', 'IT', 'CP-IT-SW', 'CC-010', 'BAU', 500000000, 'VND', 'BAU']])}>
           <Icon name="download" size={16} /> Tải file mẫu
         </button>
       </PageHead>

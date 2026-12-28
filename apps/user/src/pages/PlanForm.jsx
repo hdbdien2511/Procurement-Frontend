@@ -12,6 +12,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
   const rateOf = (code) => Number(catalog.currencies.find((c) => c.code === code)?.rate || 0);
   const inVnd = (l) => Math.round((Number(l.amount) || 0) * rateOf(l.currency || 'VND'));
 
+  const typeOf = (code) => catalog.costCodes.find((c) => c.code === code)?.expenseType || 'BAU';
   const setLine = (i, patch) =>
     setV({ ...v, lines: v.lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)) });
   const addLine = () =>
@@ -59,14 +60,24 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       <div className="table-scroll">
         <table className="edit">
           <thead>
-            <tr><th>Mã chi phí</th><th>Cost Center</th><th>Dự án</th><th>Loại tiền</th><th className="num">Số tiền</th><th className="num">Quy đổi VND</th><th /></tr>
+            <tr><th>Mã chi phí (L8)</th><th>Cost Center</th><th>Dự án (L10)</th><th>BAU/NEW</th><th>Loại tiền</th><th className="num">Số tiền</th><th className="num">Quy đổi VND</th><th /></tr>
           </thead>
           <tbody>
             {v.lines.map((l, i) => (
               <tr key={i}>
-                <td>{select(i, 'costCode', catalog.costCodes)}</td>
+                <td>
+                  <select aria-label="Mã chi phí" value={l.costCode || ''} onChange={(e) => setLine(i, { costCode: e.target.value, expenseType: typeOf(e.target.value) })}>
+                    {options(catalog.costCodes, l.costCode).map((c) => <option key={c.code} value={c.code}>{optionText(c)}</option>)}
+                  </select>
+                </td>
                 <td>{select(i, 'costCenter', catalog.costCenters)}</td>
-                <td>{select(i, 'projectCode', catalog.projects, '(BAU)')}</td>
+                <td>{select(i, 'projectCode', catalog.projects, '(không dự án)')}</td>
+                <td>
+                  <select aria-label="BAU hoặc NEW" value={l.expenseType || typeOf(l.costCode)} onChange={(e) => setLine(i, { expenseType: e.target.value })}>
+                    <option>BAU</option>
+                    <option>NEW</option>
+                  </select>
+                </td>
                 <td>
                   <select aria-label="Loại tiền" value={l.currency || 'VND'} onChange={(e) => setLine(i, { currency: e.target.value })}>
                     {options(catalog.currencies, l.currency).map((c) => <option key={c.code}>{c.code}</option>)}
@@ -77,9 +88,9 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
                 <td><button type="button" className="danger" onClick={() => setV({ ...v, lines: v.lines.filter((_, idx) => idx !== i) })} aria-label="Xóa dòng">✕</button></td>
               </tr>
             ))}
-            {!v.lines.length && <tr><td colSpan={7} className="empty">Chưa có dòng nào.</td></tr>}
+            {!v.lines.length && <tr><td colSpan={8} className="empty">Chưa có dòng nào.</td></tr>}
           </tbody>
-          <tfoot><tr><td colSpan={5}><strong>Tổng quy đổi VND</strong></td><td className="num"><strong>{money(total)}</strong></td><td /></tr></tfoot>
+          <tfoot><tr><td colSpan={6}><strong>Tổng quy đổi VND</strong></td><td className="num"><strong>{money(total)}</strong></td><td /></tr></tfoot>
         </table>
       </div>
 

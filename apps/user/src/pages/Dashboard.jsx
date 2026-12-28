@@ -111,7 +111,7 @@ export default function Dashboard() {
 
   const years = [...new Set(data.rows.map((r) => r.year))].sort((a, b) => b - a);
   const current = Number(year) || years[0];
-  const rows = data.rows.filter((r) => r.year === current);
+  const rows = data.rows.filter((r) => r.year === current).map((r) => ({ ...r, project: r.projectCode || '(không dự án)' }));
   const total = rows.length ? groupBy(rows, 'year')[0] : { budget: 0, reserved: 0, actual: 0, remaining: 0 };
   const cards = [
     ['Dự toán', total.budget, 'wallet', 'blue', 'ngân sách đang hiệu lực'],
@@ -164,8 +164,12 @@ export default function Dashboard() {
 
       {rows.length > 0 && (
         <>
+          <div className="grid-2">
+            <div className="card"><h3>Theo BAU / NEW</h3><Bars items={groupBy(rows, 'expenseType')} /></div>
+            <div className="card"><h3>Theo dự án (L10)</h3><Bars items={groupBy(rows, 'project')} /></div>
+          </div>
           <div className="grid-1-2">
-            <div className="card"><h3>Theo mã chi phí</h3><Bars items={groupBy(rows, 'costCode')} /></div>
+            <div className="card"><h3>Theo mã chi phí (L8)</h3><Bars items={groupBy(rows, 'costCode')} /></div>
           <div className="card">
             <h3>Chi tiết theo Khối (VND)</h3>
             <table>

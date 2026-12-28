@@ -18,9 +18,10 @@ export default function Control() {
   const columns = [
     { key: 'year', label: 'Năm' },
     { key: 'division', label: 'Khối' },
-    { key: 'costCode', label: 'Mã chi phí' },
+    { key: 'costCode', label: 'Mã chi phí (L8)' },
     { key: 'costCenter', label: 'Cost Center' },
-    { key: 'projectCode', label: 'Dự án', value: (r) => r.projectCode || 'BAU' },
+    { key: 'projectCode', label: 'Dự án (L10)', value: (r) => r.projectCode || '-' },
+    { key: 'expenseType', label: 'BAU/NEW' },
     num('budget', 'Dự toán'),
     num('reserved', 'Tạm giữ'),
     num('actual', 'Thực chi'),
