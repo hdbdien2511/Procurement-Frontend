@@ -6,6 +6,7 @@ import { useAuth } from './auth';
 import { Icon } from './icons';
 import { ROLE_LABEL } from './status';
 import { useTheme } from './ui';
+import { COMMIT } from './version';
 import Adjustments from './pages/Adjustments';
 import AdminUsers from './pages/AdminUsers';
 import Announcements from './pages/Announcements';
@@ -129,6 +130,7 @@ export default function App() {
             </div>
           ))}
         </nav>
+        <small className="version">Bản {COMMIT}<br />Build {__BUILD_DATE__}</small>
         <button className="nav-item toggle" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
           <Icon name="panel" size={18} /><span>Thu gọn menu</span>
         </button>

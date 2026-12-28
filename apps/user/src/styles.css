@@ -315,3 +315,6 @@ details.card summary + table { margin-top: 8px; }
   .user { display: none; }
   .search input { width: 140px; }
 }
+.version { padding: 4px 10px; font-size: 11px; }
+.collapsed .version { display: none; }
+@media (max-width: 900px) { .version { display: none; } }
