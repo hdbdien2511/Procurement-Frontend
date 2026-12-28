@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../icons';
-import { Alerts, Modal } from '../ui';
+import { Alerts, Modal, Req } from '../ui';
 
 const MAX_IMAGES = 4;
 const MAX_CHARS = 2_600_000; // data URL khoảng 1,9MB ảnh
@@ -85,8 +85,8 @@ export default function ReportBug({ page, onClose }) {
         </>
       ) : (
         <form onSubmit={submit} className="form-grid">
-          <label className="full">Tiêu đề<input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} autoFocus /></label>
-          <label className="full">Mô tả lỗi<textarea rows={4} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} placeholder="Bạn đang làm gì, kết quả nhận được, kết quả mong muốn" /></label>
+          <label className="full"><span>Tiêu đề<Req /></span><input required value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} autoFocus /></label>
+          <label className="full"><span>Mô tả lỗi<Req /></span><textarea required rows={4} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)} placeholder="Bạn đang làm gì, kết quả nhận được, kết quả mong muốn" /></label>
           <label>Mức độ
             <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
               <option value="LOW">Nhẹ</option>

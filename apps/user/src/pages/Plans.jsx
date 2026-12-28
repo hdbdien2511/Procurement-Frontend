@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { useCatalog } from '../catalog';
@@ -16,7 +16,8 @@ export default function Plans() {
   const [division, setDivision] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [params] = useSearchParams();
+  const [creating, setCreating] = useState(params.has('new') && can('budget_plan.edit'));
   const canCreate = can('budget_plan.edit');
   const close = useCallback(() => setCreating(false), []);
 
@@ -49,7 +50,7 @@ export default function Plans() {
   const columns = [
     { key: 'id', label: 'Phiếu', num: false, render: (p) => <Link to={`/plans/${p.id}`}>#{p.id}</Link> },
     { key: 'year', label: 'Năm' },
-    { key: 'division', label: 'Khối' },
+    { key: 'division', label: 'Phòng ban' },
     { key: 'status', label: 'Trạng thái', value: (p) => STATUS_LABEL[p.status], render: (p) => <Badge status={p.status} /> },
     { key: 'step', label: 'Bước hiện tại', value: (p) => (p.status === 'PENDING' ? p.flow[p.stepIndex]?.name : '') },
     { key: 'total', label: 'Tổng dự toán (VND)', num: true, render: (p) => money(p.total) },
@@ -77,7 +78,7 @@ export default function Plans() {
         filters={(
           <>
             {filter('Mọi năm', year, setYear, years.map((y) => [y, y]))}
-            {filter('Mọi Khối', division, setDivision, (catalog?.divisions || []).map((d) => [d.code, d.code]))}
+            {filter('Mọi Phòng ban', division, setDivision, (catalog?.divisions || []).map((d) => [d.code, d.code]))}
             {filter('Mọi trạng thái', status, setStatus, ['DRAFT', 'PENDING', 'ACTIVE', 'RETURNED', 'CANCELLED'].map((s) => [s, STATUS_LABEL[s]]))}
           </>
         )}

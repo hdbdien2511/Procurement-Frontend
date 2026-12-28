@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../auth';
+import { Req } from '../ui';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirm: '' };
 
@@ -34,8 +35,8 @@ export default function ChangePassword() {
   const field = (key, label, autoComplete) => (
     <div className="row">
       <label style={{ flex: 1 }}>
-        {label}
-        <input type="password" value={v[key]} onChange={set(key)} autoComplete={autoComplete} />
+        <span>{label}<Req /></span>
+        <input required type="password" value={v[key]} onChange={set(key)} autoComplete={autoComplete} />
       </label>
     </div>
   );

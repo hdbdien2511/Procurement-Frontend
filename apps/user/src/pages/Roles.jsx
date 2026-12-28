@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { ROLE_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
 const EMPTY = { code: '', name: '', active: true, readAll: false, writeAll: false, permissions: [], limits: {}, isNew: true };
 const TYPE_LABEL = { budget_plan: 'phiếu dự toán', budget_adjustment: 'điều chỉnh', supplier: 'nhà cung cấp' };
@@ -109,12 +109,12 @@ export default function Roles() {
       {form && (
         <Modal title={form.isNew ? 'Vai trò mới' : `Vai trò ${form.code}`} wide onClose={close}>
           <form className="form-grid" onSubmit={save}>
-            {form.isNew && <label>Mã vai trò<input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>}
-            <label>Tên<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+            {form.isNew && <label><span>Mã vai trò<Req /></span><input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>}
+            <label><span>Tên<Req /></span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
             <div className="full checks">
               {flag('active', 'Đang dùng')}
-              {flag('readAll', 'Xem mọi Khối')}
-              {flag('writeAll', 'Lập, sửa mọi Khối')}
+              {flag('readAll', 'Xem mọi Phòng ban')}
+              {flag('writeAll', 'Lập, sửa mọi Phòng ban')}
             </div>
             {modules.map((m) => (
               <div className="full" key={m}>

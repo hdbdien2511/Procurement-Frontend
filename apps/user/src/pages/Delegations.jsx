@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { ROLE_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
 const EMPTY = { toUserId: '', roleCode: '', startsAt: '', endsAt: '', reason: '' };
 const time = (v) => new Date(v).toLocaleString('vi-VN');
@@ -87,19 +87,19 @@ export default function Delegations() {
       {form && (
         <Modal title="Ủy quyền phê duyệt" onClose={close}>
           <form className="form-grid" onSubmit={save}>
-            <label>Người nhận
-              <select value={form.toUserId} onChange={set('toUserId')}>
+            <label><span>Người nhận<Req /></span>
+              <select required value={form.toUserId} onChange={set('toUserId')}>
                 <option value="">Chọn người nhận</option>
                 {data.users.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}
               </select>
             </label>
-            <label>Vai trò
-              <select value={form.roleCode} onChange={set('roleCode')}>
+            <label><span>Vai trò<Req /></span>
+              <select required value={form.roleCode} onChange={set('roleCode')}>
                 {data.roles.map((r) => <option key={r.code} value={r.code}>{ROLE_LABEL[r.code] || r.name}</option>)}
               </select>
             </label>
-            <label>Từ<input type="datetime-local" value={form.startsAt} onChange={set('startsAt')} /></label>
-            <label>Đến<input type="datetime-local" value={form.endsAt} onChange={set('endsAt')} /></label>
+            <label><span>Từ<Req /></span><input required type="datetime-local" value={form.startsAt} onChange={set('startsAt')} /></label>
+            <label><span>Đến<Req /></span><input required type="datetime-local" value={form.endsAt} onChange={set('endsAt')} /></label>
             <label className="full">Lý do<input value={form.reason} onChange={set('reason')} maxLength={500} /></label>
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">

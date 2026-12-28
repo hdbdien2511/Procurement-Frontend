@@ -52,7 +52,10 @@ export function downloadCsv(name, header, rows) {
   URL.revokeObjectURL(a.href);
 }
 
-const PAGE_SIZE = 15;
+const PAGE_SIZES = [15, 30, 50, 100];
+const SIZE_KEY = 'pageSize';
+
+export const Req = () => <b className="req" title="Bắt buộc nhập"> *</b>;
 const raw = (col, row) => (col.value ? col.value(row) : row[col.key]);
 
 // Bảng chuẩn: tìm kiếm, sắp xếp theo cột, phân trang, xuất CSV.
@@ -60,6 +63,7 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(null);
   const [page, setPage] = useState(0);
+  const [size, setSize] = useState(() => Number(localStorage.getItem(SIZE_KEY)) || PAGE_SIZES[0]);
 
   const keyword = search.trim().toLowerCase();
   let list = keyword
@@ -74,9 +78,9 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
       return order * sort.dir;
     });
   }
-  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(list.length / size));
   const current = Math.min(page, pages - 1);
-  const shown = list.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const shown = list.slice(current * size, (current + 1) * size);
   const sortBy = (key) => setSort(sort?.key === key ? { key, dir: -sort.dir } : { key, dir: 1 });
 
   return (
@@ -120,11 +124,16 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
         </table>
       </div>
       <div className="pager">
-        <span>{list.length} dòng</span>
+        <span>{list.length ? `${current * size + 1}-${current * size + shown.length} / ${list.length} dòng` : '0 dòng'}</span>
         <span className="spacer" />
+        <select aria-label="Số dòng mỗi trang" value={size} onChange={(e) => { setSize(Number(e.target.value)); localStorage.setItem(SIZE_KEY, e.target.value); setPage(0); }}>
+          {PAGE_SIZES.map((n) => <option key={n} value={n}>{n} dòng/trang</option>)}
+        </select>
+        <button type="button" className="outline" disabled={current === 0} onClick={() => setPage(0)} aria-label="Trang đầu">«</button>
         <button type="button" className="outline" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Trang trước">‹</button>
-        <span>{current + 1}/{pages}</span>
+        <span>Trang {current + 1}/{pages}</span>
         <button type="button" className="outline" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Trang sau">›</button>
+        <button type="button" className="outline" disabled={current >= pages - 1} onClick={() => setPage(pages - 1)} aria-label="Trang cuối">»</button>
       </div>
     </div>
   );

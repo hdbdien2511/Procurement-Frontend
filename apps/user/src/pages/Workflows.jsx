@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
+import { Req } from '../ui';
 
 const TYPES = {
   budget_plan: 'Phiếu dự toán ngân sách',
@@ -149,14 +150,14 @@ export default function Workflows() {
               <div className={`card step ${skipped(s) ? 'skipped' : ''}`} onDragEnd={end}>
                 <span className="handle" draggable onDragStart={start({ from: i })} title="Kéo để đổi thứ tự">⠿</span>
                 <b>{i + 1}</b>
-                <label>Tên bước<input value={s.name} onChange={(e) => update(i, { name: e.target.value })} /></label>
-                <label>Loại bước
-                  <select value={s.kind} onChange={(e) => update(i, { kind: e.target.value })}>
+                <label><span>Tên bước<Req /></span><input required value={s.name} onChange={(e) => update(i, { name: e.target.value })} /></label>
+                <label><span>Loại bước<Req /></span>
+                  <select required value={s.kind} onChange={(e) => update(i, { kind: e.target.value })}>
                     {['CONTROL', 'APPROVE'].map((k) => <option key={k} value={k}>{DUTY[k][0]} - {DUTY[k][1]}</option>)}
                   </select>
                 </label>
-                <label>Vai trò
-                  <select value={s.role} onChange={(e) => update(i, { role: e.target.value })}>
+                <label><span>Vai trò<Req /></span>
+                  <select required value={s.role} onChange={(e) => update(i, { role: e.target.value })}>
                     {current?.roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}
                   </select>
                 </label>

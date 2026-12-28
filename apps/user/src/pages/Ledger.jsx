@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
-import { Alerts, DataTable, PageHead } from '../ui';
+import { Alerts, DataTable, PageHead, Req } from '../ui';
 
 export default function Ledger() {
   const { can } = useAuth();
@@ -53,9 +53,9 @@ export default function Ledger() {
         <details className="card">
           <summary>Giả lập tạm giữ / hoàn trả (thay cho PR/PO, chỉ để kiểm thử AC-01, AC-07)</summary>
           <div className="row">
-            <label>Mã dòng ngân sách<input value={lineId} onChange={(e) => setLineId(e.target.value)} /></label>
-            <label>Số tiền<input type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
-            <label>Mã hồ sơ<input value={refId} onChange={(e) => setRefId(e.target.value)} /></label>
+            <label><span>Mã dòng ngân sách<Req /></span><input required value={lineId} onChange={(e) => setLineId(e.target.value)} /></label>
+            <label><span>Số tiền<Req /></span><input required type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
+            <label><span>Mã hồ sơ<Req /></span><input required value={refId} onChange={(e) => setRefId(e.target.value)} /></label>
             <button disabled={!lineId || !amount} onClick={() => void move('reserve')}>Tạm giữ</button>
             <button className="outline" disabled={!lineId || !amount} onClick={() => void move('release')}>Hoàn trả</button>
           </div>

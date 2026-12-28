@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { Alerts, DataTable, Modal, PageHead } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
 const KINDS = [
   ['cost-codes', 'costCodes', 'Mã chi phí'],
   ['cost-centers', 'costCenters', 'Cost Center'],
   ['projects', 'projects', 'Dự án'],
-  ['divisions', 'divisions', 'Khối/Phòng ban'],
+  ['divisions', 'divisions', 'Phòng ban'],
   ['currencies', 'currencies', 'Loại tiền'],
 ];
 
@@ -19,6 +19,7 @@ export default function Catalog() {
   const [path, key, title] = kind;
   const isMoney = path === 'currencies';
   const isCost = path === 'cost-codes';
+  const isDivision = path === 'divisions';
   const base = isMoney ? '/currencies' : `/catalog/${path}`;
   const close = useCallback(() => { setForm(null); setError(''); }, []);
 
@@ -42,7 +43,7 @@ export default function Catalog() {
     }
   };
 
-  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU' } : {}) });
+  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU' } : {}), ...(isDivision ? { groupName: row.groupName || null, costCodes: row.costCodes || [] } : {}) });
 
   const save = (e) => {
     e.preventDefault();
@@ -62,6 +63,10 @@ export default function Catalog() {
     { key: 'code', label: 'Mã' },
     { key: 'name', label: `Tên ${title.toLowerCase()}` },
     ...(isCost ? [{ key: 'expenseType', label: 'BAU/NEW' }] : []),
+    ...(isDivision ? [
+      { key: 'groupName', label: 'Khối', value: (r) => r.groupName || '' },
+      { key: 'costCodes', label: 'Mã chi phí', value: (r) => (r.costCodes?.length ? r.costCodes.join(', ') : 'Mọi mã') },
+    ] : []),
     ...(isMoney ? [{ key: 'rate', label: 'Tỷ giá quy đổi VND', num: true, render: (r) => Number(r.rate).toLocaleString('vi-VN') }] : []),
     {
       key: 'active',
@@ -99,8 +104,28 @@ export default function Catalog() {
       {form && (
         <Modal title={form.isNew ? `Thêm ${title.toLowerCase()}` : `Sửa ${form.code}`} onClose={close}>
           <form className="form-grid" onSubmit={save}>
-            <label>Mã<input value={form.code} disabled={!form.isNew} maxLength={isMoney ? 3 : 30} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
-            <label className="full">Tên<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+            <label><span>Mã<Req /></span><input required value={form.code} disabled={!form.isNew} maxLength={isMoney ? 3 : 30} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
+            <label className="full"><span>Tên<Req /></span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+            {isDivision && (
+              <>
+                <label>Khối<input list="groups" value={form.groupName || ''} maxLength={100} onChange={(e) => setForm({ ...form, groupName: e.target.value })} /></label>
+                <datalist id="groups">{[...new Set((data?.divisions || []).map((d) => d.groupName).filter(Boolean))].map((g) => <option key={g} value={g} />)}</datalist>
+                <div className="full">
+                  <h4>Mã chi phí của Phòng ban</h4>
+                  <small>Không chọn mã nào thì Phòng ban dùng được mọi mã.</small>
+                  <div className="checks">
+                    {(data?.costCodes || []).filter((c) => c.active || form.costCodes?.includes(c.code)).map((c) => {
+                      const on = !!form.costCodes?.includes(c.code);
+                      return (
+                        <button type="button" key={c.code} title={c.name} className={`check ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setForm({ ...form, costCodes: on ? form.costCodes.filter((x) => x !== c.code) : [...(form.costCodes || []), c.code] })}>
+                          {c.code}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
             {isCost && (
               <label>BAU/NEW mặc định
                 <select value={form.expenseType || 'BAU'} onChange={(e) => setForm({ ...form, expenseType: e.target.value })}>
@@ -109,7 +134,7 @@ export default function Catalog() {
                 </select>
               </label>
             )}
-            {isMoney && <label>Tỷ giá (VND cho 1 đơn vị)<input type="number" min={0} step="any" value={form.rate} disabled={form.code === 'VND' && !form.isNew} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></label>}
+            {isMoney && <label><span>Tỷ giá (VND cho 1 đơn vị)<Req /></span><input required type="number" min={0} step="any" value={form.rate} disabled={form.code === 'VND' && !form.isNew} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></label>}
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>

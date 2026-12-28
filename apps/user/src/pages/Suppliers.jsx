@@ -3,7 +3,7 @@ import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { cancelRecord } from '../cancel';
 import { Badge, Duty, STATUS_LABEL, kindOf } from '../status';
-import { Alerts, DataTable, Modal, PageHead } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
 const EMPTY = {
   legalName: '', taxCode: '', address: '', bankName: '', bankAccount: '',
@@ -87,7 +87,7 @@ export default function Suppliers() {
       ),
     },
   ];
-  const field = (key, label) => <label>{label}<input value={form[key]} onChange={set(key)} /></label>;
+  const field = (key, label, must) => <label><span>{label}{must && <Req />}</span><input required={must} value={form[key]} onChange={set(key)} /></label>;
 
   return (
     <>
@@ -132,13 +132,13 @@ export default function Suppliers() {
       {open && (
         <Modal title="Tạo hồ sơ nhà cung cấp" wide onClose={close}>
           <div className="form-grid">
-            {field('legalName', 'Tên pháp lý')}
-            {field('taxCode', 'Mã số thuế')}
+            {field('legalName', 'Tên pháp lý', true)}
+            {field('taxCode', 'Mã số thuế', true)}
             <label className="full">Địa chỉ<input value={form.address} onChange={set('address')} /></label>
             {field('bankName', 'Ngân hàng')}
             {field('bankAccount', 'Số tài khoản')}
-            <label>Nhóm
-              <select value={form.groupId} onChange={set('groupId')}>
+            <label><span>Nhóm<Req /></span>
+              <select required value={form.groupId} onChange={set('groupId')}>
                 <option value="">-- chọn nhóm --</option>
                 {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
@@ -151,8 +151,8 @@ export default function Suppliers() {
             </label>
             {form.approvalType === 'AD_HOC' && (
               <>
-                <label>Giá trị gói liên quan<input type="number" min={0} value={form.linkedValue} onChange={set('linkedValue')} /></label>
-                <label>Lý do bổ sung<input value={form.adhocReason} onChange={set('adhocReason')} /></label>
+                <label><span>Giá trị gói liên quan<Req /></span><input required type="number" min={0} value={form.linkedValue} onChange={set('linkedValue')} /></label>
+                <label><span>Lý do bổ sung<Req /></span><input required value={form.adhocReason} onChange={set('adhocReason')} /></label>
               </>
             )}
             <div className="full"><Alerts error={error} /><small>Số bước duyệt theo cấu hình luồng phê duyệt (ngưỡng giá trị chờ chốt Q-05).</small></div>

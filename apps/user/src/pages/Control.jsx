@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, money } from '../api';
+import { useAuth } from '../auth';
 import { Alerts, DataTable, PageHead } from '../ui';
 
 export default function Control() {
+  const { can } = useAuth();
+  const [group, setGroup] = useState('');
   const [rows, setRows] = useState([]);
   const [year, setYear] = useState('');
   const [division, setDivision] = useState('');
@@ -12,12 +16,13 @@ export default function Control() {
     api('/budget-control').then((d) => setRows(d.rows)).catch((e) => setError(e.message));
   }, []);
 
-  const list = rows.filter((r) => (!year || r.year === Number(year)) && (!division || r.division === division));
+  const list = rows.filter((r) => (!year || r.year === Number(year)) && (!division || r.division === division) && (!group || r.groupName === group));
   const sum = (k) => money(list.reduce((s, r) => s + r[k], 0));
   const num = (key, label) => ({ key, label, num: true, render: (r) => <span className={r[key] < 0 ? 'neg' : ''}>{money(r[key])}</span> });
   const columns = [
     { key: 'year', label: 'Năm' },
-    { key: 'division', label: 'Khối' },
+    { key: 'groupName', label: 'Khối', value: (r) => r.groupName || '' },
+    { key: 'division', label: 'Phòng ban' },
     { key: 'costCode', label: 'Mã chi phí (L8)' },
     { key: 'costCenter', label: 'Cost Center' },
     { key: 'projectCode', label: 'Dự án (L10)', value: (r) => r.projectCode || '-' },
@@ -30,21 +35,25 @@ export default function Control() {
   const filter = (label, value, set, field) => (
     <select aria-label={label} value={value} onChange={(e) => set(e.target.value)}>
       <option value="">{label}</option>
-      {[...new Set(rows.map((r) => r[field]))].sort().map((v) => <option key={v}>{v}</option>)}
+      {[...new Set(rows.map((r) => r[field]).filter(Boolean))].sort().map((v) => <option key={v}>{v}</option>)}
     </select>
   );
 
   return (
     <>
-      <PageHead title="Budget Control" note={`Dự toán ${sum('budget')} · Tạm giữ ${sum('reserved')} · Thực chi ${sum('actual')} · Còn lại ${sum('remaining')} (VND)`} />
+      <PageHead title="Budget Control" note={`Dự toán ${sum('budget')} · Tạm giữ ${sum('reserved')} · Thực chi ${sum('actual')} · Còn lại ${sum('remaining')} (VND)`}>
+        {can('budget_adjustment.create') && <Link className="btn outline" to="/adjustments?new=1">Điều chỉnh, bổ sung</Link>}
+        {can('budget_plan.import') && <Link className="btn outline" to="/import">Nạp từ file</Link>}
+        {can('budget_plan.edit') && <Link className="btn" to="/plans?new=1">+ Thêm mới ngân sách</Link>}
+      </PageHead>
       <Alerts error={error} />
       <DataTable
         columns={columns}
         rows={list}
         rowKey="lineId"
         exportName="budget-control"
-        empty="Chưa có ngân sách đang hiệu lực."
-        filters={<>{filter('Mọi năm', year, setYear, 'year')}{filter('Mọi Khối', division, setDivision, 'division')}</>}
+        empty="Chưa có ngân sách đang hiệu lực. Phiếu dự toán duyệt xong mới hiện ở đây."
+        filters={<>{filter('Mọi năm', year, setYear, 'year')}{filter('Mọi Khối', group, setGroup, 'groupName')}{filter('Mọi Phòng ban', division, setDivision, 'division')}</>}
       />
     </>
   );

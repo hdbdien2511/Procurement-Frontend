@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
-const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true };
+const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '' };
 const SYSTEM_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const systemRoleOf = (u) => u.roles.find((r) => SYSTEM_ROLES.includes(r)) || '';
 
@@ -17,6 +17,7 @@ export default function AdminUsers() {
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
   const [role, setRole] = useState('');
+  const [state, setState] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const close = useCallback(() => { setForm(null); setError(''); }, []);
@@ -41,12 +42,12 @@ export default function AdminUsers() {
 
   const save = (e) => {
     e.preventDefault();
-    const { id, username, password, fullName, systemRole, roles, divisions, active } = form;
+    const { id, username, password, fullName, systemRole, roles, divisions, active, department, employeeCode } = form;
     if (!manage) {
       void run(() => api(`/admin/users/${id}/access`, { method: 'PUT', body: { roles, divisions } }), 'Đã cập nhật phân quyền.');
       return;
     }
-    const account = { fullName, active, systemRole: systemRole || null };
+    const account = { fullName, active, systemRole: systemRole || null, department: department || null, employeeCode: employeeCode || null };
     void run(
       () => (id
         ? api(`/admin/users/${id}`, { method: 'PUT', body: account })
@@ -59,6 +60,16 @@ export default function AdminUsers() {
     const password = window.prompt(`Mật khẩu tạm mới cho ${u.username} (tối thiểu 8 ký tự, có chữ và số)`);
     if (!password) return;
     void run(() => api(`/admin/users/${u.id}/password`, { method: 'POST', body: { password } }), 'Đã đặt lại mật khẩu và mở khóa.');
+  };
+
+  // Vô hiệu hóa giữ nguyên dữ liệu và nhật ký, phiên đang mở bị chặn ngay.
+  const toggleActive = (u) => {
+    if (u.active && !window.confirm(`Vô hiệu hóa tài khoản ${u.username}? Người này sẽ không đăng nhập được.`)) return;
+    const body = {
+      fullName: u.fullName, active: !u.active, systemRole: systemRoleOf(u) || null,
+      department: u.department || null, employeeCode: u.employeeCode || null,
+    };
+    void run(() => api(`/admin/users/${u.id}`, { method: 'PUT', body }), u.active ? 'Đã vô hiệu hóa tài khoản.' : 'Đã kích hoạt lại tài khoản.');
   };
 
   const remove = (u) => {
@@ -86,8 +97,10 @@ export default function AdminUsers() {
   const columns = [
     { key: 'username', label: 'Tên đăng nhập' },
     { key: 'fullName', label: 'Họ tên' },
+    { key: 'department', label: 'Phòng ban', value: (u) => u.department || '' },
+    { key: 'groupName', label: 'Khối', value: (u) => u.groupName || '' },
     { key: 'roles', label: 'Vai trò', value: roleNames },
-    { key: 'divisions', label: 'Khối', value: (u) => u.divisions.join(', ') },
+    { key: 'divisions', label: 'Phạm vi dữ liệu', value: (u) => u.divisions.join(', ') },
     {
       key: 'duties',
       label: 'L / KS / PD',
@@ -97,10 +110,10 @@ export default function AdminUsers() {
     {
       key: 'active',
       label: 'Trạng thái',
-      value: (u) => (u.active ? 'Hoạt động' : 'Đã khóa'),
+      value: (u) => (u.active ? 'Hoạt động' : 'Vô hiệu'),
       render: (u) => (
         <>
-          <span className={`badge ${u.active ? 'ACTIVE' : 'REJECTED'}`}>{u.active ? 'Hoạt động' : 'Đã khóa'}</span>
+          <span className={`badge ${u.active ? 'ACTIVE' : 'REJECTED'}`}>{u.active ? 'Hoạt động' : 'Vô hiệu'}</span>
           {u.locked && <span className="badge PENDING">Tạm khóa</span>}
         </>
       ),
@@ -115,13 +128,20 @@ export default function AdminUsers() {
       <Alerts error={form ? '' : error} msg={msg} />
       <DataTable
         columns={columns}
-        rows={data.users.filter((u) => !role || u.roles.includes(role))}
+        rows={data.users.filter((u) => (!role || u.roles.includes(role)) && (!state || u.active === (state === '1')))}
         exportName="nguoi-dung"
         filters={(
+          <>
+          <select aria-label="Trạng thái" value={state} onChange={(e) => setState(e.target.value)}>
+            <option value="">Mọi trạng thái</option>
+            <option value="1">Hoạt động</option>
+            <option value="0">Vô hiệu</option>
+          </select>
           <select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="">Mọi vai trò</option>
             {data.roles.map((r) => <option key={r.code} value={r.code}>{roleName(r.code)}</option>)}
           </select>
+          </>
         )}
         actions={(u) => {
           if (u.id === user.id) return null;
@@ -132,6 +152,7 @@ export default function AdminUsers() {
             <>
               <button className="outline" onClick={() => setForm({ ...EMPTY, ...u, systemRole: systemRoleOf(u) })}>Sửa</button>
               <button className="outline" onClick={() => resetPassword(u)}>Mật khẩu</button>
+              <button className={u.active ? 'danger' : 'outline'} onClick={() => toggleActive(u)}>{u.active ? 'Vô hiệu hóa' : 'Kích hoạt'}</button>
               <button className="danger" onClick={() => remove(u)}>Xóa</button>
             </>
           );
@@ -142,9 +163,16 @@ export default function AdminUsers() {
           <form className="form-grid" onSubmit={save}>
             {manage ? (
               <>
-                {!form.id && <label>Tên đăng nhập<input value={form.username} onChange={set('username')} /></label>}
-                <label>Họ tên<input value={form.fullName} onChange={set('fullName')} /></label>
-                {!form.id && <label>Mật khẩu tạm<input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></label>}
+                {!form.id && <label><span>Tên đăng nhập<Req /></span><input required value={form.username} onChange={set('username')} /></label>}
+                <label><span>Họ tên<Req /></span><input required value={form.fullName} onChange={set('fullName')} /></label>
+                {!form.id && <label><span>Mật khẩu tạm<Req /></span><input required type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></label>}
+                <label>Phòng ban
+                  <select value={form.department || ''} onChange={set('department')}>
+                    <option value="">-- chưa chọn --</option>
+                    {data.divisions.map((d) => <option key={d.code} value={d.code}>{d.code}{d.groupName ? ` (${d.groupName})` : ''}</option>)}
+                  </select>
+                </label>
+                <label>Mã nhân viên<input value={form.employeeCode || ''} maxLength={30} onChange={set('employeeCode')} placeholder="dùng khi nối hệ thống nhân sự" /></label>
                 <label>Vai trò quản trị
                   <select value={form.systemRole} onChange={set('systemRole')}>
                     <option value="">Không (người dùng nghiệp vụ)</option>
@@ -155,16 +183,16 @@ export default function AdminUsers() {
                   <label>Trạng thái
                     <select value={form.active ? '1' : '0'} onChange={(e) => setForm({ ...form, active: e.target.value === '1' })}>
                       <option value="1">Hoạt động</option>
-                      <option value="0">Khóa</option>
+                      <option value="0">Vô hiệu</option>
                     </select>
                   </label>
                 )}
-                <div className="full"><small>Vai trò nghiệp vụ và phạm vi Khối do ADMIN gán.</small></div>
+                <div className="full"><small>Vai trò nghiệp vụ và phạm vi Phòng ban do ADMIN gán.</small></div>
               </>
             ) : (
               <>
                 <div className="full"><h4>Vai trò</h4>{chips('roles', businessRoles.map((r) => [r.code, roleName(r.code)]))}</div>
-                <div className="full"><h4>Phạm vi Khối</h4>{chips('divisions', data.divisions.map((d) => [d.code, d.code]))}</div>
+                <div className="full"><h4>Phạm vi Phòng ban</h4>{chips('divisions', data.divisions.map((d) => [d.code, d.code]))}</div>
               </>
             )}
             <div className="full"><Alerts error={error} /></div>

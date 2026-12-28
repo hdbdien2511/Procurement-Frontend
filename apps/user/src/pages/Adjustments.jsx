@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { cancelRecord } from '../cancel';
 import { Badge, STATUS_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
 const TYPE_LABEL = { SUPPLEMENT: 'Bổ sung', TRANSFER: 'Điều chuyển', ADJUST: 'Điều chỉnh giảm' };
 
 export default function Adjustments() {
   const { can } = useAuth();
   const [rows, setRows] = useState([]);
-  const [open, setOpen] = useState(false);
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState(params.has('new') && can('budget_adjustment.create'));
   const close = useCallback(() => setOpen(false), []);
   const [lines, setLines] = useState([]);
   const [error, setError] = useState('');
@@ -131,15 +133,15 @@ export default function Adjustments() {
       {open && (
         <Modal title="Tạo đề nghị" onClose={close}>
           <div className="form-grid">
-            <label>Loại
-              <select value={type} onChange={(e) => setType(e.target.value)}>
+            <label><span>Loại<Req /></span>
+              <select required value={type} onChange={(e) => setType(e.target.value)}>
                 {Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
-            <label>Số tiền (VND)<input type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
-            {type !== 'SUPPLEMENT' && <label className="full">Nguồn{select(source, setSource)}</label>}
-            {type !== 'ADJUST' && <label className="full">Đích{select(target, setTarget)}</label>}
-            <label className="full">Lý do (bắt buộc)<input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+            <label><span>Số tiền (VND)<Req /></span><input required type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
+            {type !== 'SUPPLEMENT' && <label className="full"><span>Nguồn<Req /></span>{select(source, setSource)}</label>}
+            {type !== 'ADJUST' && <label className="full"><span>Đích<Req /></span>{select(target, setTarget)}</label>}
+            <label className="full"><span>Lý do<Req /></span><input required value={reason} onChange={(e) => setReason(e.target.value)} /></label>
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions"><button type="button" disabled={!amount || !reason.trim()} onClick={() => void create()}>Gửi đề nghị</button></div>
           </div>

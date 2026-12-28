@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { Alerts, PageHead } from '../ui';
+import { Alerts, PageHead, Req } from '../ui';
 
 const EXTRA_TOTAL = 30;
 
@@ -54,9 +54,9 @@ export default function Criteria() {
     <>
       <PageHead title="Tiêu chí đánh giá nhà cung cấp" note="Tiêu chuẩn 70% cố định. Mở rộng 30% gồm 2 đến 4 tiêu chí, đặt theo nhóm và năm." />
       <div className="row">
-        <label>Năm<input type="number" value={year} onChange={(e) => { setYear(Number(e.target.value)); reset(); }} /></label>
-        <label>Nhóm nhà cung cấp
-          <select value={group || ''} onChange={(e) => { setGroupId(e.target.value); reset(); }}>
+        <label><span>Năm<Req /></span><input required type="number" value={year} onChange={(e) => { setYear(Number(e.target.value)); reset(); }} /></label>
+        <label><span>Nhóm nhà cung cấp<Req /></span>
+          <select required value={group || ''} onChange={(e) => { setGroupId(e.target.value); reset(); }}>
             {data.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </label>

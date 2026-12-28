@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { money } from '../api';
+import { Req } from '../ui';
 
 export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit }) {
   const [v, setV] = useState(initial);
@@ -13,6 +14,11 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
   const inVnd = (l) => Math.round((Number(l.amount) || 0) * rateOf(l.currency || 'VND'));
 
   const typeOf = (code) => catalog.costCodes.find((c) => c.code === code)?.expenseType || 'BAU';
+  // Phòng ban đã khai danh sách mã thì chỉ chọn trong đó.
+  const codesOf = (division) => {
+    const own = catalog.divisions.find((d) => d.code === division)?.costCodes;
+    return own?.length ? catalog.costCodes.filter((c) => own.includes(c.code)) : catalog.costCodes;
+  };
   const setLine = (i, patch) =>
     setV({ ...v, lines: v.lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)) });
   const addLine = () =>
@@ -20,7 +26,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       ...v,
       lines: [
         ...v.lines,
-        { costCode: catalog.costCodes.find((c) => c.active)?.code || '', costCenter: catalog.costCenters.find((c) => c.active)?.code || '', projectCode: '', currency: 'VND', amount: '' },
+        { costCode: codesOf(v.division).find((c) => c.active)?.code || '', costCenter: catalog.costCenters.find((c) => c.active)?.code || '', projectCode: '', currency: 'VND', amount: '' },
       ],
     });
   const total = v.lines.reduce((s, l) => s + inVnd(l), 0);
@@ -48,9 +54,9 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
   return (
     <>
       <div className="form-grid">
-        <label>Năm<input type="number" value={v.year} disabled={lockHeader} onChange={(e) => setV({ ...v, year: Number(e.target.value) })} /></label>
-        <label>Khối/Phòng ban
-          <select value={v.division} disabled={lockHeader} onChange={(e) => setV({ ...v, division: e.target.value })}>
+        <label><span>Năm<Req /></span><input required type="number" value={v.year} disabled={lockHeader} onChange={(e) => setV({ ...v, year: Number(e.target.value) })} /></label>
+        <label><span>Phòng ban<Req /></span>
+          <select required value={v.division} disabled={lockHeader} onChange={(e) => setV({ ...v, division: e.target.value })}>
             {divisionOptions.map((d) => <option key={d.code} value={d.code}>{d.code} - {d.name}</option>)}
           </select>
         </label>
@@ -60,14 +66,14 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       <div className="table-scroll">
         <table className="edit">
           <thead>
-            <tr><th>Mã chi phí (L8)</th><th>Cost Center</th><th>Dự án (L10)</th><th>BAU/NEW</th><th>Loại tiền</th><th className="num">Số tiền</th><th className="num">Quy đổi VND</th><th /></tr>
+            <tr><th>Mã chi phí (L8)<Req /></th><th>Cost Center<Req /></th><th>Dự án (L10)</th><th>BAU/NEW</th><th>Loại tiền</th><th className="num">Số tiền<Req /></th><th className="num">Quy đổi VND</th><th /></tr>
           </thead>
           <tbody>
             {v.lines.map((l, i) => (
               <tr key={i}>
                 <td>
                   <select aria-label="Mã chi phí" value={l.costCode || ''} onChange={(e) => setLine(i, { costCode: e.target.value, expenseType: typeOf(e.target.value) })}>
-                    {options(catalog.costCodes, l.costCode).map((c) => <option key={c.code} value={c.code}>{optionText(c)}</option>)}
+                    {options([...codesOf(v.division), ...catalog.costCodes.filter((c) => c.code === l.costCode && !codesOf(v.division).includes(c))], l.costCode).map((c) => <option key={c.code} value={c.code}>{optionText(c)}</option>)}
                   </select>
                 </td>
                 <td>{select(i, 'costCenter', catalog.costCenters)}</td>

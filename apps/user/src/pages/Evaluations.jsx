@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { cancelRecord } from '../cancel';
 import { Badge, Duty, FlowSteps, ROLE_LABEL, STATUS_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
 const TYPE = { ANNUAL: 'Đầu năm', AD_HOC: 'Phát sinh' };
 const DECISION = { APPROVE: 'Duyệt', REJECT: 'Từ chối', CANCEL: 'Hủy' };
@@ -40,15 +40,15 @@ function CreateForm({ options, onDone }) {
   };
   return (
     <div className="form-grid">
-      <label>Nhà cung cấp
-        <select value={form.supplierId} onChange={(e) => setForm({ ...form, supplierId: e.target.value })}>
+      <label><span>Nhà cung cấp<Req /></span>
+        <select required value={form.supplierId} onChange={(e) => setForm({ ...form, supplierId: e.target.value })}>
           <option value="">-- chọn NCC --</option>
           {options.suppliers.map((s) => <option key={s.id} value={s.id}>{s.legalName}</option>)}
         </select>
       </label>
-      <label>Năm<input type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} /></label>
-      <label>Loại đợt
-        <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+      <label><span>Năm<Req /></span><input required type="number" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} /></label>
+      <label><span>Loại đợt<Req /></span>
+        <select required value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
           {Object.entries(TYPE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>

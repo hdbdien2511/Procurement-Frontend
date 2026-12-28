@@ -77,7 +77,7 @@ export default function App() {
       ['/adjustments', 'Điều chỉnh', 'swap', can('budget_adjustment.view'), <Adjustments />],
       ['/ledger', 'Sổ biến động', 'list', can('budget_ledger.view'), <Ledger />],
       ['/import', 'Nạp ngân sách', 'upload', can('budget_plan.import'), <Import />],
-      ['/catalog', 'Danh mục', 'tag', can('catalog.manage', 'currency.manage'), <Catalog />],
+      ['/catalog', 'Danh mục, Phòng ban', 'tag', can('catalog.manage', 'currency.manage'), <Catalog />],
     ]],
     ['Nhà cung cấp', [
       ['/suppliers', 'Nhà cung cấp', 'building', can('supplier.view'), <Suppliers />],
@@ -89,8 +89,10 @@ export default function App() {
       ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
       ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'delegation.revoke'), <Delegations />],
+    ]],
+    ['Hệ thống', [
       ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],
-      ['/quan-tri/monitoring', 'Giám sát hạ tầng', 'gauge', can('system.monitor'), <Monitoring />],
+      ['/quan-tri/monitoring', 'Giám sát hệ thống', 'gauge', can('system.monitor'), <Monitoring />],
       ['/quan-tri/audit', 'Nhật ký truy vết', 'history', can('audit.view'), <AuditLog />],
     ]],
     ['Hỗ trợ', [

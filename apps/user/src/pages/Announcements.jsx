@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { Alerts, DataTable, Modal, PageHead } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
 const EMPTY = { id: null, title: '', body: '', level: 'INFO', active: true };
 const LEVEL = { INFO: 'Thông tin', WARNING: 'Cảnh báo' };
@@ -66,8 +66,8 @@ export default function Announcements() {
       {form && (
         <Modal title={form.id ? 'Sửa thông báo' : 'Thông báo mới'} onClose={close}>
           <form className="form-grid" onSubmit={save}>
-            <label className="full">Tiêu đề<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
-            <label className="full">Nội dung<textarea rows={3} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} /></label>
+            <label className="full"><span>Tiêu đề<Req /></span><input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+            <label className="full"><span>Nội dung<Req /></span><textarea required rows={3} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} /></label>
             <label>Loại
               <select value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
                 <option value="INFO">Thông tin</option>
