@@ -275,3 +275,12 @@ button.check.on { background: var(--brand); color: #fff; border-color: var(--bra
   .hero, .user span:last-child { display: none; }
   main { padding: 10px; }
 }
+
+/* Giám sát hạ tầng */
+.mon-chart { width: 100%; height: 120px; border-bottom: 1px solid var(--line); }
+.mon-chart polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.mon-axis { display: flex; justify-content: space-between; }
+.mon-legend { margin-right: 14px; }
+.mon-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.mon-warn { color: var(--bad-ink); }
+.mon-log { white-space: pre-wrap; word-break: break-all; font-size: 11.5px; }

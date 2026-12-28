@@ -18,6 +18,7 @@ import Dashboard from './pages/Dashboard';
 import Feedback from './pages/Feedback';
 import Import from './pages/Import';
 import Ledger from './pages/Ledger';
+import Monitoring from './pages/Monitoring';
 import Login from './pages/LoginStatic';
 import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
@@ -81,6 +82,7 @@ export default function App() {
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
       ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'delegation.revoke'), <Delegations />],
       ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],
+      ['/quan-tri/monitoring', 'Giám sát hạ tầng', 'gauge', can('system.monitor'), <Monitoring />],
       ['/quan-tri/audit', 'Nhật ký truy vết', 'history', can('audit.view'), <AuditLog />],
     ]],
     ['Hỗ trợ', [
