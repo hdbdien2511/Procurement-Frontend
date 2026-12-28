@@ -18,7 +18,7 @@ import Dashboard from './pages/Dashboard';
 import Feedback from './pages/Feedback';
 import Import from './pages/Import';
 import Ledger from './pages/Ledger';
-import Login from './pages/Login';
+import Login from './pages/LoginStatic';
 import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
 import ReportBug from './pages/ReportBug';
