@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
+import { cancelRecord } from '../cancel';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead } from '../ui';
 
@@ -65,6 +66,16 @@ export default function Adjustments() {
     }
   };
 
+  const cancel = async (id) => {
+    setError('');
+    setMsg('');
+    try {
+      if (await cancelRecord('budget_adjustment', id)) load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   const select = (value, set) => (
     <select value={value} onChange={(e) => set(e.target.value)}>
       <option value="">-- chọn dòng --</option>
@@ -105,10 +116,15 @@ export default function Adjustments() {
         rows={rows}
         exportName="dieu-chinh"
         empty="Chưa có đề nghị nào."
-        actions={(a) => a.canDecide && (
+        actions={(a) => (
           <>
-            <button onClick={() => void decide(a.id, 'APPROVE')}>Duyệt</button>
-            <button className="danger" onClick={() => void decide(a.id, 'REJECT')}>Từ chối</button>
+            {a.canDecide && (
+              <>
+                <button onClick={() => void decide(a.id, 'APPROVE')}>Duyệt</button>
+                <button className="danger" onClick={() => void decide(a.id, 'REJECT')}>Từ chối</button>
+              </>
+            )}
+            {can('record.cancel') && a.status === 'PENDING' && <button className="danger" onClick={() => void cancel(a.id)}>Hủy</button>}
           </>
         )}
       />

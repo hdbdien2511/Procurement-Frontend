@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
+import { cancelRecord } from '../cancel';
 import { Badge, Duty, STATUS_LABEL, kindOf } from '../status';
 import { Alerts, DataTable, Modal, PageHead } from '../ui';
 
@@ -111,13 +112,20 @@ export default function Suppliers() {
         filters={(
           <select aria-label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Mọi trạng thái</option>
-            {['PENDING', 'APPROVED', 'REJECTED'].map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
+            {['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
           </select>
         )}
-        actions={(x) => x.canDecide && (
+        actions={(x) => (
           <>
-            <button onClick={() => decide(x, 'APPROVE')}>Duyệt</button>
-            <button className="danger" onClick={() => decide(x, 'REJECT')}>Từ chối</button>
+            {x.canDecide && (
+              <>
+                <button onClick={() => decide(x, 'APPROVE')}>Duyệt</button>
+                <button className="danger" onClick={() => decide(x, 'REJECT')}>Từ chối</button>
+              </>
+            )}
+            {can('record.cancel') && x.status === 'PENDING' && (
+              <button className="danger" onClick={() => void run(() => cancelRecord('supplier', x.id))}>Hủy</button>
+            )}
           </>
         )}
       />

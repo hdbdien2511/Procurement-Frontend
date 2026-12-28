@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
+import { cancelRecord } from '../cancel';
 import { useCatalog } from '../catalog';
 import { Badge, Duty, FlowSteps, ROLE_LABEL } from '../status';
 import PlanForm from './PlanForm';
@@ -46,6 +47,21 @@ export default function PlanDetail() {
       <p><Link to="/plans">&larr; Danh sách</Link></p>
       <h2>Phiếu dự toán #{d.id} - {d.year} - {d.division} <Badge status={d.status} /></h2>
       <FlowSteps flow={d.flow} stepIndex={d.stepIndex} status={d.status} />
+      {can('record.cancel') && ['DRAFT', 'PENDING', 'RETURNED'].includes(d.status) && (
+        <p>
+          <button
+            className="danger"
+            onClick={async () => {
+              setError('');
+              try {
+                if (await cancelRecord('budget_plan', d.id)) load();
+              } catch (e) {
+                setError(e.message);
+              }
+            }}
+          >Hủy hồ sơ lỗi</button>
+        </p>
+      )}
       {d.note && <p className="muted">{d.note}</p>}
       {error && <div className="error">{error}</div>}
       {msg && <div className="ok">{msg}</div>}
@@ -123,7 +139,7 @@ export default function PlanDetail() {
           {d.approvals.map((a) => (
             <tr key={a.id}>
               <td>{new Date(a.createdAt).toLocaleString('vi-VN')}</td><td><Duty kind={a.kind} /> {ROLE_LABEL[a.step] || a.step}</td><td>{a.actorName}</td>
-              <td>{{ APPROVE: 'Duyệt', RETURN: 'Trả lại', REJECT: 'Từ chối' }[a.decision]}</td><td>{a.comment}</td>
+              <td>{{ APPROVE: 'Duyệt', RETURN: 'Trả lại', REJECT: 'Từ chối', CANCEL: 'Hủy' }[a.decision]}</td><td>{a.comment}</td>
             </tr>
           ))}
           {d.approvals.length === 0 && <tr><td colSpan={5} className="muted">Chưa có.</td></tr>}

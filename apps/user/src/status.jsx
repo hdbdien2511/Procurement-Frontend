@@ -5,6 +5,7 @@ export const STATUS_LABEL = {
   RETURNED: 'Trả lại',
   APPROVED: 'Đã duyệt',
   OPEN: 'Đang chấm',
+  CANCELLED: 'Đã hủy',
   REJECTED: 'Từ chối',
   NEW: 'Mới',
   IN_PROGRESS: 'Đang xử lý',

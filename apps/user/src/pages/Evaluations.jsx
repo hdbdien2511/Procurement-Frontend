@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { cancelRecord } from '../cancel';
 import { Badge, Duty, FlowSteps, ROLE_LABEL, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead } from '../ui';
 
 const TYPE = { ANNUAL: 'Đầu năm', AD_HOC: 'Phát sinh' };
-const DECISION = { APPROVE: 'Duyệt', REJECT: 'Từ chối' };
+const DECISION = { APPROVE: 'Duyệt', REJECT: 'Từ chối', CANCEL: 'Hủy' };
 
 function RaterPicker({ users, value, onChange }) {
   return (
@@ -124,6 +125,25 @@ function Detail({ id, options, onChanged }) {
       <FlowSteps flow={d.flow} stepIndex={d.stepIndex} status={d.status} />
       {d.decisionComment && <p className="muted">{d.decisionComment}</p>}
       <Alerts error={error} msg={msg} />
+      {can('record.cancel') && ['OPEN', 'PENDING'].includes(d.status) && (
+        <p>
+          <button
+            type="button"
+            className="danger"
+            onClick={async () => {
+              setError('');
+              try {
+                if (await cancelRecord('supplier_evaluation', id)) {
+                  load();
+                  onChanged();
+                }
+              } catch (e) {
+                setError(e.message);
+              }
+            }}
+          >Hủy đợt lỗi</button>
+        </p>
+      )}
 
       <h4>{d.canScore ? 'Phiếu chấm của bạn (1-10)' : 'Tiêu chí của đợt'}</h4>
       <table className="edit">
