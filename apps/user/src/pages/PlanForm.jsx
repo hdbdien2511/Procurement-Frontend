@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { money } from '../api';
+import { MONTHS, lineTotal } from '../budgetTemplate';
 import { Req } from '../ui';
 
 export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit }) {
@@ -30,12 +31,20 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       ],
     });
   const total = v.lines.reduce((s, l) => s + inVnd(l), 0);
+  // Dòng có 12 tháng thì số tiền cả năm tự cộng từ các tháng.
+  const setMonth = (i, n, value) => {
+    const months = v.lines[i].months.map((m, k) => (k === n ? value : m));
+    setLine(i, { months, amount: lineTotal(months) });
+  };
 
   const submit = async () => {
     setError('');
     setBusy(true);
     try {
-      await onSubmit({ ...v, lines: v.lines.map((l) => ({ ...l, amount: Number(l.amount) })) });
+      await onSubmit({
+        ...v,
+        lines: v.lines.map((l) => ({ ...l, amount: Number(l.amount), months: l.months ? l.months.map((m) => Number(m) || 0) : null })),
+      });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -70,7 +79,8 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
           </thead>
           <tbody>
             {v.lines.map((l, i) => (
-              <tr key={i}>
+              <Fragment key={i}>
+              <tr>
                 <td>
                   <select aria-label="Mã chi phí" value={l.costCode || ''} onChange={(e) => setLine(i, { costCode: e.target.value, expenseType: typeOf(e.target.value) })}>
                     {options([...codesOf(v.division), ...catalog.costCodes.filter((c) => c.code === l.costCode && !codesOf(v.division).includes(c))], l.costCode).map((c) => <option key={c.code} value={c.code}>{optionText(c)}</option>)}
@@ -89,10 +99,25 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
                     {options(catalog.currencies, l.currency).map((c) => <option key={c.code}>{c.code}</option>)}
                   </select>
                 </td>
-                <td className="num"><input aria-label="Số tiền" type="number" min={0} value={l.amount} onChange={(e) => setLine(i, { amount: e.target.value })} /></td>
+                <td className="num"><input aria-label="Số tiền" type="number" min={0} value={l.amount} readOnly={Boolean(l.months)} onChange={(e) => setLine(i, { amount: e.target.value })} /></td>
                 <td className="num">{money(inVnd(l))}</td>
                 <td><button type="button" className="danger" onClick={() => setV({ ...v, lines: v.lines.filter((_, idx) => idx !== i) })} aria-label="Xóa dòng">✕</button></td>
               </tr>
+              {l.months && (
+                <tr>
+                  <td colSpan={8}>
+                    <details>
+                      <summary>Số tiền 12 tháng{l.costName ? ` - ${l.costName}` : ''}</summary>
+                      <div className="months">
+                        {l.months.map((m, n) => (
+                          <label key={MONTHS[n]}>{MONTHS[n]}<input type="number" min={0} value={m} onChange={(e) => setMonth(i, n, e.target.value)} /></label>
+                        ))}
+                      </div>
+                    </details>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             ))}
             {!v.lines.length && <tr><td colSpan={8} className="empty">Chưa có dòng nào.</td></tr>}
           </tbody>

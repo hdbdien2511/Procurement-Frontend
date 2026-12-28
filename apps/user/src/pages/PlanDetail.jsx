@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
+import { MONTHS } from '../budgetTemplate';
 import { cancelRecord } from '../cancel';
 import { useCatalog } from '../catalog';
 import { Badge, Duty, FlowSteps, ROLE_LABEL } from '../status';
@@ -42,6 +43,8 @@ export default function PlanDetail() {
 
   const editable = ['DRAFT', 'RETURNED'].includes(d.status) && can('budget_plan.edit');
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
+  const monthly = d.lines.some((l) => l.months);
+  const extra = [...new Set(d.lines.flatMap((l) => Object.keys(l.attributes || {})))];
 
   return (
     <>
@@ -94,7 +97,7 @@ export default function PlanDetail() {
               note: d.note || '',
               lines: d.lines.map((l) => ({
                 costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '', expenseType: l.expenseType,
-                currency: l.currency, amount: l.originalAmount,
+                currency: l.currency, amount: l.originalAmount, months: l.months, attributes: l.attributes, costName: l.costName,
               })),
             }}
             onSubmit={async (v) => {
@@ -121,15 +124,29 @@ export default function PlanDetail() {
           >Xóa phiếu</button>
         </div>
       ) : (
-        <table>
-          <thead><tr><th>Mã chi phí (L8)</th><th>Cost Center</th><th>Dự án (L10)</th><th>Loại</th><th className="num">Nguyên tệ</th><th className="num">Quy đổi VND</th></tr></thead>
-          <tbody>
-            {d.lines.map((l) => (
-              <tr key={l.id}><td>{l.costCode}</td><td>{l.costCenter}</td><td>{l.projectCode || '-'}</td><td>{l.expenseType}</td><td className="num">{money(l.originalAmount)} {l.currency}</td><td className="num">{money(l.amount)}</td></tr>
-            ))}
-          </tbody>
-          <tfoot><tr><td colSpan={5}><strong>Tổng</strong></td><td className="num"><strong>{money(total)}</strong></td></tr></tfoot>
-        </table>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Nhóm ngân sách</th><th>Mã chi phí (L8)</th><th>Tên mã</th><th>Cost Center</th><th>Dự án (L10)</th><th>Loại</th>
+                {extra.map((k) => <th key={k}>{k}</th>)}
+                {monthly && MONTHS.map((m) => <th key={m} className="num">{m}</th>)}
+                <th className="num">Nguyên tệ</th><th className="num">Quy đổi VND</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.lines.map((l) => (
+                <tr key={l.id}>
+                  <td>{l.budgetLevel || '-'}</td><td>{l.costCode}</td><td>{l.costName}</td><td>{l.costCenter}</td><td>{l.projectCode || '-'}</td><td>{l.expenseType}</td>
+                  {extra.map((k) => <td key={k}>{l.attributes[k]}</td>)}
+                  {monthly && MONTHS.map((m, n) => <td key={m} className="num">{l.months ? money(l.months[n]) : '-'}</td>)}
+                  <td className="num">{money(l.originalAmount)} {l.currency}</td><td className="num">{money(l.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr><td colSpan={7 + extra.length + (monthly ? 12 : 0)}><strong>Tổng</strong></td><td className="num"><strong>{money(total)}</strong></td></tr></tfoot>
+          </table>
+        </div>
       )}
 
       {d.canDecide && (
