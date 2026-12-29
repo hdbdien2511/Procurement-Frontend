@@ -11,6 +11,7 @@ export default function Roles() {
   const [form, setForm] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [view, setView] = useState('list');
   const close = useCallback(() => { setForm(null); setError(''); }, []);
 
   const load = useCallback(() => {
@@ -94,7 +95,30 @@ export default function Roles() {
         <button onClick={() => { setForm(EMPTY); setMsg(''); }}>+ Thêm vai trò</button>
       </PageHead>
       <Alerts error={form ? '' : error} msg={msg} />
-      <DataTable
+      <div className="tabs">
+        {[['list', 'Danh sách'], ['matrix', 'Ma trận quyền']].map(([k, label]) => (
+          <button key={k} type="button" className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setView(k)}>{label}</button>
+        ))}
+      </div>
+      {view === 'matrix' ? (
+        <div className="card table-card">
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Quyền</th>{data.roles.filter((r) => !r.isSystem && r.active).map((r) => <th key={r.code}>{nameOf(r)}</th>)}</tr>
+              </thead>
+              <tbody>
+                {grantable.map((p) => (
+                  <tr key={p.code}>
+                    <td>{p.label}<small>{p.module}</small></td>
+                    {data.roles.filter((r) => !r.isSystem && r.active).map((r) => <td key={r.code}>{r.permissions.includes(p.code) ? '✓' : ''}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : <DataTable
         columns={columns}
         rows={data.roles}
         rowKey="code"
@@ -105,7 +129,7 @@ export default function Roles() {
             <button className="danger" onClick={() => remove(r)}>Xóa</button>
           </>
         )}
-      />
+      />}
       {form && (
         <Modal title={form.isNew ? 'Vai trò mới' : `Vai trò ${form.code}`} wide onClose={close}>
           <form className="form-grid" onSubmit={save}>

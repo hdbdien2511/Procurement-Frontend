@@ -127,6 +127,12 @@ export default function AdminUsers() {
         {manage && <button onClick={() => setForm(EMPTY)}>+ Thêm người dùng</button>}
       </PageHead>
       <Alerts error={form ? '' : error} msg={msg} />
+      {manage && !data.users.some((u) => u.active && u.roles.includes('ADMIN')) && (
+        <div className="alert warn">
+          Chưa có tài khoản Quản trị nghiệp vụ mua sắm, nên chưa ai gán được vai trò và cấu hình quyền.
+          Bấm "Thêm người dùng", chọn "Vai trò quản trị" là "{roleName('ADMIN')}", rồi đăng nhập bằng tài khoản đó.
+        </div>
+      )}
       <DataTable
         columns={columns}
         rows={data.users.filter((u) => (!role || u.roles.includes(role)) && (!state || u.active === (state === '1')))}
