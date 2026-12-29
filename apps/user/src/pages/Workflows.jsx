@@ -379,12 +379,12 @@ export default function Workflows() {
             <EndStep
               mark="✓"
               title={options.approveName || (systemApproval ? 'Áp dụng chính thức' : 'Đính bản ký, phê duyệt và áp dụng')}
-              role={options.confirmRole && !systemApproval ? roleName(current.confirmRoles, options.confirmRole) : 'Mọi vai trò được áp dụng ngân sách'}
+              role={systemApproval ? 'Mọi vai trò được áp dụng ngân sách' : options.confirmRole ? roleName(current.confirmRoles, options.confirmRole) : 'FAD ngân sách'}
               open={openId === 'approve'}
               onToggle={() => setOpenId(openId === 'approve' ? null : 'approve')}
               note={systemApproval
                 ? 'Bước Phê duyệt cuối trong luồng quyết định trên hệ thống, sau đó áp dụng chính thức.'
-                : 'Cấp có thẩm quyền ký trên văn bản, rồi xác nhận bản ký và áp dụng chính thức.'}
+                : 'Cấp có thẩm quyền ký trên văn bản. FAD đính bản đã ký là phiếu được duyệt, rồi áp dụng chính thức.'}
               people={people?.confirmers && (
                 <Holders empty="Chưa có ai" rows={[{
                   division: null,
@@ -402,9 +402,9 @@ export default function Workflows() {
                 </select>
               </label>
               {!systemApproval && (
-                <label>Vai trò xác nhận bản ký
+                <label>Vai trò đính kèm bản ký
                   <select value={options.confirmRole || ''} onChange={(e) => setOption({ confirmRole: e.target.value || null })}>
-                    <option value="">Mọi vai trò được áp dụng ngân sách</option>
+                    <option value="">Mọi vai trò FAD ngân sách</option>
                     {current.confirmRoles.map((r) => <option key={r.code} value={r.code}>{roleName(current.confirmRoles, r.code)}</option>)}
                   </select>
                 </label>

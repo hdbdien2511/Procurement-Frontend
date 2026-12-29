@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { groupRoles, ROLE_ABOUT } from '../about';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
@@ -26,6 +27,8 @@ export default function AdminUsers() {
   const [state, setState] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [detail, setDetail] = useState(null);
+  const closeDetail = useCallback(() => setDetail(null), []);
   const close = useCallback(() => { setForm(null); setError(''); }, []);
 
   const load = useCallback(() => {
@@ -98,6 +101,16 @@ export default function AdminUsers() {
   const roleNames = (u) => u.roles.map(roleName).join(', ');
   const dutiesOf = (u) => ['L', 'CONTROL', 'APPROVE']
     .filter((k) => u.roles.some((r) => (data.duties?.[r] || []).includes(DUTY[k][0])));
+  // Vai trò chính: quản trị, rồi phê duyệt, kiểm soát, còn lại.
+  const weight = (code) => {
+    if (SYSTEM_ROLES.includes(code)) return 0;
+    const duties = data.duties?.[code] || [];
+    return duties.includes(DUTY.APPROVE[0]) ? 1 : duties.includes(DUTY.CONTROL[0]) ? 2 : 3;
+  };
+  const mainRoles = (u) => [...u.roles].sort((a, b) => weight(a) - weight(b));
+  const roleChip = (code) => <span key={code} className={`role-chip ${SYSTEM_ROLES.includes(code) ? 'system' : ''}`}>{roleName(code)}</span>;
+  const canAssign = (u) => u.id !== user.id && !manage && !systemRoleOf(u);
+  const openAssign = (u) => { setError(''); setMsg(''); setDetail(null); setForm({ ...EMPTY, ...u }); };
   const businessRoles = data.roles.filter((r) => !r.isSystem && (r.active || form?.roles.includes(r.code)));
 
   const columns = [
@@ -106,7 +119,25 @@ export default function AdminUsers() {
     { key: 'email', label: 'Email', value: (u) => u.email || '' },
     { key: 'department', label: 'Phòng ban', value: (u) => u.department || '' },
     { key: 'groupName', label: 'Khối', value: (u) => u.groupName || '' },
-    { key: 'roles', label: 'Vai trò', value: roleNames },
+    {
+      key: 'roles',
+      label: 'Vai trò chính',
+      value: roleNames,
+      render: (u) => (u.roles.length ? (
+        <div className="role-chips">
+          {mainRoles(u).slice(0, 2).map(roleChip)}
+          {u.roles.length > 2 && <span className="muted">+{u.roles.length - 2}</span>}
+        </div>
+      ) : '-'),
+    },
+    {
+      key: 'roleCount',
+      label: 'Chi tiết quyền',
+      value: (u) => u.roles.length,
+      render: (u) => (u.roles.length
+        ? <button type="button" className="link-btn role-more" onClick={() => setDetail(u)}>Xem {u.roles.length} vai trò →</button>
+        : '-'),
+    },
     { key: 'divisions', label: 'Phạm vi dữ liệu', value: (u) => u.divisions.join(', ') },
     {
       key: 'duties',
@@ -159,7 +190,7 @@ export default function AdminUsers() {
         actions={(u) => {
           if (u.id === user.id) return null;
           if (!manage) {
-            return systemRoleOf(u) ? null : <button className="outline" onClick={() => { setError(''); setMsg(''); setForm({ ...EMPTY, ...u }); }}>Phân quyền</button>;
+            return systemRoleOf(u) ? null : <button className="outline" onClick={() => openAssign(u)}>Phân quyền</button>;
           }
           return (
             <>
@@ -171,6 +202,27 @@ export default function AdminUsers() {
           );
         }}
       />
+      {detail && (
+        <Modal title={`Phân quyền chi tiết: ${detail.fullName}`} drawer onClose={closeDetail}>
+          {groupRoles(detail.roles.map((code) => ({ code }))).map(([name, list]) => (
+            <section className="role-detail" key={name}>
+              <h4>{name}</h4>
+              {list.map(({ code }) => (
+                <div key={code}>
+                  <b>{roleName(code)}</b>
+                  {(data.duties?.[code] || []).map((d) => <span key={d} className={`duty ${d}`}>{d}</span>)}
+                  {ROLE_ABOUT[code] && <small>{ROLE_ABOUT[code]}</small>}
+                </div>
+              ))}
+            </section>
+          ))}
+          <section className="role-detail">
+            <h4>Phạm vi dữ liệu</h4>
+            <p>{detail.divisions.join(', ') || '-'}</p>
+          </section>
+          {canAssign(detail) && <div className="form-actions"><button type="button" onClick={() => openAssign(detail)}>Phân quyền</button></div>}
+        </Modal>
+      )}
       {form && (
         <Modal title={form.id ? `${manage ? 'Sửa tài khoản' : 'Phân quyền'} ${form.username}` : 'Tài khoản mới'} wide onClose={close}>
           <form className="form-grid" onSubmit={save}>

@@ -81,10 +81,10 @@ export default function PlanDetail() {
       {d.status === 'CHO_KY' && (
         <div className="notice">
           <b>Chờ ký:</b>
-          <span>{d.signedFiles.length ? 'Đã đính bản ký, chờ FAD xác nhận.' : 'Đã rà soát xong. Trình ký theo thẩm quyền rồi đính bản đã ký.'}</span>
+          <span>Đã rà soát xong. Trình ký theo thẩm quyền, FAD đính bản đã ký là phiếu được duyệt.</span>
         </div>
       )}
-      {(d.canUploadSigned || d.canConfirmSigned || d.signedFiles.length > 0) && (
+      {(d.canUploadSigned || d.signedFiles.length > 0) && (
         <div className="card">
           <h3>Bản đã ký</h3>
           {d.signing && <p>{`${d.signing.documentNo} · ${d.signing.signer}`}</p>}
@@ -96,15 +96,15 @@ export default function PlanDetail() {
           ))}
           <div className="form-actions">
             {d.canUploadSigned && <button type="button" onClick={() => setDialog('upload')}>Đính bản đã ký</button>}
-            {d.canConfirmSigned && d.signedFiles.length > 0 && <button type="button" onClick={() => setDialog('confirm')}>Xác nhận bản ký</button>}
+            {d.canUploadSigned && <button type="button" className="outline" onClick={() => setDialog('confirm')}>Trả lại để sửa</button>}
           </div>
         </div>
       )}
       {dialog === 'upload' && (
-        <SignedUploadModal path={`/budget-plans/${d.id}/signed-files`} onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
+        <SignedUploadModal path={`/budget-plans/${d.id}/signed-files`} done="Đã đính bản ký, phiếu được duyệt." hint="Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính xong phiếu chuyển sang Đã duyệt." onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
       )}
       {dialog === 'confirm' && (
-        <ConfirmSigningModal path={`/budget-plans/${d.id}/signing`} onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
+        <ConfirmSigningModal returnOnly path={`/budget-plans/${d.id}/signing`} onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
       )}
       {d.status === 'APPROVED' && (
         <p className="muted">

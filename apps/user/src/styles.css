@@ -571,3 +571,15 @@ table.edit td.num input { min-width: 150px; }
 .page-head:has(.head-actions > *) { position: sticky; top: 60px; z-index: 1; padding: 8px 0; background: var(--bg-canvas); }
 main:has(.page-head .head-actions > *) .builder-side { top: 132px; max-height: calc(100vh - 148px); }
 main:has(.card.pinned) .table-scroll { max-height: calc(100vh - 260px); }
+
+.role-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.role-chip { padding: 2px 8px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--accent-soft-bg); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.role-chip.system { background: var(--bg-sidebar); border-color: var(--bg-sidebar); color: var(--text-inverse); }
+button.link-btn.role-more, button.link-btn.role-more:hover:not(:disabled) { margin-bottom: 0; white-space: nowrap; }
+.overlay.side { display: flex; justify-content: flex-end; padding: 0; }
+.modal.drawer { max-width: 400px; height: 100%; max-height: 100%; border-radius: 0; }
+.role-detail { margin-bottom: 14px; }
+.role-detail h4 { margin: 0 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border-default); font-size: 12px; color: var(--text-muted); }
+.role-detail > div { margin-bottom: 8px; }
+.role-detail .duty { margin-left: 6px; }
+.role-detail small { display: block; color: var(--text-secondary); }

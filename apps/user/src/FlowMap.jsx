@@ -86,7 +86,7 @@ export default function FlowMap({ type, url, body, reloadKey }) {
         {t.sign && o.approval !== 'SYSTEM' && (
           <Node state={finished ? 'done' : data.status === 'CHO_KY' ? 'current' : 'todo'} mark={finished ? '✓' : data.steps.length + 1} title={o.approveName || 'Phê duyệt bằng bản ký'}>
             {o.confirmRole && <Row label="Vai trò">{ROLE_LABEL[o.confirmRole] || o.confirmRole}</Row>}
-            <Row label="Người xử lý">Đính bản đã ký, FAD kiểm tra và xác nhận</Row>
+            <Row label="Người xử lý">FAD đính bản đã ký, không cần xác nhận</Row>
           </Node>
         )}
         <Node state={finished ? 'done' : 'todo'} mark={finished ? '✓' : '⚑'} title="Hoàn tất">

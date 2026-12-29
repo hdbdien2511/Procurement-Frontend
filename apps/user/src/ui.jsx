@@ -21,15 +21,15 @@ export function useTheme() {
   return [theme, toggle];
 }
 
-export function Modal({ title, wide, onClose, children }) {
+export function Modal({ title, wide, drawer, onClose, children }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="overlay">
-      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`overlay ${drawer ? 'side' : ''}`}>
+      <div className={`modal ${wide ? 'wide' : ''} ${drawer ? 'drawer' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h3>{title}</h3>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Đóng"><Icon name="close" /></button>

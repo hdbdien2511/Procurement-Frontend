@@ -5,20 +5,20 @@ import { api, money } from './api';
 import { FilePicker, checkFiles, encodeFiles, useSubmit } from './review';
 import { Alerts, Modal, Req } from './ui';
 
-export function SignedUploadModal({ path, limits, onClose, onDone }) {
+export function SignedUploadModal({ path, limits, onClose, onDone, done = 'Đã đính bản ký, chờ FAD xác nhận.', hint = 'Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính nhầm thì đính lại bản đúng.' }) {
   const [files, setFiles] = useState([]);
   const { busy, error, submit } = useSubmit();
   const save = (e) => {
     e.preventDefault();
     void submit(async () => {
       await api(path, { method: 'POST', body: { files: await encodeFiles(files) } });
-      onDone('Đã đính bản ký, chờ FAD xác nhận.');
+      onDone(done);
     });
   };
   return (
     <Modal title="Đính bản đã ký" onClose={onClose}>
       <form className="form-grid" onSubmit={save}>
-        <p className="full muted">Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính nhầm thì đính lại bản đúng.</p>
+        <p className="full muted">{hint}</p>
         <FilePicker limits={limits} files={files} onChange={setFiles} label="Bản đã ký" />
         <div className="full"><Alerts error={error} /></div>
         <div className="full form-actions">
@@ -65,9 +65,9 @@ function ReserveFields({ division, form, set }) {
 }
 
 // review: hồ sơ rà soát (có giá trị ký, giữ chỗ, "Không được duyệt"); không truyền thì là phiếu ngân sách.
-export function ConfirmSigningModal({ path, review, onClose, onDone }) {
+export function ConfirmSigningModal({ path, review, returnOnly, onClose, onDone }) {
   const [form, setForm] = useState({
-    decision: 'APPROVE', signer: '', signedDate: '', documentNo: '', reason: '',
+    decision: returnOnly ? 'RETURN' : 'APPROVE', signer: '', signedDate: '', documentNo: '', reason: '',
     amount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
     lineId: '', reserveAmount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
     noReserveReason: '', noSourceReason: '',
@@ -97,19 +97,21 @@ export function ConfirmSigningModal({ path, review, onClose, onDone }) {
     } : { decision: form.decision, reason: form.reason.trim() };
     void submit(async () => {
       await api(path, { method: 'POST', body });
-      onDone('Đã xác nhận.');
+      onDone(returnOnly ? 'Đã trả lại phiếu.' : 'Đã xác nhận.');
     });
   };
   return (
-    <Modal title="Xác nhận bản ký" onClose={onClose}>
+    <Modal title={returnOnly ? 'Trả lại để sửa' : 'Xác nhận bản ký'} onClose={onClose}>
       <form className="form-grid" onSubmit={save}>
-        <label className="full">Kết quả
-          <select value={form.decision} onChange={(e) => set({ decision: e.target.value })}>
-            <option value="APPROVE">Đã ký duyệt</option>
-            <option value="RETURN">Trả lại để sửa</option>
-            {review && <option value="REJECT">Không được duyệt</option>}
-          </select>
-        </label>
+        {!returnOnly && (
+          <label className="full">Kết quả
+            <select value={form.decision} onChange={(e) => set({ decision: e.target.value })}>
+              <option value="APPROVE">Đã ký duyệt</option>
+              <option value="RETURN">Trả lại để sửa</option>
+              {review && <option value="REJECT">Không được duyệt</option>}
+            </select>
+          </label>
+        )}
         {approving && (
           <>
             <label><span>Người ký<Req /></span><input value={form.signer} maxLength={200} onChange={(e) => set({ signer: e.target.value })} /></label>

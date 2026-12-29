@@ -6,7 +6,7 @@ const HIDE_KEY = 'budgetGuideHidden';
 // Năm bước của một vòng ngân sách. Bước rà soát và ký làm ngay trên danh sách phiếu.
 const STEPS = [
   ['/plans', 'Lập phiếu', 'Đơn vị đề xuất'],
-  ['/plans', 'Rà soát và ký', 'Người rà soát, FAD xác nhận bản ký'],
+  ['/plans', 'Rà soát và ký', 'Người rà soát, FAD đính bản ký'],
   ['/consolidation', 'Tổng hợp và áp dụng', 'FAD ngân sách'],
   ['/control', 'Theo dõi chi tiêu', 'Mọi người được xem'],
   ['/adjustments', 'Điều chỉnh khi cần', 'Đơn vị lập, cấp trên duyệt'],

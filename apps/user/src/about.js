@@ -6,7 +6,7 @@ export const ROLE_ABOUT = {
   CONTRACT_REQUESTER: 'Gửi hợp đồng, phụ lục để rà soát, đính bản đã ký.',
   SUBMISSION_CONFIRMER: 'Xác nhận bản ký tờ trình và giữ chỗ ngân sách.',
   SUBMISSION_REQUESTER: 'Gửi tờ trình để rà soát, đính bản đã ký.',
-  FAD_BUDGET_APPROVER: 'Xác nhận bản ký ngân sách, áp dụng chính thức, duyệt điều chỉnh.',
+  FAD_BUDGET_APPROVER: 'Duyệt và áp dụng ngân sách, đính bản ký, duyệt điều chỉnh.',
   REQUESTER: 'Lập và đề xuất ngân sách của Phòng, xin điều chỉnh ngân sách.',
   BUDGET_OWNER: 'Rà soát ngân sách của Phòng, duyệt điều chỉnh, theo dõi số còn lại.',
   GROUP_DIRECTOR: 'Ký duyệt ngân sách các Phòng trong Khối trên văn bản; xem phiếu và số liệu.',
