@@ -135,14 +135,14 @@ export default function Monitoring() {
         </label>
       </div>
       <div className="grid-3">
-        <Chart title="CPU" max={100} format={pct} lines={[{ label: 'CPU', color: 'var(--actual)', data: charts.cpu }]} />
-        <Chart title="RAM" max={100} format={pct} lines={[{ label: 'RAM', color: 'var(--actual)', data: charts.ram }]} />
+        <Chart title="CPU" max={100} format={pct} lines={[{ label: 'CPU', color: 'var(--chart-actual)', data: charts.cpu }]} />
+        <Chart title="RAM" max={100} format={pct} lines={[{ label: 'RAM', color: 'var(--chart-actual)', data: charts.ram }]} />
         <Chart
           title="Mạng (mỗi giây)"
           format={bytes}
           lines={[
-            { label: 'Nhận', color: 'var(--actual)', data: charts.netIn },
-            { label: 'Gửi', color: 'var(--reserved)', data: charts.netOut },
+            { label: 'Nhận', color: 'var(--chart-actual)', data: charts.netIn },
+            { label: 'Gửi', color: 'var(--chart-reserved)', data: charts.netOut },
           ]}
         />
       </div>
