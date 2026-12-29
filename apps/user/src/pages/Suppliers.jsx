@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { cancelRecord } from '../cancel';
+import FlowMap from '../FlowMap';
 import { Badge, Duty, STATUS_LABEL, kindOf } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
@@ -22,6 +23,8 @@ export default function Suppliers() {
   const [msg, setMsg] = useState('');
   const canCreate = can('supplier.create');
   const canGroup = can('supplier_group.manage');
+  const [routeId, setRouteId] = useState(null);
+  const closeRoute = useCallback(() => setRouteId(null), []);
 
   const load = useCallback(() => {
     api('/suppliers').then(setRows).catch((e) => setError(e.message));
@@ -51,7 +54,7 @@ export default function Suppliers() {
 
   const create = () => run(async () => {
     const adhoc = form.approvalType === 'AD_HOC';
-    await api(form.id ? `/suppliers/${form.id}` : '/suppliers', {
+    const saved = await api(form.id ? `/suppliers/${form.id}` : '/suppliers', {
       method: form.id ? 'PUT' : 'POST',
       body: {
         ...form,
@@ -62,7 +65,8 @@ export default function Suppliers() {
     });
     setForm(EMPTY);
     setOpen(false);
-  }, 'Đã tạo hồ sơ NCC.');
+    setRouteId(form.id || saved.id);
+  }, 'Đã gửi hồ sơ NCC.');
 
   const decide = (s, decision) => {
     const comment = decision === 'REJECT' ? window.prompt('Lý do từ chối?') || '' : '';
@@ -123,6 +127,7 @@ export default function Suppliers() {
         )}
         actions={(x) => (
           <>
+            <button className="outline" onClick={() => setRouteId(x.id)}>Lưu đồ</button>
             {canCreate && x.status === 'DRAFT' && <button className="outline" onClick={() => complete(x)}>Bổ sung hồ sơ</button>}
             {x.canDecide && (
               <>
@@ -162,9 +167,17 @@ export default function Suppliers() {
                 <label><span>Lý do bổ sung<Req /></span><input required value={form.adhocReason} onChange={set('adhocReason')} /></label>
               </>
             )}
+            <div className="full">
+              <FlowMap type="supplier" url="/suppliers/route-preview" body={{ approvalType: form.approvalType, linkedValue: Number(form.linkedValue) || 0 }} />
+            </div>
             <div className="full"><Alerts error={error} /><small>Số bước duyệt theo cấu hình luồng phê duyệt (ngưỡng giá trị chờ chốt Q-05).</small></div>
             <div className="full form-actions"><button type="button" disabled={!form.legalName || !form.taxCode || !form.groupId} onClick={() => void create()}>{form.id ? 'Gửi duyệt' : 'Tạo hồ sơ'}</button></div>
           </div>
+        </Modal>
+      )}
+      {routeId && (
+        <Modal title={`Nhà cung cấp #${routeId}`} onClose={closeRoute}>
+          <FlowMap type="supplier" url={`/suppliers/${routeId}/route`} />
         </Modal>
       )}
     </>

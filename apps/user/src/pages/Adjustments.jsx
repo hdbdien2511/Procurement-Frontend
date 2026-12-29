@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { cancelRecord } from '../cancel';
+import FlowMap from '../FlowMap';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
@@ -23,6 +24,11 @@ export default function Adjustments() {
   const [amount, setAmount] = useState(0);
   const [reason, setReason] = useState('');
   const canCreate = can('budget_adjustment.create');
+  const [routeId, setRouteId] = useState(null);
+  const closeRoute = useCallback(() => setRouteId(null), []);
+  const sourceLineId = type === 'SUPPLEMENT' ? null : Number(source) || null;
+  const targetLineId = type === 'ADJUST' ? null : Number(target) || null;
+  const ready = amount > 0 && (type === 'SUPPLEMENT' || sourceLineId) && (type === 'ADJUST' || targetLineId);
 
   const load = useCallback(() => {
     api('/budget-adjustments').then(setRows).catch((e) => setError(e.message));
@@ -36,12 +42,12 @@ export default function Adjustments() {
     setError('');
     setMsg('');
     try {
-      await api('/budget-adjustments', {
+      const created = await api('/budget-adjustments', {
         method: 'POST',
         body: {
           type,
-          sourceLineId: type === 'SUPPLEMENT' ? null : Number(source) || null,
-          targetLineId: type === 'ADJUST' ? null : Number(target) || null,
+          sourceLineId,
+          targetLineId,
           amount,
           reason,
         },
@@ -49,6 +55,7 @@ export default function Adjustments() {
       setMsg('Đã gửi đề nghị.');
       setReason('');
       setOpen(false);
+      setRouteId(created.id);
       load();
     } catch (e) {
       setError(e.message);
@@ -120,6 +127,7 @@ export default function Adjustments() {
         empty="Chưa có đề nghị nào."
         actions={(a) => (
           <>
+            <button className="outline" onClick={() => setRouteId(a.id)}>Lưu đồ</button>
             {a.canDecide && (
               <>
                 <button onClick={() => void decide(a.id, 'APPROVE')}>Duyệt</button>
@@ -142,9 +150,15 @@ export default function Adjustments() {
             {type !== 'SUPPLEMENT' && <label className="full"><span>Nguồn<Req /></span>{select(source, setSource)}</label>}
             {type !== 'ADJUST' && <label className="full"><span>Đích<Req /></span>{select(target, setTarget)}</label>}
             <label className="full"><span>Lý do<Req /></span><input required value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+            {ready && <div className="full"><FlowMap type="budget_adjustment" url="/budget-adjustments/route-preview" body={{ sourceLineId, targetLineId, amount }} /></div>}
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions"><button type="button" disabled={!amount || !reason.trim()} onClick={() => void create()}>Gửi đề nghị</button></div>
           </div>
+        </Modal>
+      )}
+      {routeId && (
+        <Modal title={`Đề nghị điều chỉnh #${routeId}`} onClose={closeRoute}>
+          <FlowMap type="budget_adjustment" url={`/budget-adjustments/${routeId}/route`} />
         </Modal>
       )}
     </>

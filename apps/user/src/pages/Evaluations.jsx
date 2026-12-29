@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { cancelRecord } from '../cancel';
-import { Badge, Duty, FlowSteps, ROLE_LABEL, STATUS_LABEL } from '../status';
+import FlowMap from '../FlowMap';
+import { Badge, Duty, ROLE_LABEL, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 
 const TYPE = { ANNUAL: 'Đầu năm', AD_HOC: 'Phát sinh' };
@@ -138,7 +139,7 @@ function Detail({ id, options, onChanged }) {
         <b>{d.supplierName}</b> · {d.groupName} · {TYPE[d.type]} {d.year} <Badge status={d.status} />
         {d.score !== null && <> · Điểm <b>{d.score.toFixed(1)}</b>, hạng <b>{d.rank}</b></>}
       </p>
-      <FlowSteps flow={d.flow} stepIndex={d.stepIndex} status={d.status} />
+      <FlowMap type="supplier_evaluation" url={`/supplier-evaluations/${id}/route`} reloadKey={`${d.status}-${d.stepIndex}`} />
       {d.decisionComment && <p className="muted">{d.decisionComment}</p>}
       <Alerts error={error} msg={msg} />
       {can('record.cancel') && ['OPEN', 'PENDING'].includes(d.status) && (

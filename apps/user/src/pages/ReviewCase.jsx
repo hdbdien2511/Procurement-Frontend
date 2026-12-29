@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
+import { ReviewFlowMap } from '../FlowMap';
 import {
   CHANNEL_LABEL, ENDED_STATUSES, FilePicker, PART_LABEL, RESULT_LABEL, checkFiles, dateTime, day, docLabel,
   downloadFile, encodeFiles, fileSize, useMeta, useSubmit,
@@ -364,6 +365,7 @@ function CaseView({ id }) {
         {can.withdraw && <button className="danger" onClick={open('withdraw')}>Rút hồ sơ</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
+      <ReviewFlowMap item={item} userId={user.id} />
 
       <div className="card">
         <p>

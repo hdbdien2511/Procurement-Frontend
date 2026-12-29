@@ -376,3 +376,22 @@ button, .btn, input, select, textarea { transition: background-color .15s, borde
 .bell-menu a:hover { background: var(--accent-soft-bg); }
 .bell-menu a strong { font-variant-numeric: tabular-nums; }
 .bell-menu p { margin: 4px 8px 8px; color: var(--text-muted); }
+
+.flow-map { margin: 8px 0 16px; }
+.flow-map h3 { margin: 0 0 10px; }
+.flow-map ol { list-style: none; margin: 0; padding: 0; }
+.flow-node { position: relative; display: flex; gap: 12px; padding-bottom: 12px; }
+.flow-node:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--border-strong); }
+.flow-node > b { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--chart-remaining); font-variant-numeric: tabular-nums; }
+.flow-node > div { flex: 1; min-width: 0; padding: 10px 14px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); }
+.flow-node h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 4px; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
+.flow-node p { display: grid; grid-template-columns: 92px 1fr; gap: 8px; margin: 2px 0; font-size: 13px; }
+.flow-node p > span:first-child { color: var(--text-muted); }
+.flow-node em { font-style: normal; font-variant-numeric: tabular-nums; }
+.flow-mine { padding: 1px 10px; border-radius: var(--radius-pill); background: var(--info-bg); color: var(--info-ink); border: 1px solid var(--info-line); font-size: 11px; }
+.flow-node.is-done > b { background: var(--solid-ok); color: var(--text-inverse); }
+.flow-node.is-current > b { background: var(--accent-primary); color: var(--text-inverse); box-shadow: 0 0 0 4px var(--accent-soft-bg); }
+.flow-node.is-current > div { border-color: var(--accent-primary); }
+.flow-node.is-returned > b { background: var(--solid-warn); color: var(--text-inverse); }
+.flow-node.is-rejected > b { background: var(--solid-bad); color: var(--text-inverse); }
+@media (max-width: 600px) { .flow-node p { grid-template-columns: 1fr; gap: 0; } }
