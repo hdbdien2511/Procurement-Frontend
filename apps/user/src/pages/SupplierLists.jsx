@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import SupplierImport from './SupplierImport';
 import { Alerts, DataTable, Modal, PageHead, Req, downloadCsv } from '../ui';
 
 const EMPTY = {
@@ -64,7 +65,7 @@ function EntryForm({ entry, options, onDone }) {
           <label><span>Nhà cung cấp<Req /></span>
             <select required value={form.supplierId} onChange={set('supplierId')}>
               <option value="">-- chọn NCC --</option>
-              {(options?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.legalName} ({s.taxCode})</option>)}
+              {(options?.suppliers || []).map((s) => <option key={s.id} value={s.id}>{s.legalName} ({s.taxCode || 'chưa có MST'})</option>)}
             </select>
           </label>
         </>
@@ -99,7 +100,8 @@ export default function SupplierLists() {
   const [open, setOpen] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
-  const close = useCallback(() => setOpen(null), []);
+  const [importing, setImporting] = useState(false);
+  const close = useCallback(() => { setOpen(null); setImporting(false); }, []);
 
   const load = useCallback(() => {
     api('/supplier-divisions').then(setRows).catch((e) => setError(e.message));
@@ -139,6 +141,7 @@ export default function SupplierLists() {
         <button type="button" className="outline" disabled={!list.length} onClick={() => downloadCsv('ncc-theo-phong-ban', TEMPLATE, list.map(templateRow))}>
           Xuất theo biểu mẫu
         </button>
+        {manage && <button type="button" className="outline" onClick={() => { setMsg(''); setImporting(true); }}>Nạp từ Excel</button>}
         {manage && options?.divisions.length > 0 && <button onClick={() => setOpen('new')}>+ Thêm NCC vào Phòng ban</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
@@ -163,6 +166,15 @@ export default function SupplierLists() {
           </>
         )}
       />
+      {importing && (
+        <Modal title="Nạp danh sách NCC từ Excel" wide onClose={close}>
+          <SupplierImport onDone={(results) => {
+            close();
+            setMsg(`Đã nạp ${results.filter((r) => r.status === 'new' || r.status === 'added').length} dòng. NCC mới ở trạng thái Nháp, cần bổ sung hồ sơ ở màn Nhà cung cấp.`);
+            load();
+          }} />
+        </Modal>
+      )}
       {open && (
         <Modal title={open === 'new' ? 'Thêm NCC vào Phòng ban' : 'Sửa thông tin NCC của Phòng ban'} wide onClose={close}>
           <EntryForm entry={open === 'new' ? null : open} options={options} onDone={() => { setOpen(null); setMsg('Đã lưu.'); load(); }} />

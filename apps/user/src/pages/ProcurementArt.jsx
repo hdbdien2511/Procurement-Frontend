@@ -139,8 +139,8 @@ function Node({ node, Icon }) {
       <Box x={x} y={y} w={124} d={124} h={24} />
       <Icon x={x} y={y} />
       <g transform={`translate(${px(x, y) + label[0]} ${py(x, y) + label[1]})`}>
-        <rect x="-64" y="-17" width="128" height="34" rx="17" fill="#fff" />
-        <text y="6" textAnchor="middle" fontSize="17" fontWeight="700" fill="#0b3a75">{name}</text>
+        <rect x="-64" y="-17" width="128" height="34" rx="17" fill="#0d2247" stroke="#2f5aa0" />
+        <text y="6" textAnchor="middle" fontSize="17" fontWeight="700" fill="#cfe0ff">{name}</text>
       </g>
     </g>
   );

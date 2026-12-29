@@ -43,10 +43,16 @@ export default function Suppliers() {
     }
   };
 
+  const complete = (s) => {
+    setError('');
+    setForm({ ...EMPTY, id: s.id, legalName: s.legalName, groupId: s.groupId });
+    setOpen(true);
+  };
+
   const create = () => run(async () => {
     const adhoc = form.approvalType === 'AD_HOC';
-    await api('/suppliers', {
-      method: 'POST',
+    await api(form.id ? `/suppliers/${form.id}` : '/suppliers', {
+      method: form.id ? 'PUT' : 'POST',
       body: {
         ...form,
         groupId: Number(form.groupId),
@@ -101,7 +107,7 @@ export default function Suppliers() {
             }}
           >+ Nhóm hàng hóa</button>
         )}
-        {canCreate && <button onClick={() => setOpen(true)}>+ Tạo hồ sơ NCC</button>}
+        {canCreate && <button onClick={() => { setForm(EMPTY); setError(''); setOpen(true); }}>+ Tạo hồ sơ NCC</button>}
       </PageHead>
       <Alerts error={open ? '' : error} msg={msg} />
       <DataTable
@@ -112,25 +118,26 @@ export default function Suppliers() {
         filters={(
           <select aria-label="Trạng thái" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Mọi trạng thái</option>
-            {['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
+            {['DRAFT', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
           </select>
         )}
         actions={(x) => (
           <>
+            {canCreate && x.status === 'DRAFT' && <button className="outline" onClick={() => complete(x)}>Bổ sung hồ sơ</button>}
             {x.canDecide && (
               <>
                 <button onClick={() => decide(x, 'APPROVE')}>Duyệt</button>
                 <button className="danger" onClick={() => decide(x, 'REJECT')}>Từ chối</button>
               </>
             )}
-            {can('record.cancel') && x.status === 'PENDING' && (
+            {can('record.cancel') && ['DRAFT', 'PENDING'].includes(x.status) && (
               <button className="danger" onClick={() => void run(() => cancelRecord('supplier', x.id))}>Hủy</button>
             )}
           </>
         )}
       />
       {open && (
-        <Modal title="Tạo hồ sơ nhà cung cấp" wide onClose={close}>
+        <Modal title={form.id ? 'Bổ sung hồ sơ và gửi duyệt' : 'Tạo hồ sơ nhà cung cấp'} wide onClose={close}>
           <div className="form-grid">
             {field('legalName', 'Tên pháp lý', true)}
             {field('taxCode', 'Mã số thuế', true)}
@@ -156,7 +163,7 @@ export default function Suppliers() {
               </>
             )}
             <div className="full"><Alerts error={error} /><small>Số bước duyệt theo cấu hình luồng phê duyệt (ngưỡng giá trị chờ chốt Q-05).</small></div>
-            <div className="full form-actions"><button type="button" disabled={!form.legalName || !form.taxCode || !form.groupId} onClick={() => void create()}>Tạo hồ sơ</button></div>
+            <div className="full form-actions"><button type="button" disabled={!form.legalName || !form.taxCode || !form.groupId} onClick={() => void create()}>{form.id ? 'Gửi duyệt' : 'Tạo hồ sơ'}</button></div>
           </div>
         </Modal>
       )}

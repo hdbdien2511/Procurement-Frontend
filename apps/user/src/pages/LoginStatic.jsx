@@ -44,12 +44,14 @@ export default function LoginStatic() {
 
   return (
     <div className="ls-page">
-      <div className="ls-art" aria-hidden="true"><ProcurementArt /></div>
-      <div className="ls-center">
+      <section className="ls-visual">
         <header className="ls-head">
           <h1>Mua sắm dịch vụ minh bạch, đúng thẩm quyền</h1>
           <p>Từ đề xuất, so sánh báo giá, phê duyệt đến hợp đồng và thanh toán.</p>
         </header>
+        <ProcurementArt />
+      </section>
+      <div className="ls-side">
         <form className="ls-card" onSubmit={submit}>
           <img src={logo} alt="HSC" />
           <h2>Đăng nhập eProcurement</h2>

@@ -111,22 +111,22 @@ export default function App() {
   let bellTo = canControl && (pending > 0 || !reviewPending) ? '/dashboard' : reviewHome;
   if (!pending && !reviewPending && feedbackPending) bellTo = '/feedback';
 
+  // Nhóm theo luồng nghiệp vụ, trong nhóm xếp theo trình tự thao tác.
   const sections = [
     ['Ngân sách', [
       ['/dashboard', 'Tổng quan', 'grid', canControl, <Dashboard />],
+      ['/import', 'Nạp ngân sách', 'upload', can('budget_plan.import'), <Import />],
       ['/plans', 'Phiếu dự toán', 'file', canBudget, <Plans />],
       ['/consolidation', 'Tổng hợp ngân sách', 'list', canBudget, <Consolidation />],
       ['/control', 'Budget Control', 'gauge', canControl, <Control />],
       ['/adjustments', 'Điều chỉnh', 'swap', can('budget_adjustment.view'), <Adjustments />],
       ['/ledger', 'Sổ biến động', 'list', can('budget_ledger.view'), <Ledger />],
-      ['/import', 'Nạp ngân sách', 'upload', can('budget_plan.import'), <Import />],
-      ['/catalog', 'Danh mục, Phòng ban', 'tag', can('catalog.manage', 'currency.manage'), <Catalog />],
     ]],
     ['Nhà cung cấp', [
       ['/suppliers', 'Nhà cung cấp', 'building', can('supplier.view'), <Suppliers />],
       ['/supplier-lists', 'NCC theo Phòng ban', 'list', can('supplier_list.view'), <SupplierLists />],
-      ['/evaluations', 'Đánh giá NCC', 'check', isBusiness || can('supplier_evaluation.view'), <Evaluations />],
       ['/criteria', 'Tiêu chí đánh giá', 'list', can('supplier.view', 'supplier_eval.manage'), <Criteria />],
+      ['/evaluations', 'Đánh giá NCC', 'check', isBusiness || can('supplier_evaluation.view'), <Evaluations />],
     ]],
     ['Rà soát hồ sơ', [
       ['/review', 'Hồ sơ của tôi', 'file', can('review.submit'), <ReviewMine />],
@@ -134,15 +134,16 @@ export default function App() {
       ['/review/templates', 'Cấu hình mẫu thư', 'list', can('review.coordinate'), <ReviewTemplates />],
       ['/review/mail', 'Thư (giả lập)', 'mail', can('review.coordinate'), <ReviewMail />],
     ]],
-    ['Quản trị', [
+    ['Cấu hình nghiệp vụ', [
+      ['/catalog', 'Danh mục, Phòng ban', 'tag', can('catalog.manage', 'currency.manage'), <Catalog />],
       ['/quan-tri/users', 'Người dùng', 'users', can('user.manage', 'access.assign'), <AdminUsers />],
       ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
       ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'delegation.revoke'), <Delegations />],
-      ['/quan-tri/mail', 'Kết nối email', 'mail', can('mail.configure'), <MailSettings />],
     ]],
     ['Hệ thống', [
       ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],
+      ['/quan-tri/mail', 'Kết nối email', 'mail', can('mail.configure'), <MailSettings />],
       ['/quan-tri/deploy', 'Phiên bản và triển khai', 'upload', can('system.deploy'), <Deploy />],
       ['/quan-tri/monitoring', 'Giám sát hệ thống', 'gauge', can('system.monitor'), <Monitoring />],
       ['/quan-tri/audit', 'Nhật ký truy vết', 'history', can('audit.view'), <AuditLog />],
@@ -170,11 +171,11 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand">
           <img src={logo} alt="HSC" />
-          <span>eProcurement</span>
+          <span>eProcurement<small>Mua sắm HSC</small></span>
         </div>
         <nav>
           {sections.map(([name, list]) => (
-            <div key={name}>
+            <div key={name} className="nav-group">
               <h4>{name}</h4>
               {list.map(([path, label, icon]) => (
                 <NavLink key={path} to={path} end={path === '/review'} className="nav-item" title={label}>
@@ -217,13 +218,15 @@ export default function App() {
           {notices.map((n) => (
             <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
           ))}
-          <Routes>
-            {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
-            {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
-            {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
-            <Route path="/password" element={<ChangePassword />} />
-            <Route path="*" element={<Navigate to={items[0][0]} replace />} />
-          </Routes>
+          <div className="page" key={pathname}>
+            <Routes>
+              {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
+              {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
+              {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
+              <Route path="/password" element={<ChangePassword />} />
+              <Route path="*" element={<Navigate to={items[0][0]} replace />} />
+            </Routes>
+          </div>
         </main>
       </div>
       {reporting && <ReportBug page={pathname} onClose={closeReport} />}
