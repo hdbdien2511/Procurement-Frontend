@@ -6,6 +6,7 @@ import { useAuth } from './auth';
 import { Icon } from './icons';
 import { ROLE_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
+import Bell from './Bell';
 import { COMMIT } from './version';
 import Adjustments from './pages/Adjustments';
 import AdminUsers from './pages/AdminUsers';
@@ -24,6 +25,7 @@ import Feedback from './pages/Feedback';
 import Import from './pages/Import';
 import Ledger from './pages/Ledger';
 import Monitoring from './pages/Monitoring';
+import Org from './pages/Org';
 import Login from './pages/LoginStatic';
 import MailSettings from './pages/MailSettings';
 import PlanDetail from './pages/PlanDetail';
@@ -46,7 +48,7 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const [theme, toggleTheme] = useTheme();
   const [notices, setNotices] = useState([]);
-  const [pending, setPending] = useState(0);
+  const [tasks, setTasks] = useState({ plans: 0, adjustments: 0, suppliers: 0, evaluations: 0 });
   const [reviewPending, setReviewPending] = useState(0);
   const [feedbackPending, setFeedbackPending] = useState(0);
   const [reporting, setReporting] = useState(false);
@@ -62,17 +64,14 @@ export default function App() {
   }, [user, pathname]);
 
   useEffect(() => {
-    if (!user) {
-      setPending(0);
-      return;
-    }
+    if (!user) return;
+    const count = (on, path) => (on ? api(path).then((list) => list.filter((x) => x.canDecide || x.canScore).length).catch(() => 0) : 0);
     Promise.all([
-      can('budget_plan.view') ? api('/budget-plans?status=PENDING') : [],
-      can('budget_adjustment.view') ? api('/budget-adjustments') : [],
-      isBusiness ? api('/supplier-evaluations') : [],
-    ])
-      .then(([p, a, e]) => setPending([...p, ...a, ...e].filter((x) => x.canDecide || x.canScore).length))
-      .catch(() => setPending(0));
+      count(can('budget_plan.view'), '/budget-plans?status=PENDING'),
+      count(can('budget_adjustment.view'), '/budget-adjustments'),
+      count(can('supplier.view'), '/suppliers'),
+      count(isBusiness, '/supplier-evaluations'),
+    ]).then(([plans, adjustments, suppliers, evaluations]) => setTasks({ plans, adjustments, suppliers, evaluations }));
   }, [user, pathname]);
 
   useEffect(() => {
@@ -106,10 +105,14 @@ export default function App() {
   const canControl = can('budget_control.view');
   const canQueue = can('review.finance', 'review.legal', 'review.coordinate', 'review.audit');
   const canReview = canQueue || can('review.submit');
-  const waiting = pending + reviewPending + feedbackPending;
-  const reviewHome = canQueue ? '/review/queue' : '/review';
-  let bellTo = canControl && (pending > 0 || !reviewPending) ? '/dashboard' : reviewHome;
-  if (!pending && !reviewPending && feedbackPending) bellTo = '/feedback';
+  const todo = [
+    ['/plans', 'Phiếu dự toán chờ bạn duyệt', tasks.plans],
+    ['/adjustments', 'Đề nghị điều chỉnh chờ bạn duyệt', tasks.adjustments],
+    ['/suppliers', 'Nhà cung cấp chờ bạn duyệt', tasks.suppliers],
+    ['/evaluations', 'Đánh giá NCC chờ bạn chấm hoặc duyệt', tasks.evaluations],
+    [canQueue ? '/review/queue' : '/review', 'Hồ sơ rà soát cần bạn xử lý', reviewPending],
+    ['/feedback', 'Báo lỗi cần bạn xử lý', feedbackPending],
+  ].filter(([, , n]) => n > 0);
 
   // Nhóm theo luồng nghiệp vụ, trong nhóm xếp theo trình tự thao tác.
   const sections = [
@@ -135,7 +138,8 @@ export default function App() {
       ['/review/mail', 'Thư (giả lập)', 'mail', can('review.coordinate'), <ReviewMail />],
     ]],
     ['Cấu hình nghiệp vụ', [
-      ['/catalog', 'Danh mục, Phòng ban', 'tag', can('catalog.manage', 'currency.manage'), <Catalog />],
+      ['/quan-tri/org', 'Khối, Phòng ban', 'building', can('org.manage'), <Org />],
+      ['/catalog', 'Danh mục', 'tag', can('catalog.manage', 'currency.manage'), <Catalog />],
       ['/quan-tri/users', 'Người dùng', 'users', can('user.manage', 'access.assign'), <AdminUsers />],
       ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
@@ -199,11 +203,7 @@ export default function App() {
           <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
-          {(canControl || canReview || feedbackPending > 0) && (
-            <Link className="icon-btn bell" to={bellTo} title={`${waiting} hồ sơ chờ bạn xử lý`} aria-label={`${waiting} hồ sơ chờ bạn xử lý`}>
-              <Icon name="bell" />{waiting > 0 && <b>{waiting}</b>}
-            </Link>
-          )}
+          <Bell items={todo} />
           <div className="user">
             <span className="avatar">{user.fullName.trim().charAt(0)}</span>
             <span>

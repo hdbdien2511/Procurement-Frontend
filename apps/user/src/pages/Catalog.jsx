@@ -6,7 +6,6 @@ const KINDS = [
   ['cost-codes', 'costCodes', 'Mã chi phí'],
   ['cost-centers', 'costCenters', 'Cost Center'],
   ['projects', 'projects', 'Dự án'],
-  ['divisions', 'divisions', 'Phòng ban'],
   ['currencies', 'currencies', 'Loại tiền'],
 ];
 
@@ -19,7 +18,6 @@ export default function Catalog() {
   const [path, key, title] = kind;
   const isMoney = path === 'currencies';
   const isCost = path === 'cost-codes';
-  const isDivision = path === 'divisions';
   const base = isMoney ? '/currencies' : `/catalog/${path}`;
   const close = useCallback(() => { setForm(null); setError(''); }, []);
 
@@ -43,7 +41,7 @@ export default function Catalog() {
     }
   };
 
-  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU', consultGroup: row.consultGroup || null } : {}), ...(isDivision ? { groupName: row.groupName || null, costCodes: row.costCodes || [] } : {}) });
+  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU', consultGroup: row.consultGroup || null } : {}) });
 
   const save = (e) => {
     e.preventDefault();
@@ -65,10 +63,6 @@ export default function Catalog() {
     ...(isCost ? [
       { key: 'expenseType', label: 'BAU/NEW' },
       { key: 'consultGroup', label: 'Nhóm thẩm định', value: (r) => data?.consultGroups?.find((g) => g.code === r.consultGroup)?.name || '' },
-    ] : []),
-    ...(isDivision ? [
-      { key: 'groupName', label: 'Khối', value: (r) => r.groupName || '' },
-      { key: 'costCodes', label: 'Mã chi phí', value: (r) => (r.costCodes?.length ? r.costCodes.join(', ') : 'Mọi mã') },
     ] : []),
     ...(isMoney ? [{ key: 'rate', label: 'Tỷ giá quy đổi VND', num: true, render: (r) => Number(r.rate).toLocaleString('vi-VN') }] : []),
     {
@@ -109,26 +103,6 @@ export default function Catalog() {
           <form className="form-grid" onSubmit={save}>
             <label><span>Mã<Req /></span><input required value={form.code} disabled={!form.isNew} maxLength={isMoney ? 3 : 30} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
             <label className="full"><span>Tên<Req /></span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-            {isDivision && (
-              <>
-                <label>Khối<input list="groups" value={form.groupName || ''} maxLength={100} onChange={(e) => setForm({ ...form, groupName: e.target.value })} /></label>
-                <datalist id="groups">{[...new Set((data?.divisions || []).map((d) => d.groupName).filter(Boolean))].map((g) => <option key={g} value={g} />)}</datalist>
-                <div className="full">
-                  <h4>Mã chi phí của Phòng ban</h4>
-                  <small>Không chọn mã nào thì Phòng ban dùng được mọi mã.</small>
-                  <div className="checks">
-                    {(data?.costCodes || []).filter((c) => c.active || form.costCodes?.includes(c.code)).map((c) => {
-                      const on = !!form.costCodes?.includes(c.code);
-                      return (
-                        <button type="button" key={c.code} title={c.name} className={`check ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setForm({ ...form, costCodes: on ? form.costCodes.filter((x) => x !== c.code) : [...(form.costCodes || []), c.code] })}>
-                          {c.code}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
             {isCost && (
               <label>BAU/NEW mặc định
                 <select value={form.expenseType || 'BAU'} onChange={(e) => setForm({ ...form, expenseType: e.target.value })}>

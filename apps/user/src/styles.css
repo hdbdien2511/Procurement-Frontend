@@ -368,3 +368,11 @@ button, .btn, input, select, textarea { transition: background-color .15s, borde
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .page, .overlay, .modal { animation: none; } }
 @media (max-width: 900px) { .sidebar .brand span { display: none; } .sidebar .brand img { height: 14px; } }
+
+.bell-wrap { position: relative; }
+.bell-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 320px; padding: 8px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-popover); }
+.bell-menu h4 { margin: 4px 8px 8px; }
+.bell-menu a { display: flex; justify-content: space-between; gap: 12px; padding: 9px 8px; border-radius: var(--radius-sm); color: var(--text-primary); text-decoration: none; }
+.bell-menu a:hover { background: var(--accent-soft-bg); }
+.bell-menu a strong { font-variant-numeric: tabular-nums; }
+.bell-menu p { margin: 4px 8px 8px; color: var(--text-muted); }
