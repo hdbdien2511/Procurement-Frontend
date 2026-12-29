@@ -96,6 +96,10 @@ export default function Plans() {
             catalog={catalog}
             divisions={user.writeAll ? [] : user.divisions}
             submitLabel="Lưu nháp"
+            notice={(v) => {
+              const old = rows.find((p) => p.status === 'RETURNED' && p.year === v.year && p.division === v.division);
+              return old ? `Phiếu #${old.id} bị trả lại sẽ được thay bằng phiếu mới và chuyển sang Đã hủy.` : '';
+            }}
             initial={{
               year: new Date().getFullYear() + 1,
               division: user.divisions[0] || catalog.divisions.find((d) => d.active)?.code || '',

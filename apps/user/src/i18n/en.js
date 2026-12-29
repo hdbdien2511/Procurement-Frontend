@@ -1767,4 +1767,7 @@ export default {
   "Chưa có ai, phiếu sẽ bị chặn gửi duyệt": "No one yet, submission will be blocked",
   "Người xác nhận bản ký": "Confirms the signed copy",
   "Chưa có ai": "No one yet",
+  "Phiếu #{0} bị trả lại sẽ được thay bằng phiếu mới và chuyển sang Đã hủy.": "Returned request #{0} will be replaced by the new one and marked Cancelled.",
+  "Được thay bằng phiếu mới.": "Replaced by a new request.",
+  " Thay phiếu #{0} bị trả lại": " Replaces returned request #{0}",
 };

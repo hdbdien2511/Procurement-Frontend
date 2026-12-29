@@ -242,7 +242,10 @@ export default function Import() {
               {result.plans.map((p) => (
                 <tr key={`${p.year}-${p.division}`}>
                   <td>{p.year}</td><td>{p.division}</td><td className="num">{p.lineCount}</td><td className="num">{money(p.total)}</td>
-                  <td>{p.id && <Link to={`/plans/${p.id}`}>Phiếu #{p.id}</Link>}</td>
+                  <td>
+                    {p.id && <Link to={`/plans/${p.id}`}>Phiếu #{p.id}</Link>}
+                    {p.replaces && <small className="muted">{` Thay phiếu #${p.replaces} bị trả lại`}</small>}
+                  </td>
                 </tr>
               ))}
             </tbody>

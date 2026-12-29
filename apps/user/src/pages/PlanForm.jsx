@@ -6,7 +6,7 @@ import { Req } from '../ui';
 import { readXlsx } from '../xlsx';
 import { downloadTemplate } from './Import';
 
-export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions }) {
+export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice }) {
   const [v, setV] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -111,6 +111,8 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
         </label>
         <label className="full">Ghi chú<input value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} /></label>
       </div>
+
+      {notice?.(v) && <div className="alert warn">{notice(v)}</div>}
 
       <div className="template-bar">
         <span>Nhập từng dòng bên dưới, hoặc nạp từ file mẫu ngân sách.</span>
