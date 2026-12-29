@@ -195,7 +195,7 @@ export default function App() {
             </div>
           ))}
         </nav>
-        <small className="version">Bản {COMMIT}<br />Build {__BUILD_DATE__}</small>
+        {!isBusiness && <small className="version">Bản {COMMIT}<br />Build {__BUILD_DATE__}</small>}
         <button className="nav-item toggle" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
           <Icon name="panel" size={18} /><span>Thu gọn menu</span>
         </button>
