@@ -24,6 +24,7 @@ import Import from './pages/Import';
 import Ledger from './pages/Ledger';
 import Monitoring from './pages/Monitoring';
 import Login from './pages/LoginStatic';
+import MailSettings from './pages/MailSettings';
 import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
 import ReportBug from './pages/ReportBug';
@@ -125,6 +126,7 @@ export default function App() {
       ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
       ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'delegation.revoke'), <Delegations />],
+      ['/quan-tri/mail', 'Kết nối email', 'mail', can('mail.configure'), <MailSettings />],
     ]],
     ['Hệ thống', [
       ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],
