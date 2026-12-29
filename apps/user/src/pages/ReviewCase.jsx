@@ -193,6 +193,7 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
 
   const matching = templates.filter((t) => t.active && t.result === form.result && (!t.docType || t.docType === item.docType));
   const returnable = item.files.filter((f) => f.seq > 0);
+  const sourcePending = Boolean(item.source) && item.source.status !== 'DAT_YEU_CAU';
   const ready = form.result && (form.result === 'DAT' || form.reason.trim().length >= 10);
   // Đổi nội dung thì phải xem trước lại.
   const change = (patch) => { setForm({ ...form, ...patch }); setPreview(null); };
@@ -224,7 +225,7 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
         <label><span>Kết quả<Req /></span>
           <select required value={form.result} onChange={(e) => change({ result: e.target.value, templateId: '' })}>
             <option value="">-- chọn --</option>
-            {Object.entries(RESULT_LABEL).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+            {Object.entries(RESULT_LABEL).map(([v, label]) => <option key={v} value={v} disabled={v === 'DAT' && sourcePending}>{label}</option>)}
           </select>
         </label>
         <label>Mẫu thư
@@ -367,7 +368,7 @@ function CaseView({ id }) {
       </PageHead>
       <Alerts error={error} msg={msg} />
       {item.source && item.source.status !== 'DAT_YEU_CAU' && (
-        <div className="alert warn">Tờ trình liên quan chưa đạt rà soát. Cân nhắc trước khi kết luận hồ sơ này.</div>
+        <div className="alert warn">Tờ trình liên quan chưa đạt rà soát nên chưa kết luận Đạt được cho hồ sơ này.</div>
       )}
       <ReviewFlowMap item={item} userId={user.id} />
 

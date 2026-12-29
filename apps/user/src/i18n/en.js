@@ -1693,7 +1693,7 @@ export default {
   "Tờ trình liên quan": "Related submission",
   "Chưa có trên hệ thống": "Not in the system yet",
   "Tờ trình chưa đạt rà soát. Hợp đồng vẫn gửi song song được, người rà soát sẽ thấy trạng thái tờ trình.": "The submission has not passed review yet. The contract can still be sent in parallel; reviewers will see its status.",
-  "Tờ trình liên quan chưa đạt rà soát. Cân nhắc trước khi kết luận hồ sơ này.": "The related submission has not passed review. Consider this before concluding.",
+  "Tờ trình liên quan chưa đạt rà soát nên chưa kết luận Đạt được cho hồ sơ này.": "The related submission has not passed review, so this case cannot be passed yet.",
   "Bằng chữ:": "In words:",
   "Chọn loại hồ sơ để hiện danh sách chứng từ cần nộp.": "Choose a case type to see the required documents.",
   "03 báo giá": "03 quotations",
