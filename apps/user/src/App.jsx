@@ -8,6 +8,8 @@ import { Icon } from './icons';
 import { ROLE_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
 import Bell from './Bell';
+import BudgetGuide from './pages/BudgetGuide';
+import MyAccess from './pages/MyAccess';
 import { COMMIT } from './version';
 import Adjustments from './pages/Adjustments';
 import AdminUsers from './pages/AdminUsers';
@@ -118,13 +120,13 @@ export default function App() {
   // Nhóm theo luồng nghiệp vụ, trong nhóm xếp theo trình tự thao tác.
   const sections = [
     ['Ngân sách', [
-      ['/dashboard', 'Tổng quan', 'grid', canControl, <Dashboard />],
-      ['/import', 'Nạp ngân sách', 'upload', can('budget_plan.import'), <Import />],
-      ['/plans', 'Phiếu dự toán', 'file', canBudget, <Plans />],
-      ['/consolidation', 'Tổng hợp ngân sách', 'list', canBudget, <Consolidation />],
-      ['/control', 'Budget Control', 'gauge', canControl, <Control />],
-      ['/adjustments', 'Điều chỉnh', 'swap', can('budget_adjustment.view'), <Adjustments />],
-      ['/ledger', 'Sổ biến động', 'list', can('budget_ledger.view'), <Ledger />],
+      ['/dashboard', 'Tổng quan ngân sách', 'grid', canControl, <Dashboard />],
+      ['/import', 'Nạp từ Excel', 'upload', can('budget_plan.import'), <Import />],
+      ['/plans', 'Lập và duyệt phiếu', 'file', canBudget, <Plans />],
+      ['/consolidation', 'Tổng hợp và áp dụng', 'list', canBudget, <Consolidation />],
+      ['/control', 'Theo dõi chi tiêu', 'gauge', canControl, <Control />],
+      ['/adjustments', 'Điều chỉnh ngân sách', 'swap', can('budget_adjustment.view'), <Adjustments />],
+      ['/ledger', 'Lịch sử biến động', 'list', can('budget_ledger.view'), <Ledger />],
     ]],
     ['Nhà cung cấp', [
       ['/suppliers', 'Nhà cung cấp', 'building', can('supplier.view'), <Suppliers />],
@@ -160,7 +162,9 @@ export default function App() {
     .map(([title, list]) => [title, list.filter((i) => i[3])])
     .filter(([, list]) => list.length);
 
-  const items = sections.flatMap(([, list]) => list);
+  // Trang quyền liệt kê các chức năng ở trên nên được thêm sau.
+  const myAccess = ['/my-access', 'Quyền của tôi', 'lock', true, <MyAccess sections={sections} />];
+  const items = [...sections.flatMap(([, list]) => list), myAccess];
   // Lấy đường dẫn khớp dài nhất vì '/review' là tiền tố của '/review/queue'.
   const title = pathname.startsWith('/review/cases/')
     ? 'Chi tiết hồ sơ rà soát'
@@ -179,7 +183,7 @@ export default function App() {
           <span>eProcurement<small>Mua sắm HSC</small></span>
         </div>
         <nav>
-          {sections.map(([name, list]) => (
+          {sections.map(([name, all]) => [name, name === 'Hỗ trợ' ? [...all, myAccess] : all]).map(([name, list]) => (
             <div key={name} className="nav-group">
               <h4>{name}</h4>
               {list.map(([path, label, icon]) => (
@@ -206,13 +210,13 @@ export default function App() {
           </button>
           <LangSwitch />
           <Bell items={todo} />
-          <div className="user">
+          <Link className="user" to="/my-access" title="Xem quyền của tôi">
             <span className="avatar">{user.fullName.trim().charAt(0)}</span>
             <span>
               {user.fullName.replace(/\s*\(.*\)$/, '')}
               <small>{user.roles.map((r) => ROLE_LABEL[r] || r).join(', ')}</small>
             </span>
-          </div>
+          </Link>
           <Link className="icon-btn" to="/password" title="Đổi mật khẩu" aria-label="Đổi mật khẩu"><Icon name="key" /></Link>
           <button type="button" className="icon-btn" onClick={() => void logout()} title="Đăng xuất" aria-label="Đăng xuất"><Icon name="logout" /></button>
         </header>
@@ -220,6 +224,7 @@ export default function App() {
           {notices.map((n) => (
             <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
           ))}
+          <BudgetGuide path={pathname} allowed={items.map(([path]) => path)} />
           <div className="page" key={pathname}>
             <Routes>
               {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}

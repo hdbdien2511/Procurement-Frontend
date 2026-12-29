@@ -331,6 +331,34 @@ tbody tr.bad, tbody tr.bad:hover { background: var(--bad-bg); }
 .timeline li.internal { border-left-color: var(--warn-ink); background: var(--warn-bg); }
 .timeline li.shared { border-left-color: var(--accent-primary); background: var(--accent-soft-bg); }
 
+/* Biểu mẫu chia nhóm */
+.form-section { margin: 0; padding: 10px 14px 4px; border: 1px solid var(--border-default); border-radius: var(--radius-md); min-width: 0; }
+.form-section legend { padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.form-section > small { margin-bottom: 8px; }
+.form-section .checks { margin-bottom: 8px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin-bottom: 8px; }
+label.choice { flex-direction: row; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-md); cursor: pointer; }
+label.choice.on { border-color: var(--accent-primary); background: var(--accent-soft-bg); }
+label.choice b { display: block; font-size: 13px; color: var(--text-primary); }
+.role-list { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+
+/* Hướng dẫn ngân sách */
+.guide-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+.guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.guide-steps li > a, .guide-steps li > div { display: flex; gap: 8px; height: 100%; padding: 8px 10px; border: 1px solid var(--border-default); border-radius: var(--radius-md); color: var(--text-primary); text-decoration: none; }
+.guide-steps li > a:hover { border-color: var(--border-strong); background: var(--bg-surface-subtle); }
+.guide-steps li > * > b { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-pill); background: var(--accent-soft-bg); color: var(--link); font-size: 12px; }
+.guide-steps li.current > * { border-color: var(--accent-primary); background: var(--accent-soft-bg); }
+.guide-steps li.current > * > b { background: var(--accent-primary); color: var(--text-inverse); }
+.guide-show { margin-bottom: 10px; }
+
+/* Quyền của tôi */
+a.user { color: inherit; text-decoration: none; }
+.access-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 16px; margin-bottom: 4px; }
+.access-list { list-style: none; margin: 0; padding: 0; }
+.access-list li { padding: 3px 0; }
+.access-list a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+
 /* Hoạt động xử lý báo lỗi: theo bước, dòng thời gian, bảng */
 .act-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 10px; }
 .act-bar h4, .act-bar .tabs { margin: 0; }

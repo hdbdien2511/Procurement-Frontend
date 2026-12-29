@@ -43,7 +43,7 @@ export default function Control() {
 
   return (
     <>
-      <PageHead title="Budget Control" note={`Dự toán ${sum('budget')} · Tạm giữ ${sum('reserved')} · Thực chi ${sum('actual')} · Còn lại ${sum('remaining')} (VND)`}>
+      <PageHead title="Theo dõi chi tiêu (Budget Control)" note={`Dự toán ${sum('budget')} · Tạm giữ ${sum('reserved')} · Thực chi ${sum('actual')} · Còn lại ${sum('remaining')} (VND)`}>
         {can('budget_adjustment.create') && <Link className="btn outline" to="/adjustments?new=1">Điều chỉnh, bổ sung</Link>}
         {can('budget_plan.import') && <Link className="btn outline" to="/import">Nạp từ file</Link>}
         {can('budget_plan.edit') && <Link className="btn" to="/plans?new=1">+ Thêm mới ngân sách</Link>}

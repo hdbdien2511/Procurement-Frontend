@@ -6,6 +6,11 @@ import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
 const SYSTEM_ROLES = ['SUPER_ADMIN', 'ADMIN'];
+const ACCESS_CHOICES = [
+  ['', 'Người dùng nghiệp vụ', 'Lập, duyệt, theo dõi theo vai trò do Quản trị mua sắm gán.'],
+  ['ADMIN', 'Quản trị nghiệp vụ mua sắm', 'Gán vai trò, Phòng ban, luồng duyệt, danh mục. Xem số liệu, không lập hay duyệt.'],
+  ['SUPER_ADMIN', 'Quản trị hệ thống (CNTT)', 'Tài khoản, mật khẩu, triển khai, giám sát. Không xem số liệu nghiệp vụ.'],
+];
 const systemRoleOf = (u) => u.roles.find((r) => SYSTEM_ROLES.includes(r)) || '';
 
 const flip = (list, value) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
@@ -170,37 +175,63 @@ export default function AdminUsers() {
           <form className="form-grid" onSubmit={save}>
             {manage ? (
               <>
-                {!form.id && <label><span>Tên đăng nhập<Req /></span><input required value={form.username} onChange={set('username')} /></label>}
-                <label><span>Họ tên<Req /></span><input required value={form.fullName} onChange={set('fullName')} /></label>
-                {!form.id && <label><span>Mật khẩu tạm<Req /></span><input required type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></label>}
-                <label>Email<input type="email" value={form.email || ''} maxLength={254} onChange={set('email')} placeholder="dùng cho cổng rà soát hồ sơ" /></label>
-                <label>Phòng ban
-                  <select value={form.department || ''} onChange={set('department')}>
-                    <option value="">-- chưa chọn --</option>
-                    {data.divisions.map((d) => <option key={d.code} value={d.code}>{d.code}{d.groupName ? ` (${d.groupName})` : ''}</option>)}
-                  </select>
-                </label>
-                <label>Mã nhân viên<input value={form.employeeCode || ''} maxLength={30} onChange={set('employeeCode')} placeholder="dùng khi nối hệ thống nhân sự" /></label>
-                <label>Vai trò quản trị
-                  <select value={form.systemRole} onChange={set('systemRole')}>
-                    <option value="">Không (người dùng nghiệp vụ)</option>
-                    {SYSTEM_ROLES.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}
-                  </select>
-                </label>
-                {form.id && (
-                  <label>Trạng thái
-                    <select value={form.active ? '1' : '0'} onChange={(e) => setForm({ ...form, active: e.target.value === '1' })}>
-                      <option value="1">Hoạt động</option>
-                      <option value="0">Vô hiệu</option>
-                    </select>
-                  </label>
+                <fieldset className="full form-section">
+                  <legend>Thông tin cá nhân</legend>
+                  <div className="form-grid">
+                    {!form.id && <label><span>Tên đăng nhập<Req /></span><input required value={form.username} onChange={set('username')} placeholder="3-50 ký tự, không dấu" /></label>}
+                    <label><span>Họ tên<Req /></span><input required value={form.fullName} onChange={set('fullName')} /></label>
+                    {!form.id && <label><span>Mật khẩu tạm<Req /></span><input required type="password" value={form.password} onChange={set('password')} autoComplete="new-password" placeholder="từ 8 ký tự, có chữ và số" /></label>}
+                    <label>Email<input type="email" value={form.email || ''} maxLength={254} onChange={set('email')} placeholder="dùng cho cổng rà soát hồ sơ" /></label>
+                    <label>Mã nhân viên<input value={form.employeeCode || ''} maxLength={30} onChange={set('employeeCode')} placeholder="dùng khi nối hệ thống nhân sự" /></label>
+                  </div>
+                </fieldset>
+                <fieldset className="full form-section">
+                  <legend>Đơn vị và trạng thái</legend>
+                  <div className="form-grid">
+                    <label>Phòng ban
+                      <select value={form.department || ''} onChange={set('department')}>
+                        <option value="">-- chưa chọn --</option>
+                        {data.divisions.map((d) => <option key={d.code} value={d.code}>{d.code}{d.groupName ? ` (${d.groupName})` : ''}</option>)}
+                      </select>
+                    </label>
+                    {form.id && (
+                      <label>Trạng thái
+                        <select value={form.active ? '1' : '0'} onChange={(e) => setForm({ ...form, active: e.target.value === '1' })}>
+                          <option value="1">Hoạt động</option>
+                          <option value="0">Vô hiệu</option>
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                </fieldset>
+                <fieldset className="full form-section">
+                  <legend>Loại tài khoản</legend>
+                  <div className="choices">
+                    {ACCESS_CHOICES.map(([value, label, hint]) => (
+                      <label key={value} className={`choice ${form.systemRole === value ? 'on' : ''}`}>
+                        <input type="radio" name="systemRole" value={value} checked={form.systemRole === value} onChange={set('systemRole')} />
+                        <span><b>{label}</b><small>{hint}</small></span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                {!form.systemRole && (
+                  <fieldset className="full form-section">
+                    <legend>Vai trò nghiệp vụ</legend>
+                    <small>Đăng nhập bằng tài khoản Quản trị nghiệp vụ mua sắm, mở trang Người dùng, bấm Phân quyền để gán. Tài khoản CNTT không tự gán được.</small>
+                    <div className="role-list">
+                      {data.roles.filter((r) => !r.isSystem && r.active).map((r) => (
+                        <span key={r.code} className={`badge ${form.roles.includes(r.code) ? 'ACTIVE' : 'DRAFT'}`}>{form.roles.includes(r.code) ? '✓ ' : ''}{roleName(r.code)}</span>
+                      ))}
+                    </div>
+                    <small>Nhãn xanh có dấu ✓ là vai trò người này đang giữ.</small>
+                  </fieldset>
                 )}
-                <div className="full"><small>Vai trò nghiệp vụ và phạm vi Phòng ban do ADMIN gán.</small></div>
               </>
             ) : (
               <>
-                <div className="full"><h4>Vai trò</h4>{chips('roles', businessRoles.map((r) => [r.code, roleName(r.code)]))}</div>
-                <div className="full"><h4>Phạm vi Phòng ban</h4>{chips('divisions', data.divisions.map((d) => [d.code, d.code]))}</div>
+                <fieldset className="full form-section"><legend>Vai trò</legend>{chips('roles', businessRoles.map((r) => [r.code, roleName(r.code)]))}</fieldset>
+                <fieldset className="full form-section"><legend>Phạm vi Phòng ban</legend>{chips('divisions', data.divisions.map((d) => [d.code, d.code]))}</fieldset>
               </>
             )}
             <div className="full"><Alerts error={error} /></div>

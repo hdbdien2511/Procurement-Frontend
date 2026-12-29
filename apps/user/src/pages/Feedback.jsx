@@ -6,7 +6,7 @@ import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 import FeedbackActivity from './FeedbackActivity';
 
 const SEVERITY = { LOW: 'Nhẹ', NORMAL: 'Bình thường', HIGH: 'Nghiêm trọng' };
-const STATUSES = ['NEW', 'IN_PROGRESS', 'NEED_INFO', 'RESOLVED', 'REJECTED', 'CLOSED'];
+const STATUSES = ['NEW', 'IN_PROGRESS', 'NEED_INFO', 'RESOLVED', 'REJECTED'];
 const RESULT = {
   FIXED: 'Đã sửa lỗi',
   GUIDED: 'Đã hướng dẫn sử dụng',
@@ -25,8 +25,8 @@ const elapsed = (from, to) => {
 
 function Progress({ status }) {
   const last = status === 'REJECTED' ? 'Từ chối' : 'Đã xử lý';
-  const steps = ['Tiếp nhận', status === 'NEED_INFO' ? 'Chờ bổ sung' : 'Đang xử lý', last, 'Đóng'];
-  const at = { NEW: 1, IN_PROGRESS: 1, NEED_INFO: 1, RESOLVED: 3, REJECTED: 3, CLOSED: 4 }[status];
+  const steps = ['Tiếp nhận', status === 'NEED_INFO' ? 'Chờ bổ sung' : 'Đang xử lý', last];
+  const at = { NEW: 1, IN_PROGRESS: 1, NEED_INFO: 1, RESOLVED: 3, REJECTED: 3 }[status];
   return (
     <ol className="steps">
       {steps.map((label, i) => {
@@ -52,7 +52,7 @@ function HandlerForm({ item, busy, onSave }) {
 
   const submit = (e) => {
     e.preventDefault();
-    if (form.status !== item.status && ['REJECTED', 'CLOSED'].includes(form.status)
+    if (form.status !== item.status && form.status === 'REJECTED'
       && !window.confirm(`Chuyển báo lỗi #${item.id} sang "${STATUS_LABEL[form.status]}"?`)) return;
     onSave({ ...form, resolutionType: results ? form.resolutionType : null, internal: !mustTell && form.internal });
   };
@@ -94,16 +94,14 @@ function HandlerForm({ item, busy, onSave }) {
 function ReporterForm({ item, busy, onSend }) {
   const [note, setNote] = useState('');
   const finished = ['RESOLVED', 'REJECTED'].includes(item.status);
-  const closed = item.status === 'CLOSED';
   return (
     <div className="form-grid">
-      <label className="full">{item.status === 'NEED_INFO' ? 'Thông tin bổ sung' : finished || closed ? 'Ý kiến (bắt buộc nếu mở lại)' : 'Trao đổi thêm'}
+      <label className="full">{item.status === 'NEED_INFO' ? 'Thông tin bổ sung' : finished ? 'Ý kiến (bắt buộc nếu mở lại)' : 'Trao đổi thêm'}
         <textarea rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       <div className="full form-actions">
-        {(finished || closed) && <button type="button" className="outline" disabled={busy || !note.trim()} onClick={() => onSend('reopen', note)}>Mở lại</button>}
-        {!closed && <button type="button" className={finished ? 'outline' : ''} disabled={busy || !note.trim()} onClick={() => onSend('comment', note)}>Gửi trao đổi</button>}
-        {finished && <button type="button" disabled={busy} onClick={() => onSend('confirm', note)}>Xác nhận và đóng</button>}
+        {finished && <button type="button" className="outline" disabled={busy || !note.trim()} onClick={() => onSend('reopen', note)}>Mở lại</button>}
+        <button type="button" disabled={busy || !note.trim()} onClick={() => onSend('comment', note)}>Gửi trao đổi</button>
       </div>
     </div>
   );
@@ -151,7 +149,7 @@ function Detail({ id, onClose, onChanged }) {
             <div><dt>Màn hình</dt><dd>{item.page || '-'}</dd></div>
             <div><dt>Ngày gửi</dt><dd>{when(item.createdAt)}</dd></div>
             <div><dt>Ngày có kết quả</dt><dd>{when(item.resolvedAt)}</dd></div>
-            <div><dt>Thời gian xử lý</dt><dd>{elapsed(item.createdAt, item.resolvedAt || item.closedAt || Date.now())}{item.resolvedAt || item.closedAt ? '' : ' (đang chạy)'}</dd></div>
+            <div><dt>Thời gian xử lý</dt><dd>{elapsed(item.createdAt, item.resolvedAt || Date.now())}{item.resolvedAt ? '' : ' (đang chạy)'}</dd></div>
           </dl>
           <h4>Mô tả</h4>
           <p className="pre">{item.description}</p>
