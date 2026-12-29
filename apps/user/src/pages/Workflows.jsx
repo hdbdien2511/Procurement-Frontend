@@ -32,7 +32,7 @@ const rangeLabel = ({ from, to }) => {
 };
 
 // Gộp các Phòng có cùng người phụ trách vào một dòng để danh sách ngắn.
-function Holders({ rows, optional }) {
+function Holders({ rows, optional, empty }) {
   if (!rows) return null;
   const bySet = new Map();
   for (const r of rows) {
@@ -45,7 +45,7 @@ function Holders({ rows, optional }) {
       <span className="muted">Người phụ trách</span>
       {[...bySet].map(([names, divisions]) => (
         <p key={names}>
-          {names ? <b>{names}</b> : <b className="neg">{optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, phiếu sẽ bị chặn gửi duyệt'}</b>}
+          {names ? <b>{names}</b> : <b className="neg">{empty || (optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, phiếu sẽ bị chặn gửi duyệt')}</b>}
           {divisions.length > 0 && <small>{divisions.join(', ')}</small>}
         </p>
       ))}
@@ -53,26 +53,39 @@ function Holders({ rows, optional }) {
   );
 }
 
-// Bước cố định của phiếu dự toán: không kéo, không xóa, vẫn hiện vai trò và người phụ trách.
-const FixedStep = ({ mark, title, role, note, children }) => (
-  <div className="card step fixed">
+// Bước đầu và cuối của phiếu dự toán: luôn nằm ở hai đầu, ADMIN sửa được tên, vai trò và cách phê duyệt.
+const EndStep = ({ mark, title, role, open, onToggle, note, people, children }) => (
+  <div className={`card step fixed ${open ? 'open' : ''}`}>
     <div className="step-head">
       <span className="step-num">{mark}</span>
       <div className="step-title">
         <b>{title}</b>
         <span>{role}</span>
-        <div><span className="badge">Cố định</span></div>
-        {children}
+        {people}
         {note && <small className="muted">{note}</small>}
       </div>
+      <span className="actions">
+        <button type="button" className="outline" aria-expanded={open} onClick={onToggle}>{open ? 'Thu gọn' : 'Sửa'}</button>
+      </span>
     </div>
+    {open && <div className="step-body form-grid">{children}</div>}
   </div>
 );
+
+// Gộp người phụ trách của nhiều vai trò theo từng Phòng ban.
+function unionByDivision(byRole) {
+  const map = new Map();
+  for (const rows of Object.values(byRole)) {
+    for (const { division, names } of rows) map.set(division, new Set([...(map.get(division) || []), ...names]));
+  }
+  return [...map].map(([division, names]) => ({ division, names: [...names].sort() }));
+}
 
 export default function Workflows() {
   const [items, setItems] = useState([]);
   const [type, setType] = useState('budget_plan');
   const [steps, setSteps] = useState([]);
+  const [options, setOptions] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [drag, setDrag] = useState(null);
   const [over, setOver] = useState(null);
@@ -116,10 +129,22 @@ export default function Workflows() {
   const saved = template?.steps || current?.steps;
   const isNew = scopeType !== 'DEFAULT' && !template;
   const slaDefault = current?.defaultSlaDays;
+  const savedOptions = template?.options || current?.options || null;
   useEffect(() => {
     setSteps((saved || []).map((s) => ({ ...s, slaDays: s.slaDays || slaDefault })));
+    setOptions(savedOptions);
     setDirty(false);
-  }, [saved, scope, slaDefault]);
+  }, [saved, savedOptions, scope, slaDefault]);
+  const isPlan = type === 'budget_plan' && !!options;
+  const systemApproval = isPlan && options.approval === 'SYSTEM';
+  const needsApprove = type !== 'budget_plan' || systemApproval;
+  const roleName = (list, code) => ROLE_LABEL[code] || list?.find((r) => r.code === code)?.name || code;
+  const setOption = (patch) => {
+    setOptions((o) => ({ ...o, ...patch }));
+    setDirty(true);
+    setMsg('');
+    setError('');
+  };
 
   const groups = [...new Set(catalog.divisions.map((d) => d.groupName).filter(Boolean))];
   const has = (type_, value) => (current?.templates.some((t) => t.scopeType === type_ && t.scopeValue === value) ? ' (có mẫu riêng)' : '');
@@ -176,7 +201,7 @@ export default function Workflows() {
     setError('');
     setMsg('');
     try {
-      await api(`/admin/workflows/${type}`, { method: 'PUT', body: { scopeType, scopeValue, steps } });
+      await api(`/admin/workflows/${type}`, { method: 'PUT', body: { scopeType, scopeValue, steps, ...(isPlan ? { options } : {}) } });
       setMsg('Đã lưu. Áp dụng cho hồ sơ gửi duyệt từ bây giờ.');
       load();
     } catch (e) {
@@ -208,6 +233,7 @@ export default function Workflows() {
 
   const undo = () => {
     setSteps(saved.map((x) => ({ ...x, slaDays: x.slaDays || slaDefault })));
+    setOptions(savedOptions);
     setDirty(false);
     setError('');
   };
@@ -324,10 +350,23 @@ export default function Workflows() {
 
       <div className="builder">
         <div className="canvas">
-          {type === 'budget_plan' ? (
-            <FixedStep mark="L" title="Lập và gửi duyệt" role={ROLE_LABEL.REQUESTER} note="Vai trò Rà soát (FAD) cũng lập, sửa được phiếu của mọi Phòng ban.">
-              <Holders rows={people?.creators} />
-            </FixedStep>
+          {isPlan ? (
+            <EndStep
+              mark="L"
+              title={options.prepareName || 'Lập và gửi duyệt'}
+              role={options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu'}
+              open={openId === 'prepare'}
+              onToggle={() => setOpenId(openId === 'prepare' ? null : 'prepare')}
+              people={<Holders rows={people?.creators && (options.creatorRole ? people.creators[options.creatorRole] : unionByDivision(people.creators))} />}
+            >
+              <label>Tên bước<input maxLength={100} value={options.prepareName} placeholder="Lập và gửi duyệt" onChange={(e) => setOption({ prepareName: e.target.value })} /></label>
+              <label>Vai trò được gửi duyệt
+                <select value={options.creatorRole || ''} onChange={(e) => setOption({ creatorRole: e.target.value || null })}>
+                  <option value="">Mọi vai trò được lập phiếu</option>
+                  {current.creatorRoles.map((r) => <option key={r.code} value={r.code}>{roleName(current.creatorRoles, r.code)}</option>)}
+                </select>
+              </label>
+            </EndStep>
           ) : <div className="node"><Duty kind="L" /> Lập và gửi duyệt</div>}
           {steps.map((s, i) => (
             <div key={s.id}>
@@ -336,15 +375,41 @@ export default function Workflows() {
             </div>
           ))}
           {dropZone(steps.length)}
-          {type === 'budget_plan' ? (
-            <FixedStep mark="✓" title="Đính bản ký, phê duyệt và áp dụng" role={ROLE_LABEL.FAD_BUDGET_APPROVER} note="Cấp có thẩm quyền ký trên văn bản. Vai trò này xác nhận bản ký rồi áp dụng chính thức.">
-              {people?.confirmers && (
-                <div className="holders">
-                  <span className="muted">Người phụ trách</span>
-                  <p>{people.confirmers.length ? <b>{people.confirmers.join(', ')}</b> : <b className="neg">Chưa có ai</b>}</p>
-                </div>
+          {isPlan ? (
+            <EndStep
+              mark="✓"
+              title={options.approveName || (systemApproval ? 'Áp dụng chính thức' : 'Đính bản ký, phê duyệt và áp dụng')}
+              role={options.confirmRole && !systemApproval ? roleName(current.confirmRoles, options.confirmRole) : 'Mọi vai trò được áp dụng ngân sách'}
+              open={openId === 'approve'}
+              onToggle={() => setOpenId(openId === 'approve' ? null : 'approve')}
+              note={systemApproval
+                ? 'Bước Phê duyệt cuối trong luồng quyết định trên hệ thống, sau đó áp dụng chính thức.'
+                : 'Cấp có thẩm quyền ký trên văn bản, rồi xác nhận bản ký và áp dụng chính thức.'}
+              people={people?.confirmers && (
+                <Holders empty="Chưa có ai" rows={[{
+                  division: null,
+                  names: options.confirmRole && !systemApproval
+                    ? people.confirmers[options.confirmRole] || []
+                    : [...new Set(Object.values(people.confirmers).flat())].sort(),
+                }]} />
               )}
-            </FixedStep>
+            >
+              <label>Tên bước<input maxLength={100} value={options.approveName} placeholder="Đính bản ký, phê duyệt và áp dụng" onChange={(e) => setOption({ approveName: e.target.value })} /></label>
+              <label>Cách phê duyệt
+                <select value={options.approval} onChange={(e) => setOption({ approval: e.target.value })}>
+                  <option value="SIGNED">Đính kèm bản ký</option>
+                  <option value="SYSTEM">Duyệt trên hệ thống</option>
+                </select>
+              </label>
+              {!systemApproval && (
+                <label>Vai trò xác nhận bản ký
+                  <select value={options.confirmRole || ''} onChange={(e) => setOption({ confirmRole: e.target.value || null })}>
+                    <option value="">Mọi vai trò được áp dụng ngân sách</option>
+                    {current.confirmRoles.map((r) => <option key={r.code} value={r.code}>{roleName(current.confirmRoles, r.code)}</option>)}
+                  </select>
+                </label>
+              )}
+            </EndStep>
           ) : <div className="node end">Hoàn tất phê duyệt</div>}
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
         </div>
@@ -353,7 +418,7 @@ export default function Workflows() {
           <div className="card palette">
             <h3>Thêm bước</h3>
             <span className="muted">Bấm vai trò để thêm vào cuối, hoặc kéo vào đúng vị trí.</span>
-            {type === 'budget_plan' && <p className="muted">Chỉ liệt kê vai trò rà soát. Lập phiếu và phê duyệt là hai bước cố định ở đầu và cuối.</p>}
+            {type === 'budget_plan' && <p className="muted">Bước Lập và bước cuối sửa bằng nút Sửa trên thẻ. Muốn duyệt trên hệ thống, đổi loại bước sang Phê duyệt.</p>}
             {roleGroups.map(([name, list]) => (
               <div key={name}>
                 <h4>{name}</h4>
@@ -399,7 +464,7 @@ export default function Workflows() {
               <b>{rangeLabel(r)}</b>
               <span className="hop"><Duty kind="L" /> Người lập</span>
               {r.path.map((s) => <span className="hop" key={s.id}>→ <Duty kind={s.kind} /> {label(s.role)}{conditional(s) ? ` (${conditionText(s)})` : ''}</span>)}
-              {type !== 'budget_plan' && !r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
+              {needsApprove && !r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
             </div>
           ))}
         </div>

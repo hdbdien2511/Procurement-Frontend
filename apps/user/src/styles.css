@@ -209,6 +209,7 @@ button.check.on, button.check.on:hover:not(:disabled) { background: var(--accent
 .step.fixed { border-style: dashed; background: var(--bg-surface-subtle); }
 .step.fixed .step-title span { display: inline-block; }
 .step.fixed .step-title small { display: block; margin-top: 6px; }
+.step.fixed .step-head .actions { margin-left: auto; }
 .holders p { margin: 2px 0 0; }
 .holders small { margin-left: 8px; color: var(--text-muted); }
 .step-head .actions { display: flex; gap: 6px; }

@@ -127,6 +127,7 @@ export default function PlanDetail() {
       {confirming && route && (
         <Modal title="Gửi duyệt phiếu" onClose={closeConfirm}>
           {route.problem && <div className="alert warn">{route.problem}</div>}
+          {route.submitBlocked && <div className="alert warn">{route.submitBlocked}</div>}
           {!route.problem && <p>Phiếu sẽ đi lần lượt qua những người sau (theo nội dung đã lưu):</p>}
           <ol className="approvers">
             {route.steps.map((s) => (
@@ -138,7 +139,7 @@ export default function PlanDetail() {
           </ol>
           <div className="form-actions">
             <button type="button" className="outline" onClick={closeConfirm}>Hủy</button>
-            <button type="button" disabled={Boolean(route.problem)} onClick={() => { closeConfirm(); void act('submit'); }}>Gửi duyệt</button>
+            <button type="button" disabled={Boolean(route.problem || route.submitBlocked)} onClick={() => { closeConfirm(); void act('submit'); }}>Gửi duyệt</button>
           </div>
         </Modal>
       )}

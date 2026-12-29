@@ -54,11 +54,13 @@ export default function FlowMap({ type, url, body, reloadKey }) {
 
   const t = TYPES[type];
   const finished = ['APPROVED', 'ACTIVE'].includes(data.status);
+  const o = data.options || {};
   return (
     <section className="flow-map">
       <h3>{data.preview ? 'Quy trình dự kiến sau khi gửi' : 'Lưu đồ xử lý'}</h3>
       <ol>
-        <Node state={data.preview ? 'current' : 'done'} mark={data.preview ? '•' : '✓'} title={<><Duty kind="L" /> Lập và gửi hồ sơ</>}>
+        <Node state={data.preview ? 'current' : 'done'} mark={data.preview ? '•' : '✓'} title={<><Duty kind="L" /> {o.prepareName || 'Lập và gửi hồ sơ'}</>}>
+          {o.creatorRole && <Row label="Vai trò">{ROLE_LABEL[o.creatorRole] || o.creatorRole}</Row>}
           <Row label="Người xử lý">Người lập hồ sơ</Row>
         </Node>
         {data.steps.map((s, i) => {
@@ -81,8 +83,9 @@ export default function FlowMap({ type, url, body, reloadKey }) {
             </Node>
           );
         })}
-        {t.sign && (
-          <Node state={finished ? 'done' : data.status === 'CHO_KY' ? 'current' : 'todo'} mark={finished ? '✓' : data.steps.length + 1} title="Phê duyệt bằng bản ký">
+        {t.sign && o.approval !== 'SYSTEM' && (
+          <Node state={finished ? 'done' : data.status === 'CHO_KY' ? 'current' : 'todo'} mark={finished ? '✓' : data.steps.length + 1} title={o.approveName || 'Phê duyệt bằng bản ký'}>
+            {o.confirmRole && <Row label="Vai trò">{ROLE_LABEL[o.confirmRole] || o.confirmRole}</Row>}
             <Row label="Người xử lý">Đính bản đã ký, FAD kiểm tra và xác nhận</Row>
           </Node>
         )}
