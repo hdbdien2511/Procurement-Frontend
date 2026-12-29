@@ -6,7 +6,7 @@ import { Req } from '../ui';
 import { readXlsx } from '../xlsx';
 import { downloadTemplate } from './Import';
 
-export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit }) {
+export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions }) {
   const [v, setV] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -176,10 +176,11 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
         </table>
       </div>
 
-      {error && <div className="alert error">{error}</div>}
-      <div className="form-actions">
+      <div className="form-actions pinned">
+        {error && <div className="alert error">{error}</div>}
         <button type="button" className="outline" onClick={addLine}>+ Thêm dòng</button>
         <button type="button" disabled={busy || v.lines.length === 0 || v.lines.some((l) => !(Number(l.amount) > 0))} onClick={() => void submit()}>{submitLabel}</button>
+        {actions}
       </div>
     </>
   );

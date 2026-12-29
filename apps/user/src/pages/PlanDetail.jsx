@@ -169,20 +169,24 @@ export default function PlanDetail() {
               setMsg('Đã lưu.');
               load();
             }}
+            actions={(
+              <>
+                <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>
+                <button
+                  className="danger"
+                  onClick={async () => {
+                    if (!window.confirm(`Xóa phiếu #${d.id}?`)) return;
+                    try {
+                      await api(`/budget-plans/${id}`, { method: 'DELETE' });
+                      nav('/plans');
+                    } catch (e) {
+                      setError(e.message);
+                    }
+                  }}
+                >Xóa phiếu</button>
+              </>
+            )}
           />
-          <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>{' '}
-          <button
-            className="danger"
-            onClick={async () => {
-              if (!window.confirm(`Xóa phiếu #${d.id}?`)) return;
-              try {
-                await api(`/budget-plans/${id}`, { method: 'DELETE' });
-                nav('/plans');
-              } catch (e) {
-                setError(e.message);
-              }
-            }}
-          >Xóa phiếu</button>
         </div>
       ) : (
         <div className="table-scroll">
@@ -211,7 +215,7 @@ export default function PlanDetail() {
       )}
 
       {d.canDecide && (
-        <div className="card" style={{ marginTop: 16 }}>
+        <div className="card pinned" style={{ marginTop: 16 }}>
           <h3>Xử lý duyệt: {d.flow[d.stepIndex]?.name}</h3>
           <label>
             Nhận xét (bắt buộc khi trả lại)

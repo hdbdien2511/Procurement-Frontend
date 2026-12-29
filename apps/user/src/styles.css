@@ -552,3 +552,18 @@ input.money { font-variant-numeric: tabular-nums; text-align: right; }
 .template-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 10px; border: 1px dashed var(--border-dropzone); border-radius: var(--radius-md); background: var(--bg-surface-subtle); color: var(--text-secondary); }
 .approvers { padding-left: 20px; }
 .approvers li { padding: 4px 0; }
+
+/* Nút lệnh và thanh cuộn ngang luôn trong tầm nhìn, không phải kéo xuống cuối trang hay cuối bảng. */
+.table-scroll { max-height: calc(100vh - 180px); overflow: auto; }
+.table-scroll::-webkit-scrollbar { height: 12px; }
+.modal-body .table-scroll { max-height: 55vh; }
+.table-scroll.tall { max-height: 52vh; }
+table.edit td.num input { min-width: 150px; }
+.form-actions > .alert { flex: 1 1 100%; margin: 0; }
+.card:has(> .form-actions.pinned) { overflow: visible; }
+.form-actions.pinned { position: sticky; bottom: 0; z-index: 3; margin: 10px -20px -16px; padding: 10px 20px; background: var(--bg-surface); border-top: 1px solid var(--border-default); }
+.modal-body .form-actions { position: sticky; bottom: -14px; z-index: 3; margin: 10px -14px -14px; padding: 10px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-default); }
+.card.pinned { position: sticky; bottom: 0; z-index: 3; box-shadow: var(--shadow-popover); }
+.page-head:has(.head-actions > *) { position: sticky; top: 60px; z-index: 1; padding: 8px 0; background: var(--bg-canvas); }
+main:has(.page-head .head-actions > *) .builder-side { top: 132px; max-height: calc(100vh - 148px); }
+main:has(.card.pinned) .table-scroll { max-height: calc(100vh - 260px); }
