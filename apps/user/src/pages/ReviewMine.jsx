@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { amountInWords, CURRENCY_DECIMALS, readAmount, showAmount } from '../amount';
 import { api } from '../api';
+import { useAuth } from '../auth';
 import { CASE_STATUSES, caseColumns, checkFiles, encodeFiles, fileSize, useMeta, useSubmit } from '../review';
 import { STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
@@ -29,6 +30,7 @@ const CHECKLIST = {
 };
 
 function CreateModal({ meta, onClose }) {
+  const { can } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
   const [picked, setPicked] = useState({});
@@ -122,7 +124,7 @@ function CreateModal({ meta, onClose }) {
             <label><span>Loại hồ sơ<Req /></span>
               <select required value={form.docType} onChange={(e) => { setForm({ ...form, docType: e.target.value }); setPicked({}); setSource(''); }}>
                 <option value="">-- chọn loại --</option>
-                {meta.docTypes.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
+                {meta.docTypes.filter((t) => can(t.code === 'TO_TRINH' ? 'review.submit' : 'review.submit_contract')).map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
               </select>
             </label>
             {isContract && (

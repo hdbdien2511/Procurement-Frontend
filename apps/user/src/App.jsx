@@ -84,8 +84,8 @@ export default function App() {
     }
     // Một hồ sơ có thể nằm ở cả hai danh sách: đếm theo id.
     Promise.all([
-      can('review.submit') ? api('/review/cases?scope=mine') : [],
-      can('review.finance', 'review.legal', 'review.coordinate', 'review.confirm') ? api('/review/cases?scope=queue') : [],
+      can('review.submit', 'review.submit_contract') ? api('/review/cases?scope=mine') : [],
+      can('review.finance', 'review.legal', 'review.coordinate', 'review.confirm', 'review.confirm_contract') ? api('/review/cases?scope=queue') : [],
     ])
       .then((lists) => setReviewPending(new Set(lists.flat().filter((c) => c.needsMyAction).map((c) => c.id)).size))
       .catch(() => setReviewPending(0));
@@ -106,8 +106,8 @@ export default function App() {
 
   const canBudget = can('budget_plan.view');
   const canControl = can('budget_control.view');
-  const canQueue = can('review.finance', 'review.legal', 'review.coordinate', 'review.audit', 'review.confirm');
-  const canReview = canQueue || can('review.submit');
+  const canQueue = can('review.finance', 'review.legal', 'review.coordinate', 'review.audit', 'review.confirm', 'review.confirm_contract');
+  const canReview = canQueue || can('review.submit', 'review.submit_contract');
   const todo = [
     ['/plans', 'Phiếu dự toán chờ bạn duyệt', tasks.plans],
     ['/adjustments', 'Đề nghị điều chỉnh chờ bạn duyệt', tasks.adjustments],
@@ -135,7 +135,7 @@ export default function App() {
       ['/evaluations', 'Đánh giá NCC', 'check', isBusiness || can('supplier_evaluation.view'), <Evaluations />],
     ]],
     ['Rà soát hồ sơ', [
-      ['/review', 'Hồ sơ của tôi', 'file', can('review.submit'), <ReviewMine />],
+      ['/review', 'Hồ sơ của tôi', 'file', can('review.submit', 'review.submit_contract'), <ReviewMine />],
       ['/review/queue', 'Hàng chờ rà soát', 'check', canQueue, <ReviewQueue />],
       ['/review/templates', 'Cấu hình mẫu thư', 'list', can('review.coordinate'), <ReviewTemplates />],
       ['/review/mail', 'Thư (giả lập)', 'mail', can('review.coordinate'), <ReviewMail />],
