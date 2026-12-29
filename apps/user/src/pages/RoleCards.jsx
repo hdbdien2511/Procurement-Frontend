@@ -20,8 +20,11 @@ export default function RoleCards({ roles, selected, catalog, roleName, onToggle
   return (
     <>
       {groupRoles(roles).map(([group, list]) => (
-        <div key={group}>
-          <h4>{group}</h4>
+        <section className="role-block" key={group}>
+          <div className="role-block-head">
+            <b>{group}</b>
+            {list.some((r) => selected.includes(r.code)) && <span className="badge ACTIVE">{`Đã chọn ${list.filter((r) => selected.includes(r.code)).length}`}</span>}
+          </div>
           <div className="role-cards">
             {list.map((r) => {
               const on = selected.includes(r.code);
@@ -44,7 +47,7 @@ export default function RoleCards({ roles, selected, catalog, roleName, onToggle
               );
             })}
           </div>
-        </div>
+        </section>
       ))}
       <div className="role-total">
         <b>Người này sẽ làm được</b>

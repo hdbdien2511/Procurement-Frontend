@@ -1651,6 +1651,8 @@ export default {
   "Thông tin người dùng": "User information",
   "Thông tin, mật khẩu, vai trò và chức năng bạn được dùng.": "Your profile, password, roles and screens.",
   "Đơn vị sử dụng": "Requesting units",
+  "Bên ngoài công ty": "External",
+  "Đã chọn {0}": "{0} selected",
   "Pháp chế và rà soát": "Legal and review",
   "Phê duyệt và giám sát": "Approval and oversight",
   "Vai trò khác": "Other roles",

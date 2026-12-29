@@ -58,6 +58,7 @@ export const ROLE_GROUPS = [
   ['Pháp chế và rà soát', ['LEGAL_REVIEWER', 'REVIEW_LEAD', 'DOMAIN_EXPERT']],
   ['Phê duyệt và giám sát', ['APPROVER', 'EXECUTIVE', 'INTERNAL_AUDITOR']],
   ['Quản trị hệ thống', ['SUPER_ADMIN', 'ADMIN']],
+  ['Bên ngoài công ty', ['SUPPLIER_USER']],
 ];
 
 // Trả về [[tên nhóm, vai trò[]]], bỏ nhóm rỗng. Vai trò tự tạo vào nhóm "Vai trò khác".
