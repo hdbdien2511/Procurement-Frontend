@@ -11,6 +11,18 @@ export const STATUS_LABEL = {
   IN_PROGRESS: 'Đang xử lý',
   RESOLVED: 'Đã xử lý',
   CLOSED: 'Đóng',
+  MOI_NHAN: 'Mới nhận',
+  DANG_REVIEW: 'Đang rà soát',
+  CHO_BO_SUNG: 'Chờ bổ sung',
+  DAT_YEU_CAU: 'Đạt yêu cầu',
+  TU_CHOI: 'Từ chối',
+  DA_HUY: 'Đã hủy',
+  DA_GOP: 'Đã gộp',
+  CHO_NHAN: 'Chờ nhận',
+  DANG_XEM: 'Đang xem',
+  DAT: 'Đạt',
+  BO_SUNG: 'Yêu cầu bổ sung',
+  DA_DONG: 'Đã đóng',
 };
 
 export const ROLE_LABEL = {
@@ -24,6 +36,7 @@ export const ROLE_LABEL = {
   FAD_ACCOUNTANT: 'FAD kế toán',
   FAD_TREASURY: 'FAD thủ quỹ',
   LEGAL_REVIEWER: 'Pháp chế',
+  REVIEW_LEAD: 'Điều phối rà soát',
   DOMAIN_EXPERT: 'Chuyên gia',
   APPROVER: 'Người phê duyệt',
   EXECUTIVE: 'Lãnh đạo',

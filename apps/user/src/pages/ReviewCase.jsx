@@ -1,0 +1,479 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { api, money } from '../api';
+import { useAuth } from '../auth';
+import {
+  CHANNEL_LABEL, ENDED_STATUSES, FilePicker, PART_LABEL, RESULT_LABEL, checkFiles, dateTime, day, docLabel,
+  downloadFile, encodeFiles, fileSize, useMeta, useSubmit,
+} from '../review';
+import { Badge } from '../status';
+import { Alerts, Modal, PageHead, Req } from '../ui';
+
+const SCAN_LABEL = { CLEAN: ['ACTIVE', 'Đã quét'], PENDING: ['PENDING', 'Chờ quét'], INFECTED: ['REJECTED', 'Có mã độc'], NOT_SCANNED: ['PENDING', 'Chưa quét mã độc'] };
+const PARTS = ['FINANCE', 'LEGAL'];
+
+const Visibility = ({ value }) => (
+  <span className={`badge ${value === 'SHARED' ? 'NEW' : 'PENDING'}`}>{value === 'SHARED' ? 'Đã chia sẻ' : 'Nội bộ'}</span>
+);
+
+const Actions = ({ busy, disabled, onClose, label }) => (
+  <div className="full form-actions">
+    <button type="button" className="outline" onClick={onClose}>Hủy</button>
+    <button type="submit" disabled={disabled || busy}>{busy ? 'Đang gửi...' : label}</button>
+  </div>
+);
+
+// Nộp bản mới (người đề xuất) hoặc tải bản góp ý (người rà soát).
+function UploadModal({ item, review, limits, onClose, onDone }) {
+  const [files, setFiles] = useState([]);
+  const [note, setNote] = useState('');
+  const [basedOnRound, setRound] = useState(item.round);
+  const { busy, error, submit } = useSubmit();
+  const ready = files.length > 0 && !checkFiles(files, limits);
+  const save = (e) => {
+    e.preventDefault();
+    void submit(async () => {
+      const encoded = await encodeFiles(files);
+      await api(`/review/cases/${item.id}/${review ? 'review-files' : 'versions'}`, {
+        method: 'POST',
+        body: review ? { files: encoded, basedOnRound } : { files: encoded, note: note.trim() || null },
+      });
+      onDone(review ? 'Đã tải bản góp ý (nội bộ).' : 'Đã nộp bản mới. Các kết luận của vòng trước hết hiệu lực.');
+    });
+  };
+  return (
+    <Modal title={review ? 'Tải bản góp ý' : 'Nộp bản mới'} onClose={onClose}>
+      <form className="form-grid" onSubmit={save}>
+        <FilePicker limits={limits} files={files} onChange={setFiles} />
+        {review ? (
+          <label className="full">Góp ý dựa trên bộ tệp của vòng
+            <select value={basedOnRound} onChange={(e) => setRound(Number(e.target.value))}>
+              {Array.from({ length: item.round }, (_, i) => item.round - i).map((r) => <option key={r} value={r}>Vòng {r}</option>)}
+            </select>
+          </label>
+        ) : <label className="full">Ghi chú<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>}
+        <div className="full"><Alerts error={error} /></div>
+        <Actions busy={busy} disabled={!ready} onClose={onClose} label="Tải lên" />
+      </form>
+    </Modal>
+  );
+}
+
+function ReasonModal({ title, note, path, ok, onClose, onDone, children, extra, ready = true, needReason = true }) {
+  const [reason, setReason] = useState('');
+  const { busy, error, submit } = useSubmit();
+  const save = (e) => {
+    e.preventDefault();
+    void submit(async () => {
+      await api(path, { method: 'POST', body: { ...extra, ...(needReason ? { reason: reason.trim() } : {}) } });
+      onDone(ok);
+    });
+  };
+  return (
+    <Modal title={title} onClose={onClose}>
+      <form className="form-grid" onSubmit={save}>
+        {note && <p className="full muted">{note}</p>}
+        {children}
+        {needReason && <label className="full"><span>Lý do<Req /></span><textarea required rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></label>}
+        <div className="full"><Alerts error={error} /></div>
+        <Actions busy={busy} disabled={!ready || (needReason && !reason.trim())} onClose={onClose} label="Xác nhận" />
+      </form>
+    </Modal>
+  );
+}
+
+function AddPartModal({ item, onClose, onDone }) {
+  const free = PARTS.filter((p) => !item.parts.some((x) => x.part === p));
+  const [part, setPart] = useState(free[0] || '');
+  return (
+    <ReasonModal title="Thêm phần rà soát" path={`/review/cases/${item.id}/parts`} extra={{ part }} ready={!!part} ok="Đã thêm phần rà soát." onClose={onClose} onDone={onDone}>
+      {free.length ? (
+        <label className="full">Phần rà soát
+          <select value={part} onChange={(e) => setPart(e.target.value)}>
+            {free.map((p) => <option key={p} value={p}>{PART_LABEL[p]}</option>)}
+          </select>
+        </label>
+      ) : <p className="full muted">Hồ sơ đã có đủ các phần rà soát.</p>}
+    </ReasonModal>
+  );
+}
+
+function ClassifyModal({ item, meta, onClose, onDone }) {
+  const [docType, setType] = useState('');
+  return (
+    <ReasonModal title="Phân loại hồ sơ" path={`/review/cases/${item.id}/classify`} extra={{ docType }} needReason={false} ready={!!docType} ok="Đã phân loại hồ sơ." onClose={onClose} onDone={onDone}>
+      <label className="full"><span>Loại hồ sơ<Req /></span>
+        <select required value={docType} onChange={(e) => setType(e.target.value)}>
+          <option value="">-- chọn loại --</option>
+          {(meta?.docTypes || []).map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
+        </select>
+      </label>
+    </ReasonModal>
+  );
+}
+
+function MergeModal({ item, onClose, onDone }) {
+  const [targets, setTargets] = useState([]);
+  const [intoId, setInto] = useState('');
+  const [error, setError] = useState('');
+  const { busy, error: saveError, submit } = useSubmit();
+  useEffect(() => {
+    api('/review/cases?scope=all')
+      .then((list) => setTargets(list.filter((c) => c.id !== item.id && !ENDED_STATUSES.includes(c.status))))
+      .catch((e) => setError(e.message));
+  }, [item.id]);
+  const save = (e) => {
+    e.preventDefault();
+    const target = targets.find((c) => String(c.id) === intoId);
+    void submit(async () => {
+      await api(`/review/cases/${item.id}/merge`, { method: 'POST', body: { intoId: target.id } });
+      onDone(`Đã gộp vào hồ sơ ${target.code}.`);
+    });
+  };
+  return (
+    <Modal title={`Gộp hồ sơ ${item.code}`} onClose={onClose}>
+      <form className="form-grid" onSubmit={save}>
+        <p className="full muted">Tệp của {item.code} chuyển thành phiên bản của hồ sơ gốc. Thao tác không hoàn tác được.</p>
+        <label className="full"><span>Gộp vào hồ sơ gốc<Req /></span>
+          <select required value={intoId} onChange={(e) => setInto(e.target.value)}>
+            <option value="">-- chọn hồ sơ --</option>
+            {targets.map((c) => <option key={c.id} value={c.id}>{c.code} - {c.title} ({c.requesterName})</option>)}
+          </select>
+        </label>
+        <div className="full"><Alerts error={saveError || error} /></div>
+        <Actions busy={busy} disabled={!intoId} onClose={onClose} label="Gộp" />
+      </form>
+    </Modal>
+  );
+}
+
+function AssignModal({ part, onClose, onDone }) {
+  const [users, setUsers] = useState([]);
+  const [userId, setUser] = useState('');
+  const [error, setError] = useState('');
+  const { busy, error: saveError, submit } = useSubmit();
+  useEffect(() => {
+    api(`/review/parts/${part.id}/assignees`).then(setUsers).catch((e) => setError(e.message));
+  }, [part.id]);
+  const save = (e) => {
+    e.preventDefault();
+    const user = users.find((u) => String(u.id) === userId);
+    void submit(async () => {
+      await api(`/review/parts/${part.id}/assign`, { method: 'POST', body: { userId: user.id } });
+      onDone(`Đã phân công ${user.fullName}.`);
+    });
+  };
+  return (
+    <Modal title={`Phân công phần ${PART_LABEL[part.part] || part.part}`} onClose={onClose}>
+      <form className="form-grid" onSubmit={save}>
+        <label className="full"><span>Người phụ trách<Req /></span>
+          <select required value={userId} onChange={(e) => setUser(e.target.value)}>
+            <option value="">-- chọn người --</option>
+            {users.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}
+          </select>
+        </label>
+        <div className="full"><Alerts error={saveError || error} /></div>
+        <Actions busy={busy} disabled={!userId} onClose={onClose} label="Phân công" />
+      </form>
+    </Modal>
+  );
+}
+
+// round được chốt lúc mở hộp thoại: máy chủ trả 409 nếu hồ sơ đã sang vòng mới.
+function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
+  const [form, setForm] = useState({ result: '', templateId: '', reason: '', fileIds: [] });
+  const [templates, setTemplates] = useState([]);
+  const [preview, setPreview] = useState(null);
+  const { busy, error, submit } = useSubmit();
+
+  useEffect(() => {
+    api('/review/templates').then(setTemplates).catch(() => setTemplates([]));
+  }, []);
+
+  const matching = templates.filter((t) => t.active && t.result === form.result && (!t.docType || t.docType === item.docType));
+  const returnable = item.files.filter((f) => f.seq > 0);
+  const ready = form.result && (form.result === 'DAT' || form.reason.trim().length >= 10);
+  // Đổi nội dung thì phải xem trước lại.
+  const change = (patch) => { setForm({ ...form, ...patch }); setPreview(null); };
+  const body = () => ({
+    result: form.result,
+    reason: form.reason.trim(),
+    templateId: matching.find((t) => String(t.id) === form.templateId)?.id ?? null,
+    fileIds: form.fileIds,
+  });
+  const call = (action, payload, then) => submit(async () => {
+    try {
+      then(await api(`/review/parts/${part.id}/${action}`, { method: 'POST', body: payload }));
+    } catch (e) {
+      if (e.status === 409 && e.code === 'STALE_ROUND') onStale();
+      else throw e;
+    }
+  });
+  const save = (e) => {
+    e.preventDefault();
+    if (!ready) return;
+    if (!preview) void call('preview', body(), setPreview);
+    else void call('decision', { round, ...body() }, () => onDone('Đã ghi kết luận.'));
+  };
+  const toggle = (id) => change({ fileIds: form.fileIds.includes(id) ? form.fileIds.filter((x) => x !== id) : [...form.fileIds, id] });
+
+  return (
+    <Modal title={`Kết luận phần ${PART_LABEL[part.part] || part.part} - ${item.code}, vòng ${round}`} wide onClose={onClose}>
+      <form className="form-grid" onSubmit={save}>
+        <label><span>Kết quả<Req /></span>
+          <select required value={form.result} onChange={(e) => change({ result: e.target.value, templateId: '' })}>
+            <option value="">-- chọn --</option>
+            {Object.entries(RESULT_LABEL).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          </select>
+        </label>
+        <label>Mẫu thư
+          <select value={form.templateId} disabled={!form.result} onChange={(e) => change({ templateId: e.target.value })}>
+            <option value="">Mẫu mặc định</option>
+            {matching.map((t) => <option key={t.id} value={t.id}>{t.subject}</option>)}
+          </select>
+        </label>
+        <label className="full">
+          <span>{form.result === 'DAT' ? 'Nhận xét' : <>Lý do / yêu cầu (tối thiểu 10 ký tự)<Req /></>}</span>
+          <textarea rows={4} value={form.reason} onChange={(e) => change({ reason: e.target.value })} />
+        </label>
+        {returnable.length > 0 && (
+          <div className="full">
+            <h4>Tệp trả về cho người đề xuất (sẽ được chia sẻ)</h4>
+            <div className="checks">
+              {returnable.map((f) => (
+                <button type="button" key={f.id} className={`check ${form.fileIds.includes(f.id) ? 'on' : ''}`} aria-pressed={form.fileIds.includes(f.id)} onClick={() => toggle(f.id)}>
+                  {f.name} ({f.versionLabel}{f.stale ? ', dựa trên bản cũ' : ''})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {preview && (
+          <div className="full">
+            <h4>Xem trước thư</h4>
+            <div className="code"><b>{preview.subject}</b><p className="pre">{preview.body}</p></div>
+          </div>
+        )}
+        <div className="full"><Alerts error={error} /></div>
+        <Actions busy={busy} disabled={!ready} onClose={onClose} label={preview ? 'Xác nhận kết luận' : 'Xem trước'} />
+      </form>
+    </Modal>
+  );
+}
+
+function CommentBox({ item, isRequester, onDone, onError }) {
+  const [body, setBody] = useState('');
+  const [visibility, setVisibility] = useState('INTERNAL');
+  const { busy, error, submit } = useSubmit();
+  const send = (e) => {
+    e.preventDefault();
+    onError('');
+    void submit(async () => {
+      await api(`/review/cases/${item.id}/comments`, { method: 'POST', body: { body: body.trim(), visibility: isRequester ? 'SHARED' : visibility } });
+      setBody('');
+      onDone('Đã gửi góp ý.');
+    });
+  };
+  return (
+    <form className="form-grid" onSubmit={send}>
+      <label className="full">Góp ý mới<textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} /></label>
+      {!isRequester && (
+        <label>Người được xem
+          <select value={visibility} onChange={(e) => setVisibility(e.target.value)}>
+            <option value="INTERNAL">Nội bộ (người đề xuất không thấy)</option>
+            <option value="SHARED">Chia sẻ với người đề xuất</option>
+          </select>
+        </label>
+      )}
+      <div className="full"><Alerts error={error} /></div>
+      <div className="full form-actions"><button type="submit" disabled={busy || !body.trim()}>Gửi góp ý</button></div>
+    </form>
+  );
+}
+
+function CaseView({ id }) {
+  const { user, can: hasPermission } = useAuth();
+  const [item, setItem] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const meta = useMeta(setError);
+  const close = useCallback(() => setDialog(null), []);
+
+  const load = useCallback(() => {
+    api(`/review/cases/${id}`).then(setItem).catch((e) => setError(e.message));
+  }, [id]);
+  useEffect(load, [load]);
+
+  const done = (ok) => {
+    setError('');
+    setMsg(ok);
+    setDialog(null);
+    load();
+  };
+  const stale = () => {
+    setMsg('');
+    setDialog(null);
+    setError('Người đề xuất đã nộp bản mới. Hồ sơ vừa được tải lại, hãy xem bản mới rồi kết luận lại.');
+    load();
+  };
+  const run = async (fn, ok) => {
+    setError('');
+    setMsg('');
+    try {
+      await fn();
+      if (ok) done(ok);
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
+  if (!item) return error ? <Alerts error={error} /> : <p>Đang tải...</p>;
+
+  const isRequester = item.requesterId === user.id;
+  const can = item.can || {};
+  const unclassified = !item.parts.length && item.status === 'MOI_NHAN';
+  const rounds = [...new Set(item.files.map((f) => f.round))].sort((a, b) => b - a);
+  const merged = item.mergedInto?.id ?? item.mergedInto;
+  const info = [
+    ['Người đề xuất', `${item.requesterName || '-'}${item.division ? ` (${item.division})` : ''}`],
+    ['Loại hồ sơ', docLabel(meta, item.docType)],
+    ['Kênh', CHANNEL_LABEL[item.channel] || item.channel],
+    ['Vòng hiện tại', item.round],
+    ['Hạn rà soát', dateTime(item.dueAt)],
+    ['Cần ký trước', day(item.neededBy)],
+    ['Mã yêu cầu mua sắm', item.prCode],
+    ['Mã ngân sách / chi phí', item.budgetCode],
+    ['Giá trị', item.amount === null || item.amount === undefined ? null : `${money(item.amount)} ${item.currency || ''}`],
+    ['Nhà cung cấp', item.supplierName],
+    ['Ngày tạo', dateTime(item.createdAt)],
+  ];
+  const open = (type, extra) => () => { setMsg(''); setError(''); setDialog({ type, ...extra }); };
+  const common = { item, onClose: close, onDone: done };
+
+  return (
+    <>
+      <PageHead title={`${item.code} - ${item.title}`} note={<Link to={isRequester ? '/review' : '/review/queue'}>‹ Về danh sách</Link>}>
+        {can.supplement && <button disabled={!meta} onClick={open('version')}>Nộp bản mới</button>}
+        {can.uploadReview && <button disabled={!meta} onClick={open('reviewFiles')}>Tải bản góp ý</button>}
+        {/* Contract không có cờ riêng cho phân loại: theo quyền điều phối, máy chủ vẫn kiểm tra. */}
+        {unclassified && hasPermission('review.coordinate') && <button onClick={open('classify')}>Phân loại</button>}
+        {!unclassified && can.addPart && <button className="outline" onClick={open('addPart')}>Thêm phần rà soát</button>}
+        {can.merge && <button className="outline" onClick={open('merge')}>Gộp hồ sơ</button>}
+        {can.reopen && <button className="outline" onClick={open('reopen')}>Mở lại</button>}
+        {can.withdraw && <button className="danger" onClick={open('withdraw')}>Rút hồ sơ</button>}
+      </PageHead>
+      <Alerts error={error} msg={msg} />
+
+      <div className="card">
+        <p>
+          <Badge status={item.status} />
+          {item.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
+          {item.urgent && <span className="badge TU_CHOI">Khẩn</span>}
+          {item.urgentReason && <span className="muted">{item.urgentReason}</span>}
+        </p>
+        {merged && <p>Đã gộp vào <Link to={`/review/cases/${merged}`}>hồ sơ gốc</Link>.</p>}
+        <dl className="info-grid">
+          {info.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '-'}</dd></div>)}
+        </dl>
+      </div>
+
+      <div className="grid-2">
+        <div>
+          <div className="card">
+            <h3>Tài liệu</h3>
+            {!rounds.length && <p className="muted">Chưa có tài liệu.</p>}
+            {rounds.map((round) => (
+              <section key={round}>
+                <h4>Vòng {round}{round === item.round ? ' (hiện tại)' : ''}</h4>
+                {item.files.filter((f) => f.round === round).sort((a, b) => a.name.localeCompare(b.name) || a.seq - b.seq).map((f) => {
+                  const scan = SCAN_LABEL[f.scanStatus] || (f.scanStatus && ['PENDING', f.scanStatus]);
+                  return (
+                    <div key={f.id} className="file-row">
+                      <div>
+                        <b>{f.name}</b> <span className="badge">{f.versionLabel}</span>
+                        <Visibility value={f.visibility} />
+                        {f.stale && <span className="badge BO_SUNG">Dựa trên bản cũ</span>}
+                        {scan && <span className={`badge ${scan[0]}`}>{scan[1]}</span>}
+                        <small title={f.sha256}>{f.uploadedByName} · {CHANNEL_LABEL[f.channel] || f.channel} · {dateTime(f.createdAt)} · {fileSize(f.size)}</small>
+                      </div>
+                      <button type="button" className="outline" onClick={() => void run(() => downloadFile(f.id))}>Tải về</button>
+                    </div>
+                  );
+                })}
+              </section>
+            ))}
+          </div>
+
+          <div className="card">
+            <h3>Trao đổi</h3>
+            {!item.messages.length && <p className="muted">Chưa có trao đổi.</p>}
+            <ol className="timeline">
+              {item.messages.map((m) => (
+                <li key={m.id} className={m.visibility === 'SHARED' ? 'shared' : 'internal'}>
+                  <b>{m.authorName}</b> <Visibility value={m.visibility} />
+                  <small>{CHANNEL_LABEL[m.channel] || m.channel} · {dateTime(m.createdAt)}</small>
+                  <div className="pre">{m.body}</div>
+                </li>
+              ))}
+            </ol>
+            {can.comment && <CommentBox item={item} isRequester={isRequester} onDone={done} onError={setError} />}
+          </div>
+        </div>
+
+        <div>
+          {!item.parts.length && <div className="card muted">{unclassified ? 'Hồ sơ chờ phân loại, chưa có phiếu rà soát.' : 'Không có phiếu rà soát.'}</div>}
+          {item.parts.map((p) => (
+            <div key={p.id} className="card">
+              <h3>Phần {PART_LABEL[p.part] || p.part}</h3>
+              <p>
+                <Badge status={p.status} />
+                {p.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
+              </p>
+              <small>Người phụ trách: {p.assigneeName || 'chưa phân công'} · Hạn: {dateTime(p.dueAt)}</small>
+              <div className="form-actions">
+                {p.canClaim && <button className="outline" onClick={() => void run(() => api(`/review/parts/${p.id}/claim`, { method: 'POST' }), 'Đã nhận việc.')}>Nhận việc</button>}
+                {p.canAssign && <button className="outline" onClick={open('assign', { part: p })}>Phân công</button>}
+                {p.canDecide && <button onClick={open('decide', { part: p, round: item.round })}>Kết luận</button>}
+              </div>
+            </div>
+          ))}
+
+          <div className="card">
+            <h3>Lịch sử kết luận</h3>
+            {!item.decisions.length && <p className="muted">Chưa có kết luận nào được công bố.</p>}
+            <ol className="timeline">
+              {item.decisions.map((d, i) => (
+                <li key={i}>
+                  <b>{PART_LABEL[d.part] || d.part}</b> <Badge status={d.result} />
+                  {!d.valid && <span className="badge CANCELLED">Hết hiệu lực</span>}
+                  <small>Vòng {d.round} · {d.byName} · {dateTime(d.at)}</small>
+                  {d.reason && <div className="pre">{d.reason}</div>}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} />}
+      {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} review />}
+      {dialog?.type === 'classify' && <ClassifyModal {...common} meta={meta} />}
+      {dialog?.type === 'addPart' && <AddPartModal {...common} />}
+      {dialog?.type === 'merge' && <MergeModal {...common} />}
+      {dialog?.type === 'assign' && <AssignModal part={dialog.part} onClose={close} onDone={done} />}
+      {dialog?.type === 'decide' && <DecisionModal {...common} part={dialog.part} round={dialog.round} onStale={stale} />}
+      {dialog?.type === 'reopen' && (
+        <ReasonModal title="Mở lại hồ sơ" note="Kết luận cũ vẫn giữ trong lịch sử; người đề xuất được báo." path={`/review/cases/${item.id}/reopen`} ok="Đã mở lại hồ sơ." onClose={close} onDone={done} />
+      )}
+      {dialog?.type === 'withdraw' && (
+        <ReasonModal title="Rút hồ sơ" note="Hồ sơ chuyển sang Đã hủy và đóng mọi phiếu rà soát." path={`/review/cases/${item.id}/withdraw`} ok="Đã rút hồ sơ." onClose={close} onDone={done} />
+      )}
+    </>
+  );
+}
+
+export default function ReviewCase() {
+  const { id } = useParams();
+  return <CaseView key={id} id={id} />;
+}

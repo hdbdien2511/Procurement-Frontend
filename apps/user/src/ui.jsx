@@ -59,7 +59,7 @@ export const Req = () => <b className="req" title="Bắt buộc nhập"> *</b>;
 const raw = (col, row) => (col.value ? col.value(row) : row[col.key]);
 
 // Bảng chuẩn: tìm kiếm, sắp xếp theo cột, phân trang, xuất CSV.
-export function DataTable({ columns, rows, rowKey = 'id', actions, filters, exportName, empty = 'Chưa có dữ liệu.' }) {
+export function DataTable({ columns, rows, rowKey = 'id', actions, filters, exportName, rowClass, empty = 'Chưa có dữ liệu.' }) {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(null);
   const [page, setPage] = useState(0);
@@ -114,7 +114,7 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
           </thead>
           <tbody>
             {shown.map((r) => (
-              <tr key={r[rowKey]}>
+              <tr key={r[rowKey]} className={rowClass?.(r) || undefined}>
                 {columns.map((c) => <td key={c.key} className={c.num ? 'num' : ''}>{c.render ? c.render(r) : raw(c, r)}</td>)}
                 {actions && <td className="actions">{actions(r)}</td>}
               </tr>

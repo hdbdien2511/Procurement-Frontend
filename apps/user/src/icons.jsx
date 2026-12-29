@@ -26,6 +26,7 @@ const PATHS = {
   history: 'M4 12a8 8 0 1 0 3-6L4 8M4 4v4h4M12 8v5l3 2',
   money: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9h.01M18 15h.01',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
 };
 
 export function Icon({ name, size = 20 }) {

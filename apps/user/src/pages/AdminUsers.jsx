@@ -4,7 +4,7 @@ import { useAuth } from '../auth';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 
-const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '' };
+const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
 const SYSTEM_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const systemRoleOf = (u) => u.roles.find((r) => SYSTEM_ROLES.includes(r)) || '';
 
@@ -42,12 +42,12 @@ export default function AdminUsers() {
 
   const save = (e) => {
     e.preventDefault();
-    const { id, username, password, fullName, systemRole, roles, divisions, active, department, employeeCode } = form;
+    const { id, username, password, fullName, systemRole, roles, divisions, active, department, employeeCode, email } = form;
     if (!manage) {
       void run(() => api(`/admin/users/${id}/access`, { method: 'PUT', body: { roles, divisions } }), 'Đã cập nhật phân quyền.');
       return;
     }
-    const account = { fullName, active, systemRole: systemRole || null, department: department || null, employeeCode: employeeCode || null };
+    const account = { fullName, active, systemRole: systemRole || null, department: department || null, employeeCode: employeeCode || null, email: email?.trim() || null };
     void run(
       () => (id
         ? api(`/admin/users/${id}`, { method: 'PUT', body: account })
@@ -67,7 +67,7 @@ export default function AdminUsers() {
     if (u.active && !window.confirm(`Vô hiệu hóa tài khoản ${u.username}? Người này sẽ không đăng nhập được.`)) return;
     const body = {
       fullName: u.fullName, active: !u.active, systemRole: systemRoleOf(u) || null,
-      department: u.department || null, employeeCode: u.employeeCode || null,
+      department: u.department || null, employeeCode: u.employeeCode || null, email: u.email || null,
     };
     void run(() => api(`/admin/users/${u.id}`, { method: 'PUT', body }), u.active ? 'Đã vô hiệu hóa tài khoản.' : 'Đã kích hoạt lại tài khoản.');
   };
@@ -97,6 +97,7 @@ export default function AdminUsers() {
   const columns = [
     { key: 'username', label: 'Tên đăng nhập' },
     { key: 'fullName', label: 'Họ tên' },
+    { key: 'email', label: 'Email', value: (u) => u.email || '' },
     { key: 'department', label: 'Phòng ban', value: (u) => u.department || '' },
     { key: 'groupName', label: 'Khối', value: (u) => u.groupName || '' },
     { key: 'roles', label: 'Vai trò', value: roleNames },
@@ -166,6 +167,7 @@ export default function AdminUsers() {
                 {!form.id && <label><span>Tên đăng nhập<Req /></span><input required value={form.username} onChange={set('username')} /></label>}
                 <label><span>Họ tên<Req /></span><input required value={form.fullName} onChange={set('fullName')} /></label>
                 {!form.id && <label><span>Mật khẩu tạm<Req /></span><input required type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></label>}
+                <label>Email<input type="email" value={form.email || ''} maxLength={254} onChange={set('email')} placeholder="dùng cho cổng rà soát hồ sơ" /></label>
                 <label>Phòng ban
                   <select value={form.department || ''} onChange={set('department')}>
                     <option value="">-- chưa chọn --</option>

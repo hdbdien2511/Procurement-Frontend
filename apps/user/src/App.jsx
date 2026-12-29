@@ -27,6 +27,11 @@ import Login from './pages/LoginStatic';
 import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
 import ReportBug from './pages/ReportBug';
+import ReviewCase from './pages/ReviewCase';
+import ReviewMail from './pages/ReviewMail';
+import ReviewMine from './pages/ReviewMine';
+import ReviewQueue from './pages/ReviewQueue';
+import ReviewTemplates from './pages/ReviewTemplates';
 import Roles from './pages/Roles';
 import SupplierLists from './pages/SupplierLists';
 import Suppliers from './pages/Suppliers';
@@ -40,6 +45,7 @@ export default function App() {
   const [theme, toggleTheme] = useTheme();
   const [notices, setNotices] = useState([]);
   const [pending, setPending] = useState(0);
+  const [reviewPending, setReviewPending] = useState(0);
   const [reporting, setReporting] = useState(false);
   const { pathname } = useLocation();
   const closeReport = useCallback(() => setReporting(false), []);
@@ -66,11 +72,30 @@ export default function App() {
       .catch(() => setPending(0));
   }, [user, pathname]);
 
+  useEffect(() => {
+    if (!user) {
+      setReviewPending(0);
+      return;
+    }
+    // Một hồ sơ có thể nằm ở cả hai danh sách: đếm theo id.
+    Promise.all([
+      can('review.submit') ? api('/review/cases?scope=mine') : [],
+      can('review.finance', 'review.legal', 'review.coordinate') ? api('/review/cases?scope=queue') : [],
+    ])
+      .then((lists) => setReviewPending(new Set(lists.flat().filter((c) => c.needsMyAction).map((c) => c.id)).size))
+      .catch(() => setReviewPending(0));
+  }, [user, pathname]);
+
   if (loading) return <main>Đang tải...</main>;
   if (!user) return <Login />;
 
   const canBudget = can('budget_plan.view');
   const canControl = can('budget_control.view');
+  const canQueue = can('review.finance', 'review.legal', 'review.coordinate', 'review.audit');
+  const canReview = canQueue || can('review.submit');
+  const waiting = pending + reviewPending;
+  const reviewHome = canQueue ? '/review/queue' : '/review';
+  const bellTo = canControl && (pending > 0 || !reviewPending) ? '/dashboard' : reviewHome;
 
   const sections = [
     ['Ngân sách', [
@@ -88,6 +113,12 @@ export default function App() {
       ['/supplier-lists', 'NCC theo Phòng ban', 'list', can('supplier_list.view'), <SupplierLists />],
       ['/evaluations', 'Đánh giá NCC', 'check', isBusiness || can('supplier_evaluation.view'), <Evaluations />],
       ['/criteria', 'Tiêu chí đánh giá', 'list', can('supplier.view', 'supplier_eval.manage'), <Criteria />],
+    ]],
+    ['Rà soát hồ sơ', [
+      ['/review', 'Hồ sơ của tôi', 'file', can('review.submit'), <ReviewMine />],
+      ['/review/queue', 'Hàng chờ rà soát', 'check', canQueue, <ReviewQueue />],
+      ['/review/templates', 'Cấu hình mẫu thư', 'list', can('review.coordinate'), <ReviewTemplates />],
+      ['/review/mail', 'Thư (giả lập)', 'mail', can('review.coordinate'), <ReviewMail />],
     ]],
     ['Quản trị', [
       ['/quan-tri/users', 'Người dùng', 'users', can('user.manage', 'access.assign'), <AdminUsers />],
@@ -108,7 +139,10 @@ export default function App() {
     .filter(([, list]) => list.length);
 
   const items = sections.flatMap(([, list]) => list);
-  const title = items.find(([path]) => pathname.startsWith(path))?.[1] || 'eProcurement';
+  // Lấy đường dẫn khớp dài nhất vì '/review' là tiền tố của '/review/queue'.
+  const title = pathname.startsWith('/review/cases/')
+    ? 'Chi tiết hồ sơ rà soát'
+    : items.filter(([path]) => pathname.startsWith(path)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'eProcurement';
 
   const toggle = () => {
     localStorage.setItem(COLLAPSE_KEY, collapsed ? '0' : '1');
@@ -127,7 +161,7 @@ export default function App() {
             <div key={name}>
               <h4>{name}</h4>
               {list.map(([path, label, icon]) => (
-                <NavLink key={path} to={path} className="nav-item" title={label}>
+                <NavLink key={path} to={path} end={path === '/review'} className="nav-item" title={label}>
                   <Icon name={icon} size={18} /><span>{label}</span>
                 </NavLink>
               ))}
@@ -147,9 +181,9 @@ export default function App() {
           <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
-          {canControl && (
-            <Link className="icon-btn bell" to="/dashboard" title={`${pending} hồ sơ chờ bạn duyệt`} aria-label={`${pending} hồ sơ chờ bạn duyệt`}>
-              <Icon name="bell" />{pending > 0 && <b>{pending}</b>}
+          {(canControl || canReview) && (
+            <Link className="icon-btn bell" to={bellTo} title={`${waiting} hồ sơ chờ bạn xử lý`} aria-label={`${waiting} hồ sơ chờ bạn xử lý`}>
+              <Icon name="bell" />{waiting > 0 && <b>{waiting}</b>}
             </Link>
           )}
           <div className="user">
@@ -169,6 +203,7 @@ export default function App() {
           <Routes>
             {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
             {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
+            {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
             <Route path="/password" element={<ChangePassword />} />
             <Route path="*" element={<Navigate to={items[0][0]} replace />} />
           </Routes>
