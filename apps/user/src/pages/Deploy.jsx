@@ -70,10 +70,15 @@ export default function Deploy() {
 
   const stale = Date.now() - new Date(data.checkedAt) > 15 * 60000;
   const isProd = data.env === 'prod';
+  const newest = data.releases[0]?.version;
+  const askDeploy = (version) => setAction({ action: 'deploy', version });
 
   return (
     <>
       <PageHead title="Phiên bản và triển khai" note={`Môi trường ${isProd ? 'Prod' : 'Dev'} · kiểm tra lần cuối ${when(data.checkedAt)}`}>
+        {newest && newest !== data.current && (
+          <button disabled={busy || waiting} onClick={() => askDeploy(newest)}>Cập nhật lên {newest}</button>
+        )}
         <button className="outline" disabled={busy || waiting} onClick={() => void send({ action: 'check' }, 'Đã yêu cầu kiểm tra bản mới.')}>Kiểm tra bản mới</button>
         {!isProd && (
           <button className="outline" disabled={busy || waiting} onClick={() => setAction({ action: 'auto', enabled: !data.auto })}>
@@ -100,14 +105,12 @@ export default function Deploy() {
           <details key={r.version} className="version-item">
             <summary>
               <b>{r.version}</b> <span className="muted">{when(r.date)}</span>
-              {r.version === data.current && <Badge status="ACTIVE" />}
+              {r.version === data.current
+                ? <Badge status="ACTIVE" />
+                /* Nằm trong summary: chặn mặc định để bấm nút không đóng mở phần chi tiết. */
+                : <button type="button" className="outline version-run" disabled={busy || waiting} onClick={(e) => { e.preventDefault(); askDeploy(r.version); }}>Cập nhật</button>}
             </summary>
             <Changes changes={r.changes} migrations={r.migrations} />
-            {r.version !== data.current && (
-              <div className="form-actions">
-                <button disabled={busy || waiting} onClick={() => setAction({ action: 'deploy', version: r.version })}>Triển khai {r.version}</button>
-              </div>
-            )}
           </details>
         ))}
       </div>

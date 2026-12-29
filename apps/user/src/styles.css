@@ -402,3 +402,5 @@ button, .btn, input, select, textarea { transition: background-color .15s, borde
 button.lang-switch:hover:not(:disabled) { background: var(--accent-soft-bg); }
 .ls-page .lang-switch { position: absolute; top: 16px; right: 16px; z-index: 2; }
 .ls-page { position: relative; }
+
+.version-item summary .version-run { float: right; margin-top: -4px; padding: 4px 14px; }

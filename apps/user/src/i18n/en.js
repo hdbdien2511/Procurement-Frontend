@@ -1,6 +1,6 @@
 // Khóa là câu tiếng Việt gốc trong mã (Frontend và thông báo lỗi Backend).
 export default {
-  "Xem": "View",
+  "Cập nhật lên": "Update to",
   "Phiếu dự toán chờ bạn duyệt": "Budget requests awaiting your approval",
   "Đề nghị điều chỉnh chờ bạn duyệt": "Adjustment requests awaiting your approval",
   "Nhà cung cấp chờ bạn duyệt": "Suppliers awaiting your approval",
