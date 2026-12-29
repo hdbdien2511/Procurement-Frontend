@@ -124,7 +124,7 @@ export default function AdminUsers() {
   return (
     <>
       <PageHead title="Người dùng và phân quyền" note={`${data.users.length} tài khoản`}>
-        {manage && <button onClick={() => setForm(EMPTY)}>+ Thêm người dùng</button>}
+        {manage && <button onClick={() => { setError(''); setMsg(''); setForm(EMPTY); }}>+ Thêm người dùng</button>}
       </PageHead>
       <Alerts error={form ? '' : error} msg={msg} />
       {manage && !data.users.some((u) => u.active && u.roles.includes('ADMIN')) && (
@@ -153,11 +153,11 @@ export default function AdminUsers() {
         actions={(u) => {
           if (u.id === user.id) return null;
           if (!manage) {
-            return systemRoleOf(u) ? null : <button className="outline" onClick={() => setForm({ ...EMPTY, ...u })}>Phân quyền</button>;
+            return systemRoleOf(u) ? null : <button className="outline" onClick={() => { setError(''); setMsg(''); setForm({ ...EMPTY, ...u }); }}>Phân quyền</button>;
           }
           return (
             <>
-              <button className="outline" onClick={() => setForm({ ...EMPTY, ...u, systemRole: systemRoleOf(u) })}>Sửa</button>
+              <button className="outline" onClick={() => { setError(''); setMsg(''); setForm({ ...EMPTY, ...u, systemRole: systemRoleOf(u) }); }}>Sửa</button>
               <button className="outline" onClick={() => resetPassword(u)}>Mật khẩu</button>
               <button className={u.active ? 'danger' : 'outline'} onClick={() => toggleActive(u)}>{u.active ? 'Vô hiệu hóa' : 'Kích hoạt'}</button>
               <button className="danger" onClick={() => remove(u)}>Xóa</button>

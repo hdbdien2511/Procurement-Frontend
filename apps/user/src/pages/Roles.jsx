@@ -92,7 +92,7 @@ export default function Roles() {
   return (
     <>
       <PageHead title="Vai trò và quyền" note="SUPER_ADMIN và ADMIN là vai trò hệ thống, không sửa được.">
-        <button onClick={() => { setForm(EMPTY); setMsg(''); }}>+ Thêm vai trò</button>
+        <button onClick={() => { setForm(EMPTY); setError(''); setMsg(''); }}>+ Thêm vai trò</button>
       </PageHead>
       <Alerts error={form ? '' : error} msg={msg} />
       <div className="tabs">
@@ -125,7 +125,7 @@ export default function Roles() {
         exportName="vai-tro"
         actions={(r) => !r.isSystem && (
           <>
-            <button className="outline" onClick={() => { setForm({ ...r, isNew: false }); setMsg(''); }}>Phân quyền</button>
+            <button className="outline" onClick={() => { setForm({ ...r, isNew: false }); setError(''); setMsg(''); }}>Phân quyền</button>
             <button className="danger" onClick={() => remove(r)}>Xóa</button>
           </>
         )}

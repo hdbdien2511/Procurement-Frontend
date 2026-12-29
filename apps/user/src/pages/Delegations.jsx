@@ -73,7 +73,7 @@ export default function Delegations() {
   return (
     <>
       <PageHead title="Ủy quyền phê duyệt" note="Người nhận chỉ duyệt thay trong thời hạn, không duyệt hồ sơ do mình hoặc người ủy quyền lập.">
-        {data.roles.length > 0 && <button onClick={() => { setForm({ ...EMPTY, roleCode: data.roles[0].code }); setMsg(''); }}>+ Ủy quyền</button>}
+        {data.roles.length > 0 && <button onClick={() => { setForm({ ...EMPTY, roleCode: data.roles[0].code }); setError(''); setMsg(''); }}>+ Ủy quyền</button>}
       </PageHead>
       <Alerts error={form ? '' : error} msg={msg} />
       <DataTable

@@ -82,7 +82,7 @@ export default function Catalog() {
   return (
     <>
       <PageHead title="Danh mục" note={isMoney ? 'Tỷ giá được chụp lại vào từng dòng ngân sách khi lưu.' : 'Mã đã sử dụng chỉ có thể ngừng dùng.'}>
-        <button onClick={() => setForm({ isNew: true, code: '', name: '', rate: '', active: true })}>+ Thêm {title.toLowerCase()}</button>
+        <button onClick={() => { setError(''); setMsg(''); setForm({ isNew: true, code: '', name: '', rate: '', active: true }); }}>+ Thêm {title.toLowerCase()}</button>
       </PageHead>
       <div className="tabs">
         {KINDS.map((k) => (
@@ -98,7 +98,7 @@ export default function Catalog() {
         exportName={`danh-muc-${path}`}
         actions={(r) => (
           <>
-            <button className="outline" onClick={() => setForm({ ...r, isNew: false })}>Sửa</button>
+            <button className="outline" onClick={() => { setError(''); setMsg(''); setForm({ ...r, isNew: false }); }}>Sửa</button>
             {r.code !== 'VND' && <button className="outline" onClick={() => void run(() => api(`${base}/${r.code}`, { method: 'PUT', body: payload({ ...r, active: !r.active }) }), 'Đã cập nhật.')}>{r.active ? 'Ngừng dùng' : 'Dùng lại'}</button>}
             {r.code !== 'VND' && <button className="danger" onClick={() => remove(r)}>Xóa</button>}
           </>
