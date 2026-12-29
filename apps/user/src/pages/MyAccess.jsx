@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ROLE_ABOUT, SCREEN_ABOUT } from '../about';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from '../icons';
@@ -53,6 +54,28 @@ export default function MyAccess({ sections }) {
         </dl>
       </div>
 
+      {detail.roleDetails.length > 0 && (
+        <>
+          <h3>Vai trò của bạn nghĩa là gì</h3>
+          <div className="access-grid">
+            {detail.roleDetails.map((r) => (
+              <div className="card" key={r.code}>
+                <b>{roleName(r.code, detail.roleDetails)}</b>
+                <p className="about">{ROLE_ABOUT[r.code] || r.name}</p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <details className="card">
+        <summary>Xem mô tả tất cả vai trò trong hệ thống</summary>
+        <dl className="role-guide">
+          {Object.entries(ROLE_ABOUT).map(([code, text]) => (
+            <div key={code}><dt>{roleName(code, detail.roleDetails)}</dt><dd>{text}</dd></div>
+          ))}
+        </dl>
+      </details>
+
       <h3>Chức năng bạn mở được</h3>
       <div className="access-grid">
         {sections.map(([name, list]) => (
@@ -60,7 +83,10 @@ export default function MyAccess({ sections }) {
             <h4>{name}</h4>
             <ul className="access-list">
               {list.map(([path, label, icon]) => (
-                <li key={path}><Link to={path}><Icon name={icon} size={16} /> <span>{label}</span></Link></li>
+                <li key={path}>
+                  <Link to={path}><Icon name={icon} size={16} /> <span>{label}</span></Link>
+                  <small>{SCREEN_ABOUT[path]}</small>
+                </li>
               ))}
             </ul>
           </div>

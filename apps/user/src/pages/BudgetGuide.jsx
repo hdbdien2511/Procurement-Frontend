@@ -23,6 +23,8 @@ const PAGES = {
   '/ledger': [[3], 'Lịch sử từng lần tăng, giảm, tạm giữ, thực chi.', 'Dùng khi cần giải thích vì sao số còn lại thay đổi.'],
 };
 
+export const canBudgetGuide = (path) => Boolean(PAGES[path]);
+
 export default function BudgetGuide({ path, allowed }) {
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === '1');
   const page = PAGES[path];

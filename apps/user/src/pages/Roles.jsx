@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ROLE_ABOUT } from '../about';
 import { api, money } from '../api';
 import { ROLE_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
@@ -75,6 +76,7 @@ export default function Roles() {
   const columns = [
     { key: 'code', label: 'Mã vai trò' },
     { key: 'name', label: 'Tên', value: nameOf },
+    { key: 'about', label: 'Mô tả', value: (r) => ROLE_ABOUT[r.code] || '-' },
     { key: 'count', label: 'Số quyền', num: true, value: (r) => r.permissions.length },
     { key: 'userCount', label: 'Người giữ', num: true },
     { key: 'limits', label: 'Hạn mức', value: (r) => Object.entries(r.limits).map(([t, v]) => `${TYPE_LABEL[t]}: ${money(v)}`).join('; ') },
@@ -133,6 +135,7 @@ export default function Roles() {
       {form && (
         <Modal title={form.isNew ? 'Vai trò mới' : `Vai trò ${form.code}`} wide onClose={close}>
           <form className="form-grid" onSubmit={save}>
+            {ROLE_ABOUT[form.code] && <p className="full about">{ROLE_ABOUT[form.code]}</p>}
             {form.isNew && <label><span>Mã vai trò<Req /></span><input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>}
             <label><span>Tên<Req /></span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
             <div className="full checks">

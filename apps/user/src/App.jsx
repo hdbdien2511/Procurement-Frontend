@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { SCREEN_ABOUT } from './about';
 import { api } from './api';
 import logo from './assets/hsc-logo.png';
 import { useAuth } from './auth';
@@ -8,7 +9,7 @@ import { Icon } from './icons';
 import { ROLE_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
 import Bell from './Bell';
-import BudgetGuide from './pages/BudgetGuide';
+import BudgetGuide, { canBudgetGuide } from './pages/BudgetGuide';
 import MyAccess from './pages/MyAccess';
 import { COMMIT } from './version';
 import Adjustments from './pages/Adjustments';
@@ -225,6 +226,8 @@ export default function App() {
             <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
           ))}
           <BudgetGuide path={pathname} allowed={items.map(([path]) => path)} />
+          {/* Trang ngân sách đã có thanh hướng dẫn riêng ở trên. */}
+          {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
           <div className="page" key={pathname}>
             <Routes>
               {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
