@@ -10,6 +10,7 @@ export const STATUS_LABEL = {
   NEW: 'Mới',
   IN_PROGRESS: 'Đang xử lý',
   RESOLVED: 'Đã xử lý',
+  NEED_INFO: 'Chờ bổ sung',
   CLOSED: 'Đóng',
   MOI_NHAN: 'Mới nhận',
   DANG_REVIEW: 'Đang rà soát',

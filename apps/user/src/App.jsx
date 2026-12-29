@@ -47,6 +47,7 @@ export default function App() {
   const [notices, setNotices] = useState([]);
   const [pending, setPending] = useState(0);
   const [reviewPending, setReviewPending] = useState(0);
+  const [feedbackPending, setFeedbackPending] = useState(0);
   const [reporting, setReporting] = useState(false);
   const { pathname } = useLocation();
   const closeReport = useCallback(() => setReporting(false), []);
@@ -87,6 +88,16 @@ export default function App() {
       .catch(() => setReviewPending(0));
   }, [user, pathname]);
 
+  useEffect(() => {
+    if (!user) {
+      setFeedbackPending(0);
+      return;
+    }
+    api('/feedback')
+      .then((list) => setFeedbackPending(list.filter((f) => f.needsMyAction).length))
+      .catch(() => setFeedbackPending(0));
+  }, [user, pathname, reporting]);
+
   if (loading) return <main><Skeleton /></main>;
   if (!user) return <Login />;
 
@@ -94,9 +105,10 @@ export default function App() {
   const canControl = can('budget_control.view');
   const canQueue = can('review.finance', 'review.legal', 'review.coordinate', 'review.audit');
   const canReview = canQueue || can('review.submit');
-  const waiting = pending + reviewPending;
+  const waiting = pending + reviewPending + feedbackPending;
   const reviewHome = canQueue ? '/review/queue' : '/review';
-  const bellTo = canControl && (pending > 0 || !reviewPending) ? '/dashboard' : reviewHome;
+  let bellTo = canControl && (pending > 0 || !reviewPending) ? '/dashboard' : reviewHome;
+  if (!pending && !reviewPending && feedbackPending) bellTo = '/feedback';
 
   const sections = [
     ['Ngân sách', [
@@ -165,6 +177,7 @@ export default function App() {
               {list.map(([path, label, icon]) => (
                 <NavLink key={path} to={path} end={path === '/review'} className="nav-item" title={label}>
                   <Icon name={icon} size={18} /><span>{label}</span>
+                  {path === '/feedback' && feedbackPending > 0 && <span className="count">{feedbackPending}</span>}
                 </NavLink>
               ))}
             </div>
@@ -183,7 +196,7 @@ export default function App() {
           <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
-          {(canControl || canReview) && (
+          {(canControl || canReview || feedbackPending > 0) && (
             <Link className="icon-btn bell" to={bellTo} title={`${waiting} hồ sơ chờ bạn xử lý`} aria-label={`${waiting} hồ sơ chờ bạn xử lý`}>
               <Icon name="bell" />{waiting > 0 && <b>{waiting}</b>}
             </Link>
