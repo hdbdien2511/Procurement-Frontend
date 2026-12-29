@@ -107,7 +107,7 @@ export default function Dashboard() {
       .catch(() => setPending([]));
   }, []);
 
-  if (error) return <div className="error">{error}</div>;
+  if (error) return <div className="alert error">{error}</div>;
   if (!data) return <Skeleton />;
 
   const years = [...new Set(data.rows.map((r) => r.year))].sort((a, b) => b - a);

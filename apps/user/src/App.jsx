@@ -17,7 +17,6 @@ import AdminUsers from './pages/AdminUsers';
 import Announcements from './pages/Announcements';
 import AuditLog from './pages/AuditLog';
 import Catalog from './pages/Catalog';
-import ChangePassword from './pages/ChangePassword';
 import Delegations from './pages/Delegations';
 import Deploy from './pages/Deploy';
 import Consolidation from './pages/Consolidation';
@@ -164,7 +163,7 @@ export default function App() {
     .filter(([, list]) => list.length);
 
   // Trang quyền liệt kê các chức năng ở trên nên được thêm sau.
-  const myAccess = ['/my-access', 'Quyền của tôi', 'lock', true, <MyAccess sections={sections} />];
+  const myAccess = ['/my-access', 'Tài khoản của tôi', 'lock', true, <MyAccess sections={sections} />];
   const items = [...sections.flatMap(([, list]) => list), myAccess];
   // Lấy đường dẫn khớp dài nhất vì '/review' là tiền tố của '/review/queue'.
   const title = pathname.startsWith('/review/cases/')
@@ -211,14 +210,13 @@ export default function App() {
           </button>
           <LangSwitch />
           <Bell items={todo} />
-          <Link className="user" to="/my-access" title="Xem quyền của tôi">
+          <Link className="user" to="/my-access" title="Tài khoản của tôi">
             <span className="avatar">{user.fullName.trim().charAt(0)}</span>
             <span>
               {user.fullName.replace(/\s*\(.*\)$/, '')}
               <small>{user.roles.map((r) => ROLE_LABEL[r] || r).join(', ')}</small>
             </span>
           </Link>
-          <Link className="icon-btn" to="/password" title="Đổi mật khẩu" aria-label="Đổi mật khẩu"><Icon name="key" /></Link>
           <button type="button" className="icon-btn" onClick={() => void logout()} title="Đăng xuất" aria-label="Đăng xuất"><Icon name="logout" /></button>
         </header>
         <main>
@@ -233,7 +231,7 @@ export default function App() {
               {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
               {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
               {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
-              <Route path="/password" element={<ChangePassword />} />
+              <Route path="/password" element={<Navigate to="/my-access" replace />} />
               <Route path="*" element={<Navigate to={items[0][0]} replace />} />
             </Routes>
           </div>

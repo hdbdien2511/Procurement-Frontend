@@ -48,5 +48,23 @@ export const SCREEN_ABOUT = {
   '/quan-tri/monitoring': 'Tình trạng máy chủ, cơ sở dữ liệu và sao lưu.',
   '/quan-tri/audit': 'Ai đã làm gì, lúc nào.',
   '/feedback': 'Theo dõi các lỗi đã báo và kết quả xử lý.',
-  '/my-access': 'Bạn đang là ai, mở được chức năng nào và đã đăng nhập thế nào.',
+  '/my-access': 'Thông tin, mật khẩu, vai trò và chức năng bạn được dùng.',
 };
+
+export const ROLE_GROUPS = [
+  ['Đơn vị sử dụng', ['REQUESTER', 'BUDGET_OWNER']],
+  ['Mua sắm', ['BMS_OFFICER', 'BMS_MANAGER']],
+  ['Tài chính', ['FAD_BUDGET', 'FAD_CHECKER_1', 'FAD_CHECKER_2', 'FAD_ACCOUNTANT', 'FAD_TREASURY']],
+  ['Pháp chế và rà soát', ['LEGAL_REVIEWER', 'REVIEW_LEAD', 'DOMAIN_EXPERT']],
+  ['Phê duyệt và giám sát', ['APPROVER', 'EXECUTIVE', 'INTERNAL_AUDITOR']],
+  ['Quản trị hệ thống', ['SUPER_ADMIN', 'ADMIN']],
+];
+
+// Trả về [[tên nhóm, vai trò[]]], bỏ nhóm rỗng. Vai trò tự tạo vào nhóm "Vai trò khác".
+export function groupRoles(roles) {
+  const known = ROLE_GROUPS.flatMap(([, codes]) => codes);
+  return [
+    ...ROLE_GROUPS.map(([name, codes]) => [name, codes.map((c) => roles.find((r) => r.code === c)).filter(Boolean)]),
+    ['Vai trò khác', roles.filter((r) => !known.includes(r.code))],
+  ].filter(([, list]) => list.length);
+}

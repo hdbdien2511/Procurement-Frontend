@@ -41,7 +41,7 @@ export default function PlanDetail() {
     }
   };
 
-  if (!d || !user) return <>{error ? <div className="error">{error}</div> : <Skeleton />}</>;
+  if (!d || !user) return <>{error ? <div className="alert error">{error}</div> : <Skeleton />}</>;
 
   const editable = ['DRAFT', 'RETURNED'].includes(d.status) && can('budget_plan.edit');
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
@@ -83,8 +83,8 @@ export default function PlanDetail() {
         </p>
       )}
       {d.note && <p className="muted">{d.note}</p>}
-      {error && <div className="error">{error}</div>}
-      {msg && <div className="ok">{msg}</div>}
+      {error && <div className="alert error">{error}</div>}
+      {msg && <div className="alert ok">{msg}</div>}
 
       {editable && catalog ? (
         <div className="card">

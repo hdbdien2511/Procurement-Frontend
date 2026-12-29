@@ -1,4 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useLocation } from 'react-router-dom';
+import { SCREEN_ABOUT } from './about';
 import { tr } from './i18n';
 import { isReading, onReading } from './api';
 import { Icon } from './icons';
@@ -122,7 +124,7 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
           <tbody>
             {shown.map((r) => (
               <tr key={r[rowKey]} className={rowClass?.(r) || undefined}>
-                {columns.map((c) => <td key={c.key} className={c.num ? 'num' : ''}>{c.render ? c.render(r) : raw(c, r)}</td>)}
+                {columns.map((c) => <td key={c.key} className={c.num ? 'num' : c.wrap ? 'wrap' : ''}>{c.render ? c.render(r) : raw(c, r)}</td>)}
                 {actions && <td className="actions">{actions(r)}</td>}
               </tr>
             ))}
@@ -150,9 +152,11 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
 }
 
 export function PageHead({ title, note, children }) {
+  const { pathname } = useLocation();
+  const text = note || SCREEN_ABOUT[pathname];
   return (
     <div className="page-head">
-      <div><h2>{title}</h2>{note && <small>{note}</small>}</div>
+      <div><h2>{title}</h2>{text && <small>{text}</small>}</div>
       <div className="head-actions">{children}</div>
     </div>
   );
