@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
+import FeedbackActivity from './FeedbackActivity';
 
 const SEVERITY = { LOW: 'Nhẹ', NORMAL: 'Bình thường', HIGH: 'Nghiêm trọng' };
 const STATUSES = ['NEW', 'IN_PROGRESS', 'NEED_INFO', 'RESOLVED', 'REJECTED', 'CLOSED'];
@@ -37,13 +38,6 @@ function Progress({ status }) {
       })}
     </ol>
   );
-}
-
-function eventText(e) {
-  if (e.kind === 'CREATED') return 'gửi báo lỗi';
-  if (e.kind === 'ASSIGN') return `giao xử lý: ${e.body}`;
-  if (e.kind === 'STATUS') return `chuyển trạng thái: ${STATUS_LABEL[e.fromStatus]} → ${STATUS_LABEL[e.toStatus]}`;
-  return e.internal ? 'ghi chú nội bộ' : 'trao đổi';
 }
 
 function HandlerForm({ item, busy, onSave }) {
@@ -170,16 +164,7 @@ function Detail({ id, onClose, onChanged }) {
               <div className="pre">{item.resolution}</div>
             </div>
           )}
-          <h4>Hoạt động xử lý</h4>
-          <ul className="timeline">
-            {item.events.map((e) => (
-              <li key={e.id} className={e.internal ? 'internal' : e.kind === 'COMMENT' ? 'shared' : ''}>
-                <b>{e.actorName || 'Quản trị hệ thống'}</b> {eventText(e)}
-                {e.kind === 'COMMENT' && <div className="pre">{e.body}</div>}
-                <small>{when(e.createdAt)}</small>
-              </li>
-            ))}
-          </ul>
+          <FeedbackActivity events={item.events} />
           {isHandler && <HandlerForm key={item.version} item={item} busy={busy} onSave={(body) => void run(`/feedback/${id}`, 'PUT', body)} />}
           {!isHandler && item.createdBy === user.id && (
             <ReporterForm key={item.version} item={item} busy={busy} onSend={(action, note) => void run(`/feedback/${id}/actions`, 'POST', { action, note })} />

@@ -1535,4 +1535,11 @@ export default {
   "Mã tham chiếu không hợp lệ.": "Invalid reference code.",
   "Lỗi hệ thống.": "System error.",
   "không có phản hồi": "no response",
+  "Theo bước": "By step",
+  "Dòng thời gian": "Timeline",
+  "Bảng": "Table",
+  "Cách hiển thị": "View mode",
+  "Thời gian": "Time",
+  "Hành động": "Action",
+  "chuyển trạng thái:": "status changed:",
 };

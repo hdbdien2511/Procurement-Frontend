@@ -330,6 +330,25 @@ tbody tr.bad, tbody tr.bad:hover { background: var(--bad-bg); }
 .timeline li { margin-bottom: 8px; padding: 6px 10px; border-left: 3px solid var(--border-strong); overflow-wrap: anywhere; }
 .timeline li.internal { border-left-color: var(--warn-ink); background: var(--warn-bg); }
 .timeline li.shared { border-left-color: var(--accent-primary); background: var(--accent-soft-bg); }
+
+/* Hoạt động xử lý báo lỗi: theo bước, dòng thời gian, bảng */
+.act-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 10px; }
+.act-bar h4, .act-bar .tabs { margin: 0; }
+.act-rail { list-style: none; margin: 0 0 12px; padding: 0; }
+.act-rail > li { position: relative; padding: 0 0 14px 34px; }
+.act-rail > li::before { content: ''; position: absolute; left: 10px; top: 4px; bottom: -4px; width: 2px; background: var(--border-default); }
+.act-rail > li:last-child::before { display: none; }
+.act-rail:not(.numbered) > li::after { content: ''; position: absolute; left: 5px; top: 12px; width: 12px; height: 12px; border-radius: var(--radius-pill); border: 2px solid var(--accent-primary); background: var(--bg-surface); }
+.act-num { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-pill); background: var(--accent-primary); color: var(--text-inverse); font-size: 12px; }
+.act-rail h5 { margin: 0 0 6px; font-size: 14px; line-height: 22px; }
+.act-entry { padding: 8px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); overflow-wrap: anywhere; }
+.act-entry + .act-entry { margin-top: 8px; }
+.act-entry.internal { border-color: var(--warn-line); background: var(--warn-bg); }
+.act-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.act-head time { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.act-line { margin-top: 4px; }
+.act-note { margin-top: 4px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--accent-soft-bg); }
+.act-table { margin-bottom: 12px; }
 .version { padding: 4px 10px; font-size: 11px; }
 .collapsed .version { display: none; }
 @media (max-width: 900px) { .version { display: none; } }
