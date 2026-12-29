@@ -31,6 +31,28 @@ const rangeLabel = ({ from, to }) => {
   return to === null ? `Trên ${money(from)}` : `Trên ${money(from)} đến ${money(to)}`;
 };
 
+// Gộp các Phòng có cùng người phụ trách vào một dòng để danh sách ngắn.
+function Holders({ rows, optional }) {
+  if (!rows) return null;
+  const bySet = new Map();
+  for (const r of rows) {
+    const key = r.names.join(', ');
+    bySet.set(key, [...(bySet.get(key) || []), r.division].filter(Boolean));
+  }
+  if (!rows.length) return <p className="holders muted">Không có Phòng ban nào đang dùng luồng này.</p>;
+  return (
+    <div className="holders">
+      <span className="muted">Người phụ trách</span>
+      {[...bySet].map(([names, divisions]) => (
+        <p key={names}>
+          {names ? <b>{names}</b> : <b className="neg">{optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, phiếu sẽ bị chặn gửi duyệt'}</b>}
+          {divisions.length > 0 && <small>{divisions.join(', ')}</small>}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 export default function Workflows() {
   const [items, setItems] = useState([]);
   const [type, setType] = useState('budget_plan');
@@ -46,6 +68,7 @@ export default function Workflows() {
   const [simNew, setSimNew] = useState(false);
   const [simGroup, setSimGroup] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [people, setPeople] = useState(null);
 
   useEffect(() => {
     api('/catalog').then(setCatalog).catch((e) => setError(e.message));
@@ -55,6 +78,17 @@ export default function Workflows() {
     api('/admin/workflows').then(setItems).catch((e) => setError(e.message));
   }, []);
   useEffect(load, [load]);
+
+  // items đổi sau khi lưu hoặc bỏ mẫu riêng: tải lại người phụ trách.
+  useEffect(() => {
+    let live = true;
+    setPeople(null);
+    const [kind, value] = [scope.slice(0, scope.indexOf(':')), scope.slice(scope.indexOf(':') + 1)];
+    api(`/admin/workflows/${type}/holders?scopeType=${kind}&scopeValue=${encodeURIComponent(value)}`)
+      .then((r) => { if (live) setPeople(r); })
+      .catch((e) => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, [type, scope, items]);
 
   const current = items.find((i) => i.type === type);
   const hasAmount = type !== 'supplier_evaluation';
@@ -178,6 +212,7 @@ export default function Workflows() {
               {s.minAmount !== null && <span className="badge PENDING">{`Chỉ khi trên ${money(s.minAmount)} VND`}</span>}
               {conditional(s) && <span className="badge PENDING">{conditionText(s)}</span>}
             </div>
+            <Holders rows={people?.holders[s.role]} optional={s.optional} />
           </div>
           <span className="actions">
             <button type="button" className="outline" aria-expanded={open} onClick={() => setOpenId(open ? null : s.id)}>{open ? 'Thu gọn' : 'Sửa'}</button>
@@ -282,6 +317,12 @@ export default function Workflows() {
           ))}
           {dropZone(steps.length)}
           <div className="node end">{type === 'budget_plan' ? 'Đính bản ký, FAD xác nhận' : 'Hoàn tất phê duyệt'}</div>
+          {people?.confirmers && (
+            <p className="muted">
+              <span>Người xác nhận bản ký</span>{': '}
+              {people.confirmers.length ? <b>{people.confirmers.join(', ')}</b> : <b className="neg">Chưa có ai</b>}
+            </p>
+          )}
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
         </div>
 

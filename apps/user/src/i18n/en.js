@@ -1762,4 +1762,9 @@ export default {
   "GĐĐH Khối: ký duyệt ngân sách các Phòng trong Khối trên văn bản; xem phiếu và số liệu.": "Group Executive Director: signs off budgets of the group on paper; views plans and figures.",
   "FAD: phối hợp GĐNV lập ngân sách, review mọi Phòng ban, xác nhận bản đã ký và giữ chỗ ngân sách, áp dụng bản đã được CEO và ĐHĐCĐ duyệt; quản lý danh mục và tỷ giá.": "Finance: prepares budgets with Business Directors, reviews every department, confirms signed copies and reserves budget, applies the version approved by the CEO and AGM; manages catalogs and rates.",
   "Xác nhận bản đã ký, giữ chỗ ngân sách": "Confirm signed copies, reserve budget",
+  "Không có Phòng ban nào đang dùng luồng này.": "No department is using this flow.",
+  "Chưa có ai, bước sẽ bỏ qua": "No one yet, the step will be skipped",
+  "Chưa có ai, phiếu sẽ bị chặn gửi duyệt": "No one yet, submission will be blocked",
+  "Người xác nhận bản ký": "Confirms the signed copy",
+  "Chưa có ai": "No one yet",
 };

@@ -205,6 +205,9 @@ button.check.on, button.check.on:hover:not(:disabled) { background: var(--accent
 .step-title { flex: 1; min-width: 220px; }
 .step-title b { display: block; font-size: 14px; }
 .step-title .badge { margin-top: 4px; }
+.holders { margin-top: 6px; font-size: 13px; }
+.holders p { margin: 2px 0 0; }
+.holders small { margin-left: 8px; color: var(--text-muted); }
 .step-head .actions { display: flex; gap: 6px; }
 .step-body { margin: 0; padding: 12px 14px; border-top: 1px solid var(--border-default); background: var(--bg-surface-subtle); border-radius: 0 0 var(--radius-md) var(--radius-md); }
 .handle { cursor: grab; font-size: 18px; color: var(--text-muted); }
