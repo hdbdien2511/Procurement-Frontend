@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 
 const HIDE_KEY = 'budgetGuideHidden';
 
-// Năm bước của một vòng ngân sách. Bước "Duyệt" làm ngay trên danh sách phiếu.
+// Năm bước của một vòng ngân sách. Bước rà soát và ký làm ngay trên danh sách phiếu.
 const STEPS = [
   ['/plans', 'Lập phiếu', 'Đơn vị đề xuất'],
-  ['/plans', 'Duyệt', 'Người duyệt theo luồng'],
+  ['/plans', 'Rà soát và ký', 'Người rà soát, FAD xác nhận bản ký'],
   ['/consolidation', 'Tổng hợp và áp dụng', 'FAD ngân sách'],
   ['/control', 'Theo dõi chi tiêu', 'Mọi người được xem'],
   ['/adjustments', 'Điều chỉnh khi cần', 'Đơn vị lập, cấp trên duyệt'],
@@ -16,7 +16,7 @@ const STEPS = [
 const PAGES = {
   '/dashboard': [[3], 'Xem nhanh cả công ty đã dùng bao nhiêu ngân sách.', 'Bấm vào "Theo dõi chi tiêu" để xem từng dòng.'],
   '/import': [[0], 'Đưa ngân sách từ file Excel theo mẫu vào hệ thống.', 'Tải file mẫu, điền, nạp lên, kiểm tra lỗi rồi mở phiếu nháp để gửi duyệt.'],
-  '/plans': [[0, 1], 'Danh sách phiếu dự toán của từng Phòng ban theo năm.', 'Phiếu Nháp hoặc Trả lại thì sửa rồi gửi duyệt. Phiếu Chờ duyệt thì người đến lượt mở ra để duyệt.'],
+  '/plans': [[0, 1], 'Danh sách phiếu dự toán của từng Phòng ban theo năm.', 'Phiếu Nháp hoặc Trả lại thì sửa rồi gửi duyệt. Phiếu Chờ duyệt thì người đến lượt mở ra để rà soát; Chờ ký thì đính bản đã ký.'],
   '/consolidation': [[2], 'Cộng dự toán mọi Phòng ban, biết đơn vị nào chưa nộp.', 'Khi cấp trên đã phê duyệt, bấm áp dụng để số liệu bắt đầu có hiệu lực.'],
   '/control': [[3], 'Mỗi dòng ngân sách còn lại bao nhiêu.', 'Còn lại = Dự toán trừ Tạm giữ (đang chờ mua) trừ Thực chi (đã thanh toán).'],
   '/adjustments': [[4], 'Xin bổ sung, chuyển tiền giữa hai dòng, hoặc giảm ngân sách.', 'Lập đề nghị, nêu lý do, chờ duyệt. Số liệu chỉ đổi khi được duyệt.'],

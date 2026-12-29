@@ -5,7 +5,7 @@ import { Skeleton } from './ui';
 
 // Cách xử lý và kết quả cuối của từng loại hồ sơ.
 const TYPES = {
-  budget_plan: { back: 'Trả lại người lập kèm nhận xét', end: 'FAD áp dụng chính thức, ngân sách vào Budget Control' },
+  budget_plan: { back: 'Trả lại người lập kèm nhận xét', sign: true, end: 'FAD áp dụng chính thức, ngân sách vào Budget Control' },
   budget_adjustment: { back: 'Từ chối kèm lý do', end: 'Số dư các dòng ngân sách được cập nhật' },
   supplier: { back: 'Từ chối kèm lý do', end: 'Nhà cung cấp vào danh mục được dùng' },
   supplier_evaluation: { back: 'Từ chối kèm lý do', end: 'Ghi nhận điểm và hạng nhà cung cấp' },
@@ -81,6 +81,11 @@ export default function FlowMap({ type, url, body, reloadKey }) {
             </Node>
           );
         })}
+        {t.sign && (
+          <Node state={finished ? 'done' : data.status === 'CHO_KY' ? 'current' : 'todo'} mark={finished ? '✓' : data.steps.length + 1} title="Phê duyệt bằng bản ký">
+            <Row label="Người xử lý">Đính bản đã ký, FAD kiểm tra và xác nhận</Row>
+          </Node>
+        )}
         <Node state={finished ? 'done' : 'todo'} mark={finished ? '✓' : '⚑'} title="Hoàn tất">
           <Row label="Kết quả">{t.end}</Row>
         </Node>
@@ -97,7 +102,8 @@ const PART_STATE = { CHO_NHAN: ['current', 'Chờ nhận'], DANG_XEM: ['current'
 
 // Lưu đồ hồ sơ rà soát: các phần chạy song song, lấy từ chính dữ liệu chi tiết hồ sơ.
 export function ReviewFlowMap({ item, userId }) {
-  const done = item.status === 'DAT_YEU_CAU';
+  const done = ['DAT_YEU_CAU', 'DA_KY_DUYET', 'KHONG_DUYET'].includes(item.status);
+  const signState = { DAT_YEU_CAU: 'current', DA_KY_DUYET: 'done', KHONG_DUYET: 'rejected' }[item.status] || 'todo';
   return (
     <section className="flow-map">
       <h3>Lưu đồ xử lý</h3>
@@ -126,7 +132,11 @@ export function ReviewFlowMap({ item, userId }) {
           );
         })}
         <Node state={done ? 'done' : 'todo'} mark={done ? '✓' : '⚑'} title="Trả kết quả cho người đề xuất">
-          <Row label="Kết quả">Đủ điều kiện để trình (không thay thế phê duyệt). Cần bổ sung thì nộp bản mới vào chính hồ sơ này</Row>
+          <Row label="Kết quả">Đủ điều kiện để trình ký. Cần bổ sung thì nộp bản mới vào chính hồ sơ này</Row>
+        </Node>
+        <Node state={signState} mark={signState === 'done' ? '✓' : '⚑'} title="Ký và xác nhận">
+          <Row label="Người xử lý">Người đề xuất đính bản đã ký, FAD kiểm tra và xác nhận</Row>
+          <Row label="Cách xử lý">Ký ngoài hệ thống theo thẩm quyền; cấp ký yêu cầu sửa thì quay lại vòng rà soát</Row>
         </Node>
       </ol>
     </section>

@@ -6,6 +6,8 @@ import { MONTHS } from '../budgetTemplate';
 import { cancelRecord } from '../cancel';
 import { useCatalog } from '../catalog';
 import FlowMap from '../FlowMap';
+import { saveFile } from '../review';
+import { ConfirmSigningModal, SignedUploadModal } from '../signing';
 import { Badge, Duty, ROLE_LABEL } from '../status';
 import PlanForm from './PlanForm';
 import Versions from './Versions';
@@ -23,6 +25,8 @@ export default function PlanDetail() {
   const [route, setRoute] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const closeConfirm = useCallback(() => setConfirming(false), []);
+  const [dialog, setDialog] = useState(null);
+  const closeDialog = useCallback(() => setDialog(null), []);
 
   const load = useCallback(() => {
     api(`/budget-plans/${id}`)
@@ -59,7 +63,7 @@ export default function PlanDetail() {
       <p><Link to="/plans">&larr; Danh sách</Link></p>
       <h2>Phiếu dự toán #{d.id} - {d.year} - {d.division} <Badge status={d.status} /></h2>
       <FlowMap type="budget_plan" url={`/budget-plans/${d.id}/route`} reloadKey={`${d.status}-${d.stepIndex}-${total}-${d.lines.length}`} />
-      {can('record.cancel') && ['DRAFT', 'PENDING', 'RETURNED'].includes(d.status) && (
+      {can('record.cancel') && ['DRAFT', 'PENDING', 'RETURNED', 'CHO_KY'].includes(d.status) && (
         <p>
           <button
             className="danger"
@@ -73,6 +77,34 @@ export default function PlanDetail() {
             }}
           >Hủy hồ sơ lỗi</button>
         </p>
+      )}
+      {d.status === 'CHO_KY' && (
+        <div className="notice">
+          <b>Chờ ký:</b>
+          <span>{d.signedFiles.length ? 'Đã đính bản ký, chờ FAD xác nhận.' : 'Đã rà soát xong. Trình ký theo thẩm quyền rồi đính bản đã ký.'}</span>
+        </div>
+      )}
+      {(d.canUploadSigned || d.canConfirmSigned || d.signedFiles.length > 0) && (
+        <div className="card">
+          <h3>Bản đã ký</h3>
+          {d.signing && <p>{`${d.signing.documentNo} · ${d.signing.signer}`}</p>}
+          {d.signedFiles.map((f) => (
+            <div key={f.id} className="file-row">
+              <div><b>{f.name}</b><small>{`${f.uploadedByName} · ${new Date(f.createdAt).toLocaleString('vi-VN')}`}</small></div>
+              <button type="button" className="outline" onClick={() => saveFile(`/budget-plans/${d.id}/signed-files/${f.id}`).catch((e) => setError(e.message))}>Tải về</button>
+            </div>
+          ))}
+          <div className="form-actions">
+            {d.canUploadSigned && <button type="button" onClick={() => setDialog('upload')}>Đính bản đã ký</button>}
+            {d.canConfirmSigned && d.signedFiles.length > 0 && <button type="button" onClick={() => setDialog('confirm')}>Xác nhận bản ký</button>}
+          </div>
+        </div>
+      )}
+      {dialog === 'upload' && (
+        <SignedUploadModal path={`/budget-plans/${d.id}/signed-files`} onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
+      )}
+      {dialog === 'confirm' && (
+        <ConfirmSigningModal path={`/budget-plans/${d.id}/signing`} onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
       )}
       {d.status === 'APPROVED' && (
         <p className="muted">
@@ -186,7 +218,7 @@ export default function PlanDetail() {
             <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} />
           </label>
           <div className="row" style={{ marginTop: 10 }}>
-            <button onClick={() => void act('decision', { decision: 'APPROVE', comment: comment || null })}>Duyệt</button>
+            <button onClick={() => void act('decision', { decision: 'APPROVE', comment: comment || null })}>{d.flow[d.stepIndex]?.kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
             <button className="danger" onClick={() => void act('decision', { decision: 'RETURN', comment })}>Trả lại</button>
           </div>
         </div>

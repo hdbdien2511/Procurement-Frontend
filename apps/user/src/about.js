@@ -1,11 +1,11 @@
 // Mô tả bằng lời thường cho người dùng. Thêm trang hoặc vai trò mới thì thêm mô tả ở đây.
 export const ROLE_ABOUT = {
   REQUESTER: 'TPNV: lập và đề xuất ngân sách của Phòng, trình GĐNV; xin điều chỉnh ngân sách, cập nhật nhà cung cấp, gửi hồ sơ rà soát.',
-  BUDGET_OWNER: 'GĐNV: review và phê duyệt ngân sách do TPNV trình, phối hợp FAD lập ngân sách, theo dõi số còn lại.',
-  GROUP_DIRECTOR: 'GĐĐH Khối: phê duyệt ngân sách các Phòng trong Khối sau khi FAD review. Khối không có GĐĐH thì bỏ qua bước này.',
+  BUDGET_OWNER: 'GĐNV: review ngân sách do TPNV trình, phối hợp FAD lập ngân sách, theo dõi số còn lại.',
+  GROUP_DIRECTOR: 'GĐĐH Khối: ký duyệt ngân sách các Phòng trong Khối trên văn bản; xem phiếu và số liệu.',
   BMS_OFFICER: 'Chuyên viên mua sắm: thêm hồ sơ nhà cung cấp, mở đợt đánh giá, mời người chấm.',
   BMS_MANAGER: 'Quản lý mua sắm: duyệt nhà cung cấp và kết quả đánh giá, quản lý nhóm nhà cung cấp.',
-  FAD_BUDGET: 'FAD: phối hợp GĐNV lập ngân sách, review mọi Phòng ban, áp dụng bản đã được CEO và ĐHĐCĐ duyệt; quản lý danh mục và tỷ giá.',
+  FAD_BUDGET: 'FAD: phối hợp GĐNV lập ngân sách, review mọi Phòng ban, xác nhận bản đã ký và giữ chỗ ngân sách, áp dụng bản đã được CEO và ĐHĐCĐ duyệt; quản lý danh mục và tỷ giá.',
   FAD_CHECKER_1: 'Kiểm soát viên Tài chính: rà soát phần tài chính của hồ sơ gửi lên.',
   FAD_CHECKER_2: 'Kiểm soát cấp hai của Tài chính.',
   FAD_ACCOUNTANT: 'Kế toán: duyệt nhà cung cấp, chấm phần chứng từ và công nợ khi đánh giá, rà soát phần tài chính.',

@@ -7,6 +7,7 @@ import {
   CHANNEL_LABEL, ENDED_STATUSES, FilePicker, PART_LABEL, RESULT_LABEL, checkFiles, dateTime, day, docLabel,
   downloadFile, encodeFiles, fileSize, useMeta, useSubmit,
 } from '../review';
+import { ConfirmSigningModal, SignedUploadModal } from '../signing';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, Modal, PageHead, Req, Skeleton } from '../ui';
 
@@ -192,8 +193,7 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
   }, []);
 
   const matching = templates.filter((t) => t.active && t.result === form.result && (!t.docType || t.docType === item.docType));
-  const returnable = item.files.filter((f) => f.seq > 0);
-  const sourcePending = Boolean(item.source) && item.source.status !== 'DAT_YEU_CAU';
+  const returnable = item.files.filter((f) => f.kind === 'REVIEWER');
   const ready = form.result && (form.result === 'DAT' || form.reason.trim().length >= 10);
   // Đổi nội dung thì phải xem trước lại.
   const change = (patch) => { setForm({ ...form, ...patch }); setPreview(null); };
@@ -225,7 +225,7 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
         <label><span>Kết quả<Req /></span>
           <select required value={form.result} onChange={(e) => change({ result: e.target.value, templateId: '' })}>
             <option value="">-- chọn --</option>
-            {Object.entries(RESULT_LABEL).map(([v, label]) => <option key={v} value={v} disabled={v === 'DAT' && sourcePending}>{label}</option>)}
+            {Object.entries(RESULT_LABEL).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </select>
         </label>
         <label>Mẫu thư
@@ -350,6 +350,13 @@ function CaseView({ id }) {
     ['Nhà cung cấp', item.supplierName],
     ...(item.source ? [['Tờ trình liên quan', <Link to={`/review/cases/${item.source.id}`}>{`${item.source.code} - ${item.source.title} (${STATUS_LABEL[item.source.status]})`}</Link>]] : []),
     ['Ngày tạo', dateTime(item.createdAt)],
+    ...(item.signing ? [
+      ['Người ký', item.signing.signer],
+      ['Ngày ký', day(item.signing.signedDate)],
+      ['Số văn bản', item.signing.documentNo],
+      ['Giá trị ký', item.signing.amount === null ? null : money(item.signing.amount)],
+      ['FAD xác nhận', `${item.signing.confirmedByName} · ${dateTime(item.signing.confirmedAt)}`],
+    ] : []),
   ];
   const open = (type, extra) => () => { setMsg(''); setError(''); setDialog({ type, ...extra }); };
   const common = { item, onClose: close, onDone: done };
@@ -358,6 +365,8 @@ function CaseView({ id }) {
     <>
       <PageHead title={`${item.code} - ${item.title}`} note={<Link to={isRequester ? '/review' : '/review/queue'}>‹ Về danh sách</Link>}>
         {can.supplement && <button disabled={!meta} onClick={open('version')}>Nộp bản mới</button>}
+        {can.uploadSigned && <button disabled={!meta} onClick={open('signedFiles')}>Đính bản đã ký</button>}
+        {can.confirmSigning && <button onClick={open('signing')}>Xác nhận bản ký</button>}
         {can.uploadReview && <button disabled={!meta} onClick={open('reviewFiles')}>Tải bản góp ý</button>}
         {/* Contract không có cờ riêng cho phân loại: theo quyền điều phối, máy chủ vẫn kiểm tra. */}
         {unclassified && hasPermission('review.coordinate') && <button onClick={open('classify')}>Phân loại</button>}
@@ -367,8 +376,14 @@ function CaseView({ id }) {
         {can.withdraw && <button className="danger" onClick={open('withdraw')}>Rút hồ sơ</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
-      {item.source && item.source.status !== 'DAT_YEU_CAU' && (
-        <div className="alert warn">Tờ trình liên quan chưa đạt rà soát nên chưa kết luận Đạt được cho hồ sơ này.</div>
+      {item.sourceBlocksSigning && !['DA_HUY', 'DA_GOP', 'TU_CHOI', 'KHONG_DUYET'].includes(item.status) && (
+        <div className="alert warn">Tờ trình liên quan chưa được ký duyệt. Vẫn rà soát được, nhưng chưa xác nhận ký hồ sơ này được.</div>
+      )}
+      {item.status === 'DAT_YEU_CAU' && (
+        <div className="notice">
+          <b>Chờ ký:</b>
+          <span>{item.signedFiles ? 'Đã đính bản ký, chờ FAD xác nhận.' : 'Trình ký theo thẩm quyền, sau đó người đề xuất đính bản đã ký.'}</span>
+        </div>
       )}
       <ReviewFlowMap item={item} userId={user.id} />
 
@@ -399,6 +414,7 @@ function CaseView({ id }) {
                     <div key={f.id} className="file-row">
                       <div>
                         <b>{f.name}</b> <span className="badge">{f.versionLabel}</span>
+                        {f.kind === 'SIGNED' && <span className="badge DA_KY_DUYET">Bản ký</span>}
                         <Visibility value={f.visibility} />
                         {f.stale && <span className="badge BO_SUNG">Dựa trên bản cũ</span>}
                         {scan && <span className={`badge ${scan[0]}`}>{scan[1]}</span>}
@@ -465,6 +481,8 @@ function CaseView({ id }) {
 
       {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} />}
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} review />}
+      {dialog?.type === 'signedFiles' && <SignedUploadModal path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} onClose={close} onDone={done} />}
+      {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} onClose={close} onDone={done} />}
       {dialog?.type === 'classify' && <ClassifyModal {...common} meta={meta} />}
       {dialog?.type === 'addPart' && <AddPartModal {...common} />}
       {dialog?.type === 'merge' && <MergeModal {...common} />}

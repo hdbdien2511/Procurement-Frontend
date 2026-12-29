@@ -281,7 +281,7 @@ export default function Workflows() {
             </div>
           ))}
           {dropZone(steps.length)}
-          <div className="node end">Hoàn tất phê duyệt</div>
+          <div className="node end">{type === 'budget_plan' ? 'Đính bản ký, FAD xác nhận' : 'Hoàn tất phê duyệt'}</div>
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
         </div>
 
@@ -334,7 +334,7 @@ export default function Workflows() {
               <b>{rangeLabel(r)}</b>
               <span className="hop"><Duty kind="L" /> Người lập</span>
               {r.path.map((s) => <span className="hop" key={s.id}>→ <Duty kind={s.kind} /> {label(s.role)}{conditional(s) ? ` (${conditionText(s)})` : ''}</span>)}
-              {!r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
+              {type !== 'budget_plan' && !r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
             </div>
           ))}
         </div>

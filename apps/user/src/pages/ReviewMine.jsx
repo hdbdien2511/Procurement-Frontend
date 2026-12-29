@@ -51,7 +51,7 @@ function CreateModal({ meta, onClose }) {
 
   useEffect(() => {
     api('/review/cases?scope=mine')
-      .then((list) => setSources(list.filter((c) => c.docType === 'TO_TRINH' && !['TU_CHOI', 'DA_HUY', 'DA_GOP'].includes(c.status))))
+      .then((list) => setSources(list.filter((c) => c.docType === 'TO_TRINH' && !['TU_CHOI', 'DA_HUY', 'DA_GOP', 'KHONG_DUYET'].includes(c.status))))
       .catch(() => setSources([]));
   }, []);
 
@@ -133,8 +133,8 @@ function CreateModal({ meta, onClose }) {
                 </select>
               </label>
             )}
-            {linked && linked.status !== 'DAT_YEU_CAU' && (
-              <div className="full alert warn">Tờ trình chưa đạt rà soát. Hợp đồng vẫn gửi song song được, người rà soát sẽ thấy trạng thái tờ trình.</div>
+            {linked && linked.status !== 'DA_KY_DUYET' && (
+              <div className="full alert warn">Tờ trình chưa được ký duyệt. Hợp đồng vẫn rà soát song song được, nhưng chỉ ký sau khi tờ trình được duyệt.</div>
             )}
             <label className="full"><span>Tiêu đề (5 đến 250 ký tự)<Req /></span><input required minLength={5} maxLength={250} value={form.title} onChange={set('title')} /></label>
             <label>Mức khẩn

@@ -1,0 +1,137 @@
+// Bước ký: đính bản đã ký và xác nhận. Dùng cho hồ sơ rà soát và phiếu ngân sách.
+import { useEffect, useState } from 'react';
+import { showAmount, readAmount } from './amount';
+import { api, money } from './api';
+import { FilePicker, checkFiles, encodeFiles, useSubmit } from './review';
+import { Alerts, Modal, Req } from './ui';
+
+export function SignedUploadModal({ path, limits, onClose, onDone }) {
+  const [files, setFiles] = useState([]);
+  const { busy, error, submit } = useSubmit();
+  const save = (e) => {
+    e.preventDefault();
+    void submit(async () => {
+      await api(path, { method: 'POST', body: { files: await encodeFiles(files) } });
+      onDone('Đã đính bản ký, chờ FAD xác nhận.');
+    });
+  };
+  return (
+    <Modal title="Đính bản đã ký" onClose={onClose}>
+      <form className="form-grid" onSubmit={save}>
+        <p className="full muted">Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính nhầm thì đính lại bản đúng.</p>
+        <FilePicker limits={limits} files={files} onChange={setFiles} label="Bản đã ký" />
+        <div className="full"><Alerts error={error} /></div>
+        <div className="full form-actions">
+          <button type="button" className="outline" onClick={onClose}>Hủy</button>
+          <button type="submit" disabled={busy || !files.length || Boolean(checkFiles(files, limits))}>{busy ? 'Đang gửi...' : 'Tải lên'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+const MoneyInput = ({ value, onChange }) => (
+  <input inputMode="numeric" className="money" value={showAmount(value)} onChange={(e) => {
+    const next = readAmount(e.target.value, 0);
+    if (next !== null) onChange(next);
+  }} />
+);
+
+// Chọn dòng ngân sách để giữ chỗ; dòng cùng Phòng ban xếp trước.
+function ReserveFields({ division, form, set }) {
+  const [lines, setLines] = useState([]);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api('/budget-control')
+      .then((r) => setLines([...r.rows].sort((a, b) => (b.division === division) - (a.division === division))))
+      .catch((e) => setError(e.message));
+  }, [division]);
+  return (
+    <>
+      <label className="full">Dòng ngân sách giữ chỗ
+        <select value={form.lineId} onChange={(e) => set({ lineId: e.target.value })}>
+          <option value="">-- không giữ chỗ --</option>
+          {lines.map((l) => (
+            <option key={l.lineId} value={l.lineId}>{`${l.division} ${l.year} - ${l.costCode} ${l.costName || ''} (${l.costCenter}) - còn ${money(l.remaining)}`}</option>
+          ))}
+        </select>
+      </label>
+      {form.lineId
+        ? <label className="full"><span>Số tiền giữ chỗ (VND)<Req /></span><MoneyInput value={form.reserveAmount} onChange={(reserveAmount) => set({ reserveAmount })} /></label>
+        : <label className="full"><span>Lý do không giữ chỗ<Req /></span><input value={form.noReserveReason} onChange={(e) => set({ noReserveReason: e.target.value })} /></label>}
+      {error && <div className="full"><Alerts error={error} /></div>}
+    </>
+  );
+}
+
+// review: hồ sơ rà soát (có giá trị ký, giữ chỗ, "Không được duyệt"); không truyền thì là phiếu ngân sách.
+export function ConfirmSigningModal({ path, review, onClose, onDone }) {
+  const [form, setForm] = useState({
+    decision: 'APPROVE', signer: '', signedDate: '', documentNo: '', reason: '',
+    amount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
+    lineId: '', reserveAmount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
+    noReserveReason: '', noSourceReason: '',
+  });
+  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const { busy, error, submit } = useSubmit();
+  const approving = form.decision === 'APPROVE';
+  const needsReserve = approving && review?.docType === 'TO_TRINH';
+  const needsSourceReason = approving && review && review.docType !== 'TO_TRINH' && !review.source;
+  const long = (text) => text.trim().length >= 10;
+  const ready = approving
+    ? form.signer.trim() && form.signedDate && form.documentNo.trim()
+      && (!needsReserve || (form.lineId ? Number(form.reserveAmount) > 0 : long(form.noReserveReason)))
+      && (!needsSourceReason || long(form.noSourceReason))
+    : long(form.reason);
+  const save = (e) => {
+    e.preventDefault();
+    if (!ready) return;
+    const body = approving ? {
+      decision: form.decision, signer: form.signer.trim(), signedDate: form.signedDate, documentNo: form.documentNo.trim(),
+      reason: form.reason.trim() || null,
+      ...(review ? { amount: form.amount === '' ? null : Number(form.amount) } : {}),
+      ...(needsReserve ? (form.lineId
+        ? { lineId: Number(form.lineId), reserveAmount: Number(form.reserveAmount) }
+        : { noReserveReason: form.noReserveReason.trim() }) : {}),
+      ...(needsSourceReason ? { noSourceReason: form.noSourceReason.trim() } : {}),
+    } : { decision: form.decision, reason: form.reason.trim() };
+    void submit(async () => {
+      await api(path, { method: 'POST', body });
+      onDone('Đã xác nhận.');
+    });
+  };
+  return (
+    <Modal title="Xác nhận bản ký" onClose={onClose}>
+      <form className="form-grid" onSubmit={save}>
+        <label className="full">Kết quả
+          <select value={form.decision} onChange={(e) => set({ decision: e.target.value })}>
+            <option value="APPROVE">Đã ký duyệt</option>
+            <option value="RETURN">Trả lại để sửa</option>
+            {review && <option value="REJECT">Không được duyệt</option>}
+          </select>
+        </label>
+        {approving && (
+          <>
+            <label><span>Người ký<Req /></span><input value={form.signer} maxLength={200} onChange={(e) => set({ signer: e.target.value })} /></label>
+            <label><span>Ngày ký<Req /></span><input type="date" value={form.signedDate} onChange={(e) => set({ signedDate: e.target.value })} /></label>
+            <label><span>Số văn bản<Req /></span><input value={form.documentNo} maxLength={100} onChange={(e) => set({ documentNo: e.target.value })} /></label>
+            {review && <label>Giá trị ký<MoneyInput value={form.amount.split('.')[0]} onChange={(amount) => set({ amount })} /></label>}
+          </>
+        )}
+        {needsReserve && <ReserveFields division={review.division} form={form} set={set} />}
+        {needsSourceReason && (
+          <label className="full"><span>Lý do không gắn tờ trình đã duyệt (tối thiểu 10 ký tự)<Req /></span><input value={form.noSourceReason} onChange={(e) => set({ noSourceReason: e.target.value })} /></label>
+        )}
+        <label className="full">
+          <span>{approving ? 'Ghi chú' : <>Lý do (tối thiểu 10 ký tự)<Req /></>}</span>
+          <textarea rows={3} value={form.reason} onChange={(e) => set({ reason: e.target.value })} />
+        </label>
+        <div className="full"><Alerts error={error} /></div>
+        <div className="full form-actions">
+          <button type="button" className="outline" onClick={onClose}>Hủy</button>
+          <button type="submit" disabled={busy || !ready}>{busy ? 'Đang gửi...' : 'Xác nhận'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
