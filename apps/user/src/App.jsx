@@ -124,8 +124,10 @@ export default function App() {
       ['/import', 'Nạp từ Excel', 'upload', can('budget_plan.import'), <Import />],
       ['/plans', 'Lập và duyệt phiếu', 'file', canBudget, <Plans />],
       ['/consolidation', 'Tổng hợp và áp dụng', 'list', canBudget, <Consolidation />],
-      ['/control', 'Theo dõi chi tiêu', 'gauge', canControl, <Control />],
       ['/adjustments', 'Điều chỉnh ngân sách', 'swap', can('budget_adjustment.view'), <Adjustments />],
+    ]],
+    ['Theo dõi chi tiêu', [
+      ['/control', 'Số dư ngân sách', 'gauge', canControl, <Control />],
       ['/ledger', 'Lịch sử biến động', 'list', can('budget_ledger.view'), <Ledger />],
     ]],
     ['Nhà cung cấp', [

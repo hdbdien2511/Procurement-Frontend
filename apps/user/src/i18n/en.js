@@ -1836,4 +1836,12 @@ export default {
   "Duyệt và áp dụng ngân sách, đính bản ký, duyệt điều chỉnh.": "Approve and apply budgets, attach signed copies, approve adjustments.",
   "Vai trò chính": "Main roles",
   "Chi tiết quyền": "Role details",
+  "Số dư ngân sách": "Budget balance",
+  "Xuất Excel": "Export to Excel",
+  "Nhập Excel": "Import from Excel",
+  "Đính bản đã duyệt": "Attach approved copy",
+  "Ngân sách này đã được duyệt ngoài hệ thống? Đính bản duyệt để chuyển thẳng sang Đã duyệt.": "Already approved outside the system? Attach the approved copy to move straight to Approved.",
+  "Chờ đính bản ký:": "Waiting for signed copy:",
+  "Đã nhập dòng ngân sách từ tệp.": "Budget lines imported from the file.",
+  "Tệp phải chỉ gồm dòng của đúng Phòng ban và năm của phiếu này.": "The file may only contain lines for the department and year of this plan.",
 };

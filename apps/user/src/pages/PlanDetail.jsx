@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
-import { MONTHS } from '../budgetTemplate';
+import { exportPlan, linesForPlan } from '../budgetExport';
+import { MONTHS, buildLines, parseText } from '../budgetTemplate';
+import { readXlsx } from '../xlsx';
 import { cancelRecord } from '../cancel';
 import { useCatalog } from '../catalog';
 import FlowMap from '../FlowMap';
@@ -54,6 +56,22 @@ export default function PlanDetail() {
   if (!d || !user) return <>{error ? <div className="alert error">{error}</div> : <Skeleton />}</>;
 
   const editable = ['DRAFT', 'RETURNED'].includes(d.status) && can('budget_plan.edit');
+
+  const importFile = async (file) => {
+    if (!file) return;
+    setError('');
+    setMsg('');
+    try {
+      const rows = /\.xlsx$/i.test(file.name) ? await readXlsx(await file.arrayBuffer()) : parseText(await file.text());
+      const lines = linesForPlan(buildLines(rows), d);
+      if (!window.confirm(`Thay toàn bộ dòng của phiếu bằng ${lines.length} dòng trong tệp?`)) return;
+      await api(`/budget-plans/${d.id}`, { method: 'PUT', body: { note: d.note || null, lines } });
+      setMsg('Đã nhập dòng ngân sách từ tệp.');
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
   const monthly = d.lines.some((l) => l.months);
   const extra = [...new Set(d.lines.flatMap((l) => Object.keys(l.attributes || {})))];
@@ -121,6 +139,24 @@ export default function PlanDetail() {
         </p>
       )}
       {d.note && <p className="muted">{d.note}</p>}
+      <p className="plan-tools">
+        <button type="button" className="outline" onClick={() => exportPlan(d)}>Xuất Excel</button>
+        {editable && (
+          <label className="btn outline">
+            Nhập Excel
+            <input type="file" accept=".xlsx,.csv,.txt" hidden onChange={(e) => { void importFile(e.target.files[0]); e.target.value = ''; }} />
+          </label>
+        )}
+      </p>
+      {d.canApproveImported && (
+        <div className="notice">
+          <span>Ngân sách này đã được duyệt ngoài hệ thống? Đính bản duyệt để chuyển thẳng sang Đã duyệt.</span>
+          <button type="button" className="outline" onClick={() => setDialog('upload')}>Đính bản đã duyệt</button>
+        </div>
+      )}
+      {d.status === 'CHO_KY' && route?.signers && (
+        <div className="notice"><b>Chờ đính bản ký:</b><b>{route.signers.people.join(', ') || 'Chưa có người đủ điều kiện'}</b></div>
+      )}
       {d.status === 'PENDING' && route?.steps.filter((s) => s.state === 'current').map((s) => (
         <div className="notice" key={s.id}><b>Đang chờ:</b><span>{s.name}</span><span>—</span><b>{s.people.join(', ') || 'Chưa có người đủ điều kiện'}</b></div>
       ))}
