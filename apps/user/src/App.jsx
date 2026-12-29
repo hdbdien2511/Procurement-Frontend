@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-route
 import { api } from './api';
 import logo from './assets/hsc-logo.png';
 import { useAuth } from './auth';
+import LangSwitch from './LangSwitch';
 import { Icon } from './icons';
 import { ROLE_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
@@ -203,6 +204,7 @@ export default function App() {
           <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
+          <LangSwitch />
           <Bell items={todo} />
           <div className="user">
             <span className="avatar">{user.fullName.trim().charAt(0)}</span>

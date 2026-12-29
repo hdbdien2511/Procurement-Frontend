@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { tr } from './i18n';
 import { isReading, onReading } from './api';
 import { Icon } from './icons';
 
@@ -73,7 +74,7 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
   const loading = useSyncExternalStore(onReading, isReading) && !rows.length;
   const keyword = search.trim().toLowerCase();
   let list = keyword
-    ? rows.filter((r) => columns.some((c) => String(raw(c, r) ?? '').toLowerCase().includes(keyword)))
+    ? rows.filter((r) => columns.some((c) => String(raw(c, r) ?? '').toLowerCase().includes(keyword) || tr(String(raw(c, r) ?? '')).toLowerCase().includes(keyword)))
     : rows;
   const sortCol = sort && columns.find((c) => c.key === sort.key);
   if (sortCol) {
@@ -99,7 +100,7 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
         {filters}
         <span className="spacer" />
         {exportName && (
-          <button type="button" className="outline" onClick={() => downloadCsv(exportName, columns.map((c) => c.label), list.map((r) => columns.map((c) => raw(c, r))))}>
+          <button type="button" className="outline" onClick={() => downloadCsv(exportName, columns.map((c) => tr(c.label)), list.map((r) => columns.map((c) => tr(raw(c, r)))))}>
             <Icon name="download" size={16} /> Xuất CSV
           </button>
         )}

@@ -395,3 +395,10 @@ button, .btn, input, select, textarea { transition: background-color .15s, borde
 .flow-node.is-returned > b { background: var(--solid-warn); color: var(--text-inverse); }
 .flow-node.is-rejected > b { background: var(--solid-bad); color: var(--text-inverse); }
 @media (max-width: 600px) { .flow-node p { grid-template-columns: 1fr; gap: 0; } }
+
+.lang-switch, button.lang-switch { display: inline-flex; gap: 2px; padding: 2px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-pill); cursor: pointer; }
+.lang-switch span { padding: 2px 9px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+.lang-switch span.on { background: var(--accent-primary); color: var(--text-inverse); }
+button.lang-switch:hover:not(:disabled) { background: var(--accent-soft-bg); }
+.ls-page .lang-switch { position: absolute; top: 16px; right: 16px; z-index: 2; }
+.ls-page { position: relative; }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import logo from '../assets/hsc-logo.png';
 import { useAuth } from '../auth';
+import LangSwitch from '../LangSwitch';
 import ProcurementArt from './ProcurementArt';
 
 const REMEMBER_KEY = 'eproc.username';
@@ -44,6 +45,7 @@ export default function LoginStatic() {
 
   return (
     <div className="ls-page">
+      <LangSwitch />
       <section className="ls-visual">
         <header className="ls-head">
           <h1>Mua sắm dịch vụ minh bạch, đúng thẩm quyền</h1>
