@@ -45,12 +45,18 @@ export default function PlanDetail() {
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
   const monthly = d.lines.some((l) => l.months);
   const extra = [...new Set(d.lines.flatMap((l) => Object.keys(l.attributes || {})))];
+  const dueAt = d.status === 'PENDING' ? d.flow[d.stepIndex]?.dueAt : null;
 
   return (
     <>
       <p><Link to="/plans">&larr; Danh sách</Link></p>
       <h2>Phiếu dự toán #{d.id} - {d.year} - {d.division} <Badge status={d.status} /></h2>
       <FlowSteps flow={d.flow} stepIndex={d.stepIndex} status={d.status} />
+      {dueAt && (
+        <p className={new Date(dueAt) < new Date() ? 'neg' : 'muted'}>
+          Hạn xử lý bước hiện tại: {new Date(dueAt).toLocaleDateString('vi-VN')}{new Date(dueAt) < new Date() ? ' (quá hạn)' : ''}
+        </p>
+      )}
       {can('record.cancel') && ['DRAFT', 'PENDING', 'RETURNED'].includes(d.status) && (
         <p>
           <button

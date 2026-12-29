@@ -43,7 +43,7 @@ export default function Catalog() {
     }
   };
 
-  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU' } : {}), ...(isDivision ? { groupName: row.groupName || null, costCodes: row.costCodes || [] } : {}) });
+  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU', consultGroup: row.consultGroup || null } : {}), ...(isDivision ? { groupName: row.groupName || null, costCodes: row.costCodes || [] } : {}) });
 
   const save = (e) => {
     e.preventDefault();
@@ -62,7 +62,10 @@ export default function Catalog() {
   const columns = [
     { key: 'code', label: 'Mã' },
     { key: 'name', label: `Tên ${title.toLowerCase()}` },
-    ...(isCost ? [{ key: 'expenseType', label: 'BAU/NEW' }] : []),
+    ...(isCost ? [
+      { key: 'expenseType', label: 'BAU/NEW' },
+      { key: 'consultGroup', label: 'Nhóm thẩm định', value: (r) => data?.consultGroups?.find((g) => g.code === r.consultGroup)?.name || '' },
+    ] : []),
     ...(isDivision ? [
       { key: 'groupName', label: 'Khối', value: (r) => r.groupName || '' },
       { key: 'costCodes', label: 'Mã chi phí', value: (r) => (r.costCodes?.length ? r.costCodes.join(', ') : 'Mọi mã') },
@@ -131,6 +134,14 @@ export default function Catalog() {
                 <select value={form.expenseType || 'BAU'} onChange={(e) => setForm({ ...form, expenseType: e.target.value })}>
                   <option>BAU</option>
                   <option>NEW</option>
+                </select>
+              </label>
+            )}
+            {isCost && (
+              <label>Nhóm thẩm định chuyên môn
+                <select value={form.consultGroup || ''} onChange={(e) => setForm({ ...form, consultGroup: e.target.value })}>
+                  <option value="">Không cần</option>
+                  {data?.consultGroups?.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}
                 </select>
               </label>
             )}
