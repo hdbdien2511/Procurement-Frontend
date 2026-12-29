@@ -53,6 +53,22 @@ function Holders({ rows, optional }) {
   );
 }
 
+// Bước cố định của phiếu dự toán: không kéo, không xóa, vẫn hiện vai trò và người phụ trách.
+const FixedStep = ({ mark, title, role, note, children }) => (
+  <div className="card step fixed">
+    <div className="step-head">
+      <span className="step-num">{mark}</span>
+      <div className="step-title">
+        <b>{title}</b>
+        <span>{role}</span>
+        <div><span className="badge">Cố định</span></div>
+        {children}
+        {note && <small className="muted">{note}</small>}
+      </div>
+    </div>
+  </div>
+);
+
 export default function Workflows() {
   const [items, setItems] = useState([]);
   const [type, setType] = useState('budget_plan');
@@ -308,7 +324,11 @@ export default function Workflows() {
 
       <div className="builder">
         <div className="canvas">
-          <div className="node"><Duty kind="L" /> Lập và gửi duyệt</div>
+          {type === 'budget_plan' ? (
+            <FixedStep mark="L" title="Lập và gửi duyệt" role={ROLE_LABEL.REQUESTER} note="Vai trò Rà soát (FAD) cũng lập, sửa được phiếu của mọi Phòng ban.">
+              <Holders rows={people?.creators} />
+            </FixedStep>
+          ) : <div className="node"><Duty kind="L" /> Lập và gửi duyệt</div>}
           {steps.map((s, i) => (
             <div key={s.id}>
               {dropZone(i)}
@@ -316,13 +336,16 @@ export default function Workflows() {
             </div>
           ))}
           {dropZone(steps.length)}
-          <div className="node end">{type === 'budget_plan' ? 'Đính bản ký, FAD xác nhận' : 'Hoàn tất phê duyệt'}</div>
-          {people?.confirmers && (
-            <p className="muted">
-              <span>Người xác nhận bản ký</span>{': '}
-              {people.confirmers.length ? <b>{people.confirmers.join(', ')}</b> : <b className="neg">Chưa có ai</b>}
-            </p>
-          )}
+          {type === 'budget_plan' ? (
+            <FixedStep mark="✓" title="Đính bản ký, phê duyệt và áp dụng" role={ROLE_LABEL.FAD_BUDGET_APPROVER} note="Cấp có thẩm quyền ký trên văn bản. Vai trò này xác nhận bản ký rồi áp dụng chính thức.">
+              {people?.confirmers && (
+                <div className="holders">
+                  <span className="muted">Người phụ trách</span>
+                  <p>{people.confirmers.length ? <b>{people.confirmers.join(', ')}</b> : <b className="neg">Chưa có ai</b>}</p>
+                </div>
+              )}
+            </FixedStep>
+          ) : <div className="node end">Hoàn tất phê duyệt</div>}
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
         </div>
 
@@ -330,6 +353,7 @@ export default function Workflows() {
           <div className="card palette">
             <h3>Thêm bước</h3>
             <span className="muted">Bấm vai trò để thêm vào cuối, hoặc kéo vào đúng vị trí.</span>
+            {type === 'budget_plan' && <p className="muted">Chỉ liệt kê vai trò rà soát. Lập phiếu và phê duyệt là hai bước cố định ở đầu và cuối.</p>}
             {roleGroups.map(([name, list]) => (
               <div key={name}>
                 <h4>{name}</h4>

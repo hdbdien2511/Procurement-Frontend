@@ -1808,4 +1808,9 @@ export default {
   "Xác nhận bản ký tờ trình, giữ chỗ ngân sách": "Confirm signed submissions, reserve budget",
   "Xác nhận bản ký hợp đồng, phụ lục": "Confirm signed contracts and appendices",
   "Bạn đã rà soát phiếu này nên không xác nhận bản ký.": "You reviewed this request, so you cannot confirm its signed copy.",
+  "Cố định": "Fixed",
+  "Vai trò Rà soát (FAD) cũng lập, sửa được phiếu của mọi Phòng ban.": "The Finance reviewer role can also prepare and edit requests of any department.",
+  "Đính bản ký, phê duyệt và áp dụng": "Signed copy, approval and application",
+  "Cấp có thẩm quyền ký trên văn bản. Vai trò này xác nhận bản ký rồi áp dụng chính thức.": "The authorised approvers sign on paper. This role confirms the signed copy, then applies it officially.",
+  "Chỉ liệt kê vai trò rà soát. Lập phiếu và phê duyệt là hai bước cố định ở đầu và cuối.": "Only review roles are listed. Preparation and approval are the fixed first and last steps.",
 };
