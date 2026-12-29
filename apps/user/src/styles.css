@@ -537,3 +537,15 @@ label.tick { flex-direction: row; align-items: center; gap: 8px; min-height: 28p
 .role-block { margin: 10px 0; border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
 .role-block-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--accent-soft-bg); border-bottom: 1px solid var(--border-default); font-size: 14px; }
 .role-block > .role-cards { margin: 0; padding: 10px; }
+
+/* Biểu mẫu rà soát và lập phiếu */
+input.money { font-variant-numeric: tabular-nums; text-align: right; }
+.words { font-size: 13px; color: var(--text-secondary); }
+.checklist { list-style: none; margin: 0 0 8px; padding: 0; }
+.checklist li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-default); }
+.checklist li > .badge { flex: none; min-width: 72px; text-align: center; }
+.checklist li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.checklist label.btn, .template-bar label.btn { flex-direction: row; font-size: 13.5px; color: var(--text-primary); cursor: pointer; }
+.template-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 10px; border: 1px dashed var(--border-dropzone); border-radius: var(--radius-md); background: var(--bg-surface-subtle); color: var(--text-secondary); }
+.approvers { padding-left: 20px; }
+.approvers li { padding: 4px 0; }

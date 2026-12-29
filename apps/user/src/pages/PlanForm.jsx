@@ -1,12 +1,16 @@
 import { Fragment, useState } from 'react';
 import { money } from '../api';
-import { MONTHS, lineTotal } from '../budgetTemplate';
+import { MONTHS, buildLines, lineTotal, parseText } from '../budgetTemplate';
+import { Icon } from '../icons';
 import { Req } from '../ui';
+import { readXlsx } from '../xlsx';
+import { downloadTemplate } from './Import';
 
 export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit }) {
   const [v, setV] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [notes, setNotes] = useState([]);
 
   // Mã ngừng dùng chỉ còn hiện ở dòng đang chọn nó, để người lập thấy và đổi.
   const options = (list, current) => list.filter((c) => c.active || c.code === current);
@@ -35,6 +39,42 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
   const setMonth = (i, n, value) => {
     const months = v.lines[i].months.map((m, k) => (k === n ? value : m));
     setLine(i, { months, amount: lineTotal(months) });
+  };
+
+  // Đọc file mẫu, chỉ lấy dòng đúng Phòng ban và năm của phiếu này.
+  const readFile = async (file) => {
+    if (!file) return;
+    setError('');
+    setNotes([]);
+    try {
+      const rows = /\.xlsx$/i.test(file.name) ? await readXlsx(await file.arrayBuffer()) : parseText(await file.text());
+      const parsed = buildLines(rows);
+      if (parsed.errors.length) {
+        setError(parsed.errors.slice(0, 5).map((e) => `Dòng ${e.row}: ${e.message}`).join(' · '));
+        return;
+      }
+      const mine = parsed.lines.filter((l) => l.division === v.division && l.year === v.year);
+      if (!mine.length) {
+        setError(`File không có dòng nào của Phòng ban ${v.division} năm ${v.year}.`);
+        return;
+      }
+      if (v.lines.length && !window.confirm('Thay toàn bộ các dòng đang có bằng dữ liệu trong file?')) return;
+      setV({
+        ...v,
+        lines: mine.map((l) => ({
+          costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode, expenseType: l.expenseType,
+          currency: l.currency, months: l.months, amount: lineTotal(l.months), attributes: l.attributes, costName: l.costName,
+        })),
+      });
+      const unknown = [...new Set(mine.map((l) => l.costCode).filter((code) => !catalog.costCodes.some((c) => c.code === code)))];
+      setNotes([
+        `Đã nạp ${mine.length} dòng từ ${file.name}.`,
+        ...(parsed.lines.length > mine.length ? [`Bỏ qua ${parsed.lines.length - mine.length} dòng của Phòng ban hoặc năm khác.`] : []),
+        ...(unknown.length ? [`Mã chi phí chưa có trong Danh mục, cần FAD thêm trước khi lưu: ${unknown.join(', ')}.`] : []),
+      ]);
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
   const submit = async () => {
@@ -71,6 +111,17 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
         </label>
         <label className="full">Ghi chú<input value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} /></label>
       </div>
+
+      <div className="template-bar">
+        <span>Nhập từng dòng bên dưới, hoặc nạp từ file mẫu ngân sách.</span>
+        <span className="spacer" />
+        <button type="button" className="outline" onClick={() => downloadTemplate(v.year, v.division)}><Icon name="download" size={16} /> Tải file mẫu</button>
+        <label className="btn outline">
+          <Icon name="upload" size={16} /> Nạp file
+          <input type="file" hidden accept=".xlsx,.csv,.txt" onChange={(e) => { void readFile(e.target.files[0]); e.target.value = ''; }} />
+        </label>
+      </div>
+      {notes.length > 0 && <div className="alert ok">{notes.map((n) => <div key={n}>{n}</div>)}</div>}
 
       <div className="table-scroll">
         <table className="edit">

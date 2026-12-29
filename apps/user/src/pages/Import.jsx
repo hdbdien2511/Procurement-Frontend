@@ -13,10 +13,10 @@ const TEXT_FIELDS = [
 const TEMPLATE = COLUMNS.filter((c) => !c.optional);
 
 // File mẫu điền sẵn 12 tháng cho một mã, người dùng thay bằng số liệu thật.
-function templateRows() {
-  const year = new Date().getFullYear() + 1;
-  return MONTHS.map((_, i) => ['ITD', '01. Phần mềm', 'SW_1.1', 'Tên mã chi phí', `01/${String(i + 1).padStart(2, '0')}/${year}`, '', 'CC001']);
+export function templateRows(year = new Date().getFullYear() + 1, division = 'ITD') {
+  return MONTHS.map((_, i) => [division, '01. Phần mềm', 'SW_1.1', 'Tên mã chi phí', `01/${String(i + 1).padStart(2, '0')}/${year}`, '', 'CC001']);
 }
+export const downloadTemplate = (year, division) => downloadCsv('mau-nap-ngan-sach', TEMPLATE.map((c) => c.header), templateRows(year, division));
 
 // Chuẩn hóa dòng đang sửa thành dữ liệu gửi API, kèm lỗi định dạng.
 function normalize(line, i) {
@@ -132,7 +132,7 @@ export default function Import() {
   return (
     <>
       <PageHead title="Nạp ngân sách" note="Nạp file Excel theo mẫu, mỗi dòng là một tháng. Hệ thống gộp thành một dòng ngân sách cả năm.">
-        <button className="outline" onClick={() => downloadCsv('mau-nap-ngan-sach', TEMPLATE.map((c) => c.header), templateRows())}>
+        <button className="outline" onClick={() => downloadTemplate()}>
           <Icon name="download" size={16} /> Tải file mẫu
         </button>
       </PageHead>

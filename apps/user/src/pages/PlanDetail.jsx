@@ -9,7 +9,7 @@ import FlowMap from '../FlowMap';
 import { Badge, Duty, ROLE_LABEL } from '../status';
 import PlanForm from './PlanForm';
 import Versions from './Versions';
-import { Skeleton } from '../ui';
+import { Modal, Skeleton } from '../ui';
 
 export default function PlanDetail() {
   const { id } = useParams();
@@ -20,11 +20,17 @@ export default function PlanDetail() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [comment, setComment] = useState('');
+  const [route, setRoute] = useState(null);
+  const [confirming, setConfirming] = useState(false);
+  const closeConfirm = useCallback(() => setConfirming(false), []);
 
   const load = useCallback(() => {
     api(`/budget-plans/${id}`)
       .then(setD)
       .catch((e) => setError(e.message));
+    api(`/budget-plans/${id}/route`)
+      .then(setRoute)
+      .catch(() => setRoute(null));
   }, [id]);
   useEffect(load, [load]);
 
@@ -83,6 +89,27 @@ export default function PlanDetail() {
         </p>
       )}
       {d.note && <p className="muted">{d.note}</p>}
+      {d.status === 'PENDING' && route?.steps.filter((s) => s.state === 'current').map((s) => (
+        <div className="notice" key={s.id}><b>Đang chờ:</b><span>{s.name}</span><span>—</span><b>{s.people.join(', ') || 'Chưa có người đủ điều kiện'}</b></div>
+      ))}
+      {confirming && route && (
+        <Modal title="Gửi duyệt phiếu" onClose={closeConfirm}>
+          {route.problem && <div className="alert warn">{route.problem}</div>}
+          {!route.problem && <p>Phiếu sẽ đi lần lượt qua những người sau (theo nội dung đã lưu):</p>}
+          <ol className="approvers">
+            {route.steps.map((s) => (
+              <li key={s.id}>
+                <b>{s.people.join(', ') || 'Chưa có người đủ điều kiện'}</b>
+                <small>{s.name} · {ROLE_LABEL[s.role] || s.roleName || s.role}</small>
+              </li>
+            ))}
+          </ol>
+          <div className="form-actions">
+            <button type="button" className="outline" onClick={closeConfirm}>Hủy</button>
+            <button type="button" disabled={Boolean(route.problem)} onClick={() => { closeConfirm(); void act('submit'); }}>Gửi duyệt</button>
+          </div>
+        </Modal>
+      )}
       {error && <div className="alert error">{error}</div>}
       {msg && <div className="alert ok">{msg}</div>}
 
@@ -111,7 +138,7 @@ export default function PlanDetail() {
               load();
             }}
           />
-          <button onClick={() => void act('submit')}>Gửi duyệt</button>{' '}
+          <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>{' '}
           <button
             className="danger"
             onClick={async () => {

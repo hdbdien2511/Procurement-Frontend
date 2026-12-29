@@ -7,7 +7,7 @@ import {
   CHANNEL_LABEL, ENDED_STATUSES, FilePicker, PART_LABEL, RESULT_LABEL, checkFiles, dateTime, day, docLabel,
   downloadFile, encodeFiles, fileSize, useMeta, useSubmit,
 } from '../review';
-import { Badge } from '../status';
+import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, Modal, PageHead, Req, Skeleton } from '../ui';
 
 const SCAN_LABEL = { CLEAN: ['ACTIVE', 'Đã quét'], PENDING: ['PENDING', 'Chờ quét'], INFECTED: ['REJECTED', 'Có mã độc'], NOT_SCANNED: ['PENDING', 'Chưa quét mã độc'] };
@@ -347,6 +347,7 @@ function CaseView({ id }) {
     ['Mã ngân sách / chi phí', item.budgetCode],
     ['Giá trị', item.amount === null || item.amount === undefined ? null : `${money(item.amount)} ${item.currency || ''}`],
     ['Nhà cung cấp', item.supplierName],
+    ...(item.source ? [['Tờ trình liên quan', <Link to={`/review/cases/${item.source.id}`}>{`${item.source.code} - ${item.source.title} (${STATUS_LABEL[item.source.status]})`}</Link>]] : []),
     ['Ngày tạo', dateTime(item.createdAt)],
   ];
   const open = (type, extra) => () => { setMsg(''); setError(''); setDialog({ type, ...extra }); };
@@ -365,6 +366,9 @@ function CaseView({ id }) {
         {can.withdraw && <button className="danger" onClick={open('withdraw')}>Rút hồ sơ</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
+      {item.source && item.source.status !== 'DAT_YEU_CAU' && (
+        <div className="alert warn">Tờ trình liên quan chưa đạt rà soát. Cân nhắc trước khi kết luận hồ sơ này.</div>
+      )}
       <ReviewFlowMap item={item} userId={user.id} />
 
       <div className="card">
