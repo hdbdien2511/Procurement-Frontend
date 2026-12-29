@@ -100,10 +100,10 @@ button:disabled { opacity: .5; cursor: default; }
 .neg { color: var(--bad-ink); font-weight: 600; }
 .muted { color: var(--text-muted); font-size: 12.5px; }
 .badge { display: inline-block; margin: 1px 4px 1px 0; padding: 1px 9px; border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: var(--accent-soft-bg); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-.badge.ACTIVE, .badge.APPROVED, .badge.RESOLVED, .badge.DAT, .badge.DAT_YEU_CAU { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
-.badge.PENDING, .badge.RETURNED, .badge.CHO_NHAN, .badge.CHO_BO_SUNG, .badge.BO_SUNG, .badge.NEED_INFO { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
-.badge.REJECTED, .badge.TU_CHOI { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-line); }
-.badge.NEW, .badge.OPEN, .badge.IN_PROGRESS, .badge.MOI_NHAN, .badge.DANG_REVIEW, .badge.DANG_XEM { background: var(--info-bg); color: var(--info-ink); border-color: var(--info-line); }
+.badge.DEPLOYED, .badge.ACTIVE, .badge.APPROVED, .badge.RESOLVED, .badge.DAT, .badge.DAT_YEU_CAU { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
+.badge.ROLLED_BACK, .badge.PENDING, .badge.RETURNED, .badge.CHO_NHAN, .badge.CHO_BO_SUNG, .badge.BO_SUNG, .badge.NEED_INFO { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+.badge.DEPLOY_FAILED, .badge.REJECTED, .badge.TU_CHOI { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-line); }
+.badge.RUNNING, .badge.NEW, .badge.OPEN, .badge.IN_PROGRESS, .badge.MOI_NHAN, .badge.DANG_REVIEW, .badge.DANG_XEM { background: var(--info-bg); color: var(--info-ink); border-color: var(--info-line); }
 .badge.DRAFT, .badge.CLOSED, .badge.CANCELLED, .badge.DA_HUY, .badge.DA_GOP, .badge.DA_DONG { background: var(--gray-bg); color: var(--gray-ink); border-color: var(--gray-line); }
 .duty { display: inline-block; margin-right: 3px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 700; }
 .duty.L { background: var(--gray-bg); color: var(--gray-ink); }
@@ -334,3 +334,6 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .skeleton i:last-child { width: 65%; }
 @keyframes pulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .skeleton i, td .bone { animation: none; } }
+
+.version-item { padding: 8px 0; border-bottom: 1px solid var(--border-default); }
+.version-item summary .badge, .version-item summary .muted { margin-left: 8px; }

@@ -14,6 +14,7 @@ import AuditLog from './pages/AuditLog';
 import Catalog from './pages/Catalog';
 import ChangePassword from './pages/ChangePassword';
 import Delegations from './pages/Delegations';
+import Deploy from './pages/Deploy';
 import Consolidation from './pages/Consolidation';
 import Control from './pages/Control';
 import Criteria from './pages/Criteria';
@@ -142,6 +143,7 @@ export default function App() {
     ]],
     ['Hệ thống', [
       ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],
+      ['/quan-tri/deploy', 'Phiên bản và triển khai', 'upload', can('system.deploy'), <Deploy />],
       ['/quan-tri/monitoring', 'Giám sát hệ thống', 'gauge', can('system.monitor'), <Monitoring />],
       ['/quan-tri/audit', 'Nhật ký truy vết', 'history', can('audit.view'), <AuditLog />],
     ]],
