@@ -340,7 +340,18 @@ tbody tr.bad, tbody tr.bad:hover { background: var(--bad-bg); }
 label.choice { flex-direction: row; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-md); cursor: pointer; }
 label.choice.on { border-color: var(--accent-primary); background: var(--accent-soft-bg); }
 label.choice b { display: block; font-size: 13px; color: var(--text-primary); }
-.role-list { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.role-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; gap: 8px; margin: 8px 0; }
+.role-card { padding: 10px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
+.role-card.on { border-color: var(--accent-primary); background: var(--accent-soft-bg); }
+.role-card label { flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
+.role-card label b { font-size: 13px; color: var(--text-primary); }
+.role-card > small { margin: 4px 0 6px; color: var(--text-secondary); }
+.role-card details { margin-top: 4px; font-size: 12.5px; }
+.role-total { margin-bottom: 8px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-surface-subtle); border: 1px solid var(--border-default); }
+.perm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; margin: 6px 0 0; font-size: 12.5px; }
+.perm-list dt { font-weight: 600; color: var(--text-muted); }
+.perm-list dd { margin: 0; }
+.role-card .perm-list { grid-template-columns: 1fr; }
 
 /* Hướng dẫn ngân sách */
 .guide-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }

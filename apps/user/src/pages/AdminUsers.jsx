@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
+import RoleCards from './RoleCards';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
 const SYSTEM_ROLES = ['SUPER_ADMIN', 'ADMIN'];
@@ -219,18 +220,17 @@ export default function AdminUsers() {
                   <fieldset className="full form-section">
                     <legend>Vai trò nghiệp vụ</legend>
                     <small>Đăng nhập bằng tài khoản Quản trị nghiệp vụ mua sắm, mở trang Người dùng, bấm Phân quyền để gán. Tài khoản CNTT không tự gán được.</small>
-                    <div className="role-list">
-                      {data.roles.filter((r) => !r.isSystem && r.active).map((r) => (
-                        <span key={r.code} className={`badge ${form.roles.includes(r.code) ? 'ACTIVE' : 'DRAFT'}`}>{form.roles.includes(r.code) ? '✓ ' : ''}{roleName(r.code)}</span>
-                      ))}
-                    </div>
-                    <small>Nhãn xanh có dấu ✓ là vai trò người này đang giữ.</small>
+                    <RoleCards roles={data.roles.filter((r) => !r.isSystem && r.active)} selected={form.roles} catalog={data.permissions || []} roleName={roleName} />
                   </fieldset>
                 )}
               </>
             ) : (
               <>
-                <fieldset className="full form-section"><legend>Vai trò</legend>{chips('roles', businessRoles.map((r) => [r.code, roleName(r.code)]))}</fieldset>
+                <fieldset className="full form-section">
+                  <legend>Vai trò</legend>
+                  <small>Được chọn nhiều vai trò, quyền cộng dồn. Bấm "Xem quyền" để biết từng vai trò làm được gì.</small>
+                  <RoleCards roles={businessRoles} selected={form.roles} catalog={data.permissions || []} roleName={roleName} onToggle={(code) => setForm({ ...form, roles: flip(form.roles, code) })} />
+                </fieldset>
                 <fieldset className="full form-section"><legend>Phạm vi Phòng ban</legend>{chips('divisions', data.divisions.map((d) => [d.code, d.code]))}</fieldset>
               </>
             )}
