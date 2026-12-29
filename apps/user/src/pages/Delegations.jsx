@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { ROLE_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 
 const EMPTY = { toUserId: '', roleCode: '', startsAt: '', endsAt: '', reason: '' };
 const time = (v) => new Date(v).toLocaleString('vi-VN');
@@ -39,7 +39,7 @@ export default function Delegations() {
     }
   };
 
-  if (!data) return error ? <Alerts error={error} /> : <p>Đang tải...</p>;
+  if (!data) return error ? <Alerts error={error} /> : <Skeleton />;
 
   const save = (e) => {
     e.preventDefault();

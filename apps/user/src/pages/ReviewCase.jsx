@@ -7,7 +7,7 @@ import {
   downloadFile, encodeFiles, fileSize, useMeta, useSubmit,
 } from '../review';
 import { Badge } from '../status';
-import { Alerts, Modal, PageHead, Req } from '../ui';
+import { Alerts, Modal, PageHead, Req, Skeleton } from '../ui';
 
 const SCAN_LABEL = { CLEAN: ['ACTIVE', 'Đã quét'], PENDING: ['PENDING', 'Chờ quét'], INFECTED: ['REJECTED', 'Có mã độc'], NOT_SCANNED: ['PENDING', 'Chưa quét mã độc'] };
 const PARTS = ['FINANCE', 'LEGAL'];
@@ -328,7 +328,7 @@ function CaseView({ id }) {
     }
   };
 
-  if (!item) return error ? <Alerts error={error} /> : <p>Đang tải...</p>;
+  if (!item) return error ? <Alerts error={error} /> : <Skeleton />;
 
   const isRequester = item.requesterId === user.id;
   const can = item.can || {};

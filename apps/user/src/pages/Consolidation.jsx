@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
-import { Alerts, DataTable, PageHead } from '../ui';
+import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
 
 export default function Consolidation() {
   const { can } = useAuth();
@@ -61,7 +61,7 @@ export default function Consolidation() {
         {can('budget_plan.apply') && <button disabled={!waiting.length} onClick={() => void apply()}>Áp dụng chính thức ({waiting.length})</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
-      {!data ? !error && <p>Đang tải...</p> : (
+      {!data ? !error && <Skeleton /> : (
         <>
           <div className="stats">
             <div className="card stat"><div><small>Tổng toàn bộ</small><strong>{money(data.total)}</strong></div></div>

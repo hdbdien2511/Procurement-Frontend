@@ -1,37 +1,5 @@
-/* Token theo .claude/skills/design-system.md (Nordic Glacial x Sapphire Monolith). Không viết hex ngoài khối này, trừ minh họa. */
-:root {
-  --bg-sidebar: #0A2463; --bg-sidebar-hover: #13347A; --bg-sidebar-active: #1E5EFF; --text-sidebar: #B8C7E6;
-  --bg-canvas: #F4F8FD; --bg-surface: #FFFFFF; --bg-surface-subtle: #F8FBFF;
-  --border-default: #DCE9F8; --border-strong: #C2D7F0; --border-input: #7A93B5; --border-dropzone: #B8D0EC;
-  --text-primary: #0F2B4C; --text-secondary: #526A85; --text-muted: #5B718C; --text-inverse: #FFFFFF;
-  --accent-primary: #1E5EFF; --accent-primary-hover: #164BD6; --accent-primary-active: #113AA8;
-  --accent-soft-bg: #EFF6FF; --accent-secondary: #3B71A8; --link: #164BD6; --focus-ring: rgba(30, 94, 255, .12);
-  --ok-bg: #ECFDF5; --ok-ink: #047857; --ok-line: #A7F3D0;
-  --warn-bg: #FFFBEB; --warn-ink: #B45309; --warn-line: #FDE68A;
-  --bad-bg: #FEF2F2; --bad-ink: #B91C1C; --bad-line: #FECACA;
-  --info-bg: #EFF6FF; --info-ink: #1D4ED8; --info-line: #BFDBFE;
-  --gray-bg: #F1F5F9; --gray-ink: #475569; --gray-line: #CBD5E1;
-  --solid-ok: #047857; --solid-warn: #B45309; --solid-bad: #B91C1C;
-  --chart-actual: #0A2463; --chart-reserved: #1E5EFF; --chart-remaining: #DCE9F8;
-  --shadow-card: 0 1px 2px rgba(15, 43, 76, .04); --shadow-popover: 0 8px 24px rgba(10, 36, 99, .10); --overlay: rgba(10, 36, 99, .45);
-  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-pill: 9999px;
-  color-scheme: light;
-}
-:root[data-theme='dark'] {
-  --bg-sidebar: #081735;
-  --bg-canvas: #0B1322; --bg-surface: #141F35; --bg-surface-subtle: #1A2741;
-  --border-default: #253350; --border-strong: #34456A; --border-input: #5F79A8; --border-dropzone: #34456A;
-  --text-primary: #E6EDF7; --text-secondary: #B6C3D8; --text-muted: #8D9DB6;
-  --accent-soft-bg: #1C2A45; --accent-secondary: #8EC0F5; --link: #8EC0F5; --focus-ring: rgba(30, 94, 255, .35);
-  --ok-bg: #0F3D2E; --ok-ink: #7BE0B4; --ok-line: #1F6B50;
-  --warn-bg: #463510; --warn-ink: #FFD37A; --warn-line: #7A5C1C;
-  --bad-bg: #4A1D22; --bad-ink: #FFB0B0; --bad-line: #7F3138;
-  --info-bg: #16325C; --info-ink: #9CC8FF; --info-line: #2B5595;
-  --gray-bg: #2A3650; --gray-ink: #B6C3D8; --gray-line: #3D4C6E;
-  --chart-actual: #5598E7; --chart-reserved: #A9CDF5; --chart-remaining: #243456;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, .3); --shadow-popover: 0 8px 24px rgba(0, 0, 0, .4); --overlay: rgba(0, 0, 0, .55);
-  color-scheme: dark;
-}
+@import '../../shared/tokens.css';
+
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif; line-height: 1.45; font-size: 13.5px; color: var(--text-primary); background: var(--bg-canvas); }
 a { color: var(--link); }
@@ -355,3 +323,11 @@ tbody tr.bad, tbody tr.bad:hover { background: var(--bad-bg); }
 .version { padding: 4px 10px; font-size: 11px; }
 .collapsed .version { display: none; }
 @media (max-width: 900px) { .version { display: none; } }
+
+/* Đang tải */
+.skeleton { display: flex; flex-direction: column; gap: 10px; }
+.skeleton i, td .bone { display: block; height: 14px; border-radius: var(--radius-sm); background: var(--border-default); animation: pulse 1.4s ease-in-out infinite; }
+.skeleton i:first-child { width: 35%; height: 22px; }
+.skeleton i:last-child { width: 65%; }
+@keyframes pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .skeleton i, td .bone { animation: none; } }

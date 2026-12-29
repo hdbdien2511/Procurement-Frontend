@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { Alerts, PageHead, Req } from '../ui';
+import { Alerts, PageHead, Req, Skeleton } from '../ui';
 
 const EXTRA_TOTAL = 30;
 
@@ -27,7 +27,7 @@ export default function Criteria() {
     setRows(saved.length ? saved : [{ name: '', weight: '' }, { name: '', weight: '' }]);
   }, [data, group]);
 
-  if (!data) return error ? <Alerts error={error} /> : <p>Đang tải...</p>;
+  if (!data) return error ? <Alerts error={error} /> : <Skeleton />;
 
   const total = rows.reduce((s, r) => s + (Number(r.weight) || 0), 0);
   const change = (i, patch) => {

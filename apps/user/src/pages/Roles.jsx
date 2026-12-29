@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { ROLE_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 
 const EMPTY = { code: '', name: '', active: true, readAll: false, writeAll: false, permissions: [], limits: {}, isNew: true };
 const TYPE_LABEL = { budget_plan: 'phiếu dự toán', budget_adjustment: 'điều chỉnh', supplier: 'nhà cung cấp' };
@@ -31,7 +31,7 @@ export default function Roles() {
     }
   };
 
-  if (!data) return error ? <Alerts error={error} /> : <p>Đang tải...</p>;
+  if (!data) return error ? <Alerts error={error} /> : <Skeleton />;
 
   const grantable = data.permissions.filter((p) => p.grantable);
   const modules = [...new Set(grantable.map((p) => p.module))];

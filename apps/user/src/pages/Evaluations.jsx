@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { cancelRecord } from '../cancel';
 import { Badge, Duty, FlowSteps, ROLE_LABEL, STATUS_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 
 const TYPE = { ANNUAL: 'Đầu năm', AD_HOC: 'Phát sinh' };
 const DECISION = { APPROVE: 'Duyệt', REJECT: 'Từ chối', CANCEL: 'Hủy' };
@@ -100,7 +100,7 @@ function Detail({ id, options, onChanged }) {
     }
   };
 
-  if (!d) return error ? <Alerts error={error} /> : <p>Đang tải...</p>;
+  if (!d) return error ? <Alerts error={error} /> : <Skeleton />;
 
   const manage = can('supplier_eval.manage') && d.status === 'OPEN';
   const uninvited = (options?.users || []).filter((u) => !d.raters.some((r) => r.userId === u.id));

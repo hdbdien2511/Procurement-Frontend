@@ -8,6 +8,7 @@ import { useCatalog } from '../catalog';
 import { Badge, Duty, FlowSteps, ROLE_LABEL } from '../status';
 import PlanForm from './PlanForm';
 import Versions from './Versions';
+import { Skeleton } from '../ui';
 
 export default function PlanDetail() {
   const { id } = useParams();
@@ -39,7 +40,7 @@ export default function PlanDetail() {
     }
   };
 
-  if (!d || !user) return <>{error ? <div className="error">{error}</div> : 'Đang tải...'}</>;
+  if (!d || !user) return <>{error ? <div className="error">{error}</div> : <Skeleton />}</>;
 
   const editable = ['DRAFT', 'RETURNED'].includes(d.status) && can('budget_plan.edit');
   const total = d.lines.reduce((s, l) => s + l.amount, 0);

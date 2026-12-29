@@ -5,7 +5,7 @@ import logo from './assets/hsc-logo.png';
 import { useAuth } from './auth';
 import { Icon } from './icons';
 import { ROLE_LABEL } from './status';
-import { useTheme } from './ui';
+import { useTheme, Skeleton } from './ui';
 import { COMMIT } from './version';
 import Adjustments from './pages/Adjustments';
 import AdminUsers from './pages/AdminUsers';
@@ -87,7 +87,7 @@ export default function App() {
       .catch(() => setReviewPending(0));
   }, [user, pathname]);
 
-  if (loading) return <main>Đang tải...</main>;
+  if (loading) return <main><Skeleton /></main>;
   if (!user) return <Login />;
 
   const canBudget = can('budget_plan.view');

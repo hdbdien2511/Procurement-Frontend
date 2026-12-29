@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
 const SYSTEM_ROLES = ['SUPER_ADMIN', 'ADMIN'];
@@ -76,7 +76,7 @@ export default function AdminUsers() {
     if (window.confirm(`Xóa tài khoản ${u.username}?`)) void run(() => api(`/admin/users/${u.id}`, { method: 'DELETE' }), 'Đã xóa tài khoản.');
   };
 
-  if (!data) return error ? <Alerts error={error} /> : <p>Đang tải...</p>;
+  if (!data) return error ? <Alerts error={error} /> : <Skeleton />;
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const chips = (field, list) => (

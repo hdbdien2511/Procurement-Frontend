@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { isReading, onReading } from './api';
 import { Icon } from './icons';
 
 const THEME_KEY = 'theme';
@@ -55,6 +56,10 @@ export function downloadCsv(name, header, rows) {
 const PAGE_SIZES = [15, 30, 50, 100];
 const SIZE_KEY = 'pageSize';
 
+export const Skeleton = () => (
+  <div className="card skeleton" role="status" aria-label="Đang tải"><i /><i /><i /><i /></div>
+);
+
 export const Req = () => <b className="req" title="Bắt buộc nhập"> *</b>;
 const raw = (col, row) => (col.value ? col.value(row) : row[col.key]);
 
@@ -65,6 +70,7 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(() => Number(localStorage.getItem(SIZE_KEY)) || PAGE_SIZES[0]);
 
+  const loading = useSyncExternalStore(onReading, isReading) && !rows.length;
   const keyword = search.trim().toLowerCase();
   let list = keyword
     ? rows.filter((r) => columns.some((c) => String(raw(c, r) ?? '').toLowerCase().includes(keyword)))
@@ -119,7 +125,10 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
                 {actions && <td className="actions">{actions(r)}</td>}
               </tr>
             ))}
-            {!shown.length && <tr><td colSpan={columns.length + (actions ? 1 : 0)} className="empty">{empty}</td></tr>}
+            {loading && [0, 1, 2].map((i) => (
+              <tr key={i}>{Array.from({ length: columns.length + (actions ? 1 : 0) }, (_, j) => <td key={j}><span className="bone" /></td>)}</tr>
+            ))}
+            {!loading && !shown.length && <tr><td colSpan={columns.length + (actions ? 1 : 0)} className="empty">{empty}</td></tr>}
           </tbody>
         </table>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../api';
 import { Icon } from '../icons';
+import { Skeleton } from '../ui';
 
 // Ngưỡng cảnh báo tạm, chờ FAD xác nhận.
 const WARN_PERCENT = 90;
@@ -107,7 +108,7 @@ export default function Dashboard() {
   }, []);
 
   if (error) return <div className="error">{error}</div>;
-  if (!data) return <p>Đang tải...</p>;
+  if (!data) return <Skeleton />;
 
   const years = [...new Set(data.rows.map((r) => r.year))].sort((a, b) => b - a);
   const current = Number(year) || years[0];
