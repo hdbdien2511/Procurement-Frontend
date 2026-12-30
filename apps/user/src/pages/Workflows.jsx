@@ -486,7 +486,9 @@ export default function Workflows() {
               <label>Tên bước<input maxLength={100} value={options.approveName} placeholder="Áp dụng chính thức" onChange={(e) => setOption({ approveName: e.target.value })} /></label>
             </EndStep>
           )
-          : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
+          : isReview && !steps.length
+            ? <div className="card step tl-plain"><b>Đính bản ký, FAD xác nhận</b><span className="tl-role">Chưa có bước phê duyệt: rà soát đạt thì trình ký, đính bản ký, FAD xác nhận.</span></div>
+            : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
           </Stop>
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
         </div>
@@ -543,7 +545,7 @@ export default function Workflows() {
               <b>{rangeLabel(r)}</b>
               <span className="hop"><Duty kind="L" /> Người lập</span>
               {r.path.map((s) => <span className="hop" key={s.id}>→ <Duty kind={s.kind} /> {label(s.role)}{conditional(s) ? ` (${conditionText(s)})` : ''}</span>)}
-              {!r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
+              {!isReview && !r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
             </div>
           ))}
         </div>

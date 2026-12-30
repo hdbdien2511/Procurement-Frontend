@@ -2116,4 +2116,5 @@ export default {
   "Chưa lưu luồng vì bạn không đồng ý cấp quyền.": "Flow not saved because the permission grant was declined.",
   "Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng": "This role cannot approve yet; permission is granted when you save",
   "Chưa có người": "No one yet",
+  "Chưa có bước phê duyệt: rà soát đạt thì trình ký, đính bản ký, FAD xác nhận.": "No approval step: once review passes, get it signed, attach the signed copy and FAD confirms.",
 };
