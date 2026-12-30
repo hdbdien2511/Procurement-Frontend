@@ -269,6 +269,15 @@ export default function Workflows() {
   };
   const roleGroups = groupRoles((current?.roles || []).map((code) => ({ code })));
 
+  const personName = (s) => people?.members?.[s.role]?.find((m) => m.id === s.userId)?.name;
+  // Bước chỉ định người: chỉ hiện người đó, theo những Phòng ban họ phụ trách.
+  const holderRows = (s) => {
+    const rows = people?.holders[s.role];
+    if (!rows || !s.userId) return rows;
+    const name = personName(s);
+    return rows.map((r) => ({ ...r, names: r.names.includes(name) ? [name] : [] }));
+  };
+
   const stepCard = (s, i) => {
     const open = openId === s.id;
     return (
@@ -282,7 +291,7 @@ export default function Workflows() {
               {s.minAmount !== null && <span className="badge PENDING">{`Chỉ khi trên ${money(s.minAmount)} VND`}</span>}
               {conditional(s) && <span className="badge PENDING">{conditionText(s)}</span>}
             </div>
-            <Holders rows={people?.holders[s.role]} optional={s.optional} all={open} />
+            <Holders rows={holderRows(s)} optional={s.optional} all={open} empty={s.userId ? 'Người được chỉ định không phụ trách, hãy chọn người khác' : undefined} />
           </div>
           <span className="actions">
             <span className="handle" draggable onDragStart={start({ from: i })} title="Kéo để đổi thứ tự"><Icon name="sort" size={16} /></span>
@@ -301,10 +310,19 @@ export default function Workflows() {
               </select>
             </label>
             <label><span>Vai trò<Req /></span>
-              <select required value={s.role} onChange={(e) => update(i, { role: e.target.value })}>
+              <select required value={s.role} onChange={(e) => update(i, { role: e.target.value, userId: null })}>
                 {current?.roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}
               </select>
             </label>
+            {scoped && (
+              <label>Người duyệt
+                <select value={s.userId || ''} onChange={(e) => update(i, { userId: e.target.value ? Number(e.target.value) : null })}>
+                  <option value="">Bất kỳ ai giữ vai trò</option>
+                  {(people?.members?.[s.role] || []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  {s.userId && people && !personName(s) && <option value={s.userId}>Người không còn giữ vai trò</option>}
+                </select>
+              </label>
+            )}
             <label><span>Thời hạn (ngày làm việc)<Req /></span>
               <input required type="number" min={1} max={60} value={s.slaDays ?? ''} onChange={(e) => update(i, { slaDays: e.target.value === '' ? undefined : Number(e.target.value) })} />
             </label>

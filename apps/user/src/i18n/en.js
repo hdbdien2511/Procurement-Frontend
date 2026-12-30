@@ -2042,4 +2042,8 @@ export default {
   "Nhập đủ các mục bắt buộc.": "Fill in all required fields.",
   "Đang ở trang đầu.": "Already on the first page.",
   "Đang ở trang cuối.": "Already on the last page.",
+  "Người duyệt": "Approver",
+  "Bất kỳ ai giữ vai trò": "Anyone holding the role",
+  "Người không còn giữ vai trò": "Person no longer holds the role",
+  "Người được chỉ định không phụ trách, hãy chọn người khác": "The assigned person does not cover this, choose someone else",
 };
