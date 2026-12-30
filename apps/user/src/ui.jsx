@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { SCREEN_ABOUT } from './about';
 import { tr } from './i18n';
 import { isReading, onReading } from './api';
+import { ColumnMenu, useColumns, usePinned } from './columns';
 import { Icon } from './icons';
 
 const THEME_KEY = 'theme';
@@ -74,6 +75,11 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
   const [size, setSize] = useState(() => Number(localStorage.getItem(SIZE_KEY)) || PAGE_SIZES[0]);
 
   const loading = useSyncExternalStore(onReading, isReading) && !rows.length;
+  const { pathname } = useLocation();
+  // Bỏ năm trong tên tệp để mỗi năm không phải cấu hình lại.
+  const config = useColumns(`columns:${pathname}:${exportName?.replace(/-\d{4}$/, '') || columns[0].key}`, columns);
+  const shownColumns = config.visible;
+  const [tableRef, pin] = usePinned(config.pinned);
   const keyword = search.trim().toLowerCase();
   let list = keyword
     ? rows.filter((r) => columns.some((c) => String(raw(c, r) ?? '').toLowerCase().includes(keyword) || tr(String(raw(c, r) ?? '')).toLowerCase().includes(keyword)))
@@ -101,18 +107,19 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
         </div>
         {filters}
         <span className="spacer" />
+        <ColumnMenu columns={config} />
         {exportName && (
-          <button type="button" className="outline" onClick={() => downloadCsv(exportName, columns.map((c) => tr(c.label)), list.map((r) => columns.map((c) => tr(raw(c, r)))))}>
+          <button type="button" className="outline" onClick={() => downloadCsv(exportName, shownColumns.map((c) => tr(c.label)), list.map((r) => shownColumns.map((c) => tr(raw(c, r)))))}>
             <Icon name="download" size={16} /> Xuất CSV
           </button>
         )}
       </div>
       <div className="table-scroll">
-        <table>
+        <table className="data-table" ref={tableRef}>
           <thead>
             <tr>
-              {columns.map((c) => (
-                <th key={c.key} className={c.num ? 'num' : ''} aria-sort={sort?.key === c.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}>
+              {shownColumns.map((c) => (
+                <th key={c.key} data-col={c.key} {...pin(c.key, c.num ? 'num' : '')} aria-sort={sort?.key === c.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}>
                   <button type="button" className="th-btn" onClick={() => sortBy(c.key)}>
                     {c.label}<span>{sort?.key === c.key ? (sort.dir > 0 ? '▲' : '▼') : ''}</span>
                   </button>
@@ -124,14 +131,14 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
           <tbody>
             {shown.map((r) => (
               <tr key={r[rowKey]} className={rowClass?.(r) || undefined}>
-                {columns.map((c) => <td key={c.key} className={c.num ? 'num' : c.wrap ? 'wrap' : ''}>{c.render ? c.render(r) : raw(c, r)}</td>)}
+                {shownColumns.map((c) => <td key={c.key} {...pin(c.key, c.num ? 'num' : c.wrap ? 'wrap' : '')}>{c.render ? c.render(r) : raw(c, r)}</td>)}
                 {actions && <td className="actions">{actions(r)}</td>}
               </tr>
             ))}
             {loading && [0, 1, 2].map((i) => (
-              <tr key={i}>{Array.from({ length: columns.length + (actions ? 1 : 0) }, (_, j) => <td key={j}><span className="bone" /></td>)}</tr>
+              <tr key={i}>{Array.from({ length: shownColumns.length + (actions ? 1 : 0) }, (_, j) => <td key={j}><span className="bone" /></td>)}</tr>
             ))}
-            {!loading && !shown.length && <tr><td colSpan={columns.length + (actions ? 1 : 0)} className="empty">{empty}</td></tr>}
+            {!loading && !shown.length && <tr><td colSpan={shownColumns.length + (actions ? 1 : 0)} className="empty">{empty}</td></tr>}
           </tbody>
         </table>
       </div>

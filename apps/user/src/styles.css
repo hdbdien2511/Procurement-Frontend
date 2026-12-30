@@ -26,7 +26,7 @@ small { display: block; color: var(--text-muted); font-size: 12px; font-weight: 
 .collapsed .brand img { height: 18px; }
 .collapsed .sidebar nav > div + div { border-top: 1px solid var(--bg-sidebar-hover); margin-top: 6px; padding-top: 6px; }
 .content { min-width: 0; }
-.topbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 20px; background: var(--bg-surface); border-bottom: 1px solid var(--border-default); }
+.topbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 20px; background: var(--bg-surface); border-bottom: 1px solid var(--border-default); }
 .topbar .title { flex: 1; font-size: 15px; }
 .icon-btn, button.icon-btn { display: inline-grid; place-items: center; position: relative; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; }
 .icon-btn:hover, button.icon-btn:hover:not(:disabled) { background: var(--accent-soft-bg); color: var(--link); }
@@ -579,7 +579,7 @@ table.edit td.num input { min-width: 150px; }
 .form-actions.pinned { position: sticky; bottom: 0; z-index: 3; margin: 10px -20px -16px; padding: 10px 20px; background: var(--bg-surface); border-top: 1px solid var(--border-default); }
 .modal-body .form-actions { position: sticky; bottom: -14px; z-index: 3; margin: 10px -14px -14px; padding: 10px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-default); }
 .card.pinned { position: sticky; bottom: 0; z-index: 3; box-shadow: var(--shadow-popover); }
-.page-head:has(.head-actions > *) { position: sticky; top: 60px; z-index: 1; padding: 8px 0; background: var(--bg-canvas); }
+.page-head:has(.head-actions > *) { position: sticky; top: 60px; z-index: 3; padding: 8px 0; background: var(--bg-canvas); }
 main:has(.page-head .head-actions > *) .builder-side { top: 132px; max-height: calc(100vh - 148px); }
 main:has(.card.pinned) .table-scroll { max-height: calc(100vh - 260px); }
 
@@ -738,7 +738,7 @@ button:disabled { cursor: not-allowed; }
 
 /* Người dùng và phân quyền: bảng 8 cột cố định, không cuộn ngang trên laptop. */
 .count-pill { margin-left: 8px; padding: 2px 10px; border: 1px solid var(--info-line); border-radius: var(--radius-pill); background: var(--info-bg); color: var(--info-ink); font-size: 12px; font-weight: 600; letter-spacing: 0; vertical-align: middle; font-variant-numeric: tabular-nums; }
-.table-card:has(.users-table) { overflow: visible; }
+.table-card:has(.columns-menu.open) { overflow: visible; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 2px; }
 button.pill, button.pill:hover:not(:disabled), button.pill:active:not(:disabled) { min-height: 32px; padding: 3px 12px; border-color: var(--border-default); border-radius: var(--radius-pill); background: var(--bg-surface); color: var(--text-secondary); }
 button.pill:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-surface-subtle); }
@@ -750,12 +750,31 @@ button.pill.on, button.pill.on:hover:not(:disabled), button.pill.on:active:not(:
 .dot.bad { background: var(--solid-bad); }
 .users-toolbar select { max-width: 220px; }
 .picked { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.columns-menu { position: relative; }
-.columns-menu > summary { list-style: none; font-weight: 500; }
-.columns-menu > summary::-webkit-details-marker { display: none; }
 .popover { display: flex; flex-direction: column; min-width: 200px; padding: 6px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-popover); }
-.columns-menu .popover { position: absolute; top: calc(100% + 4px); right: 0; z-index: 10; }
-.columns-menu .tick { padding: 0 8px; }
+.columns-menu { position: relative; display: inline-block; }
+.columns-menu .popover { position: absolute; top: calc(100% + 4px); right: 0; z-index: 10; width: 340px; max-width: 90vw; gap: 6px; padding: 8px; text-align: left; }
+.columns-menu ul { max-height: min(46vh, 360px); margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.columns-menu li { display: flex; align-items: center; gap: 2px; padding: 0 2px; border-radius: var(--radius-sm); }
+.columns-menu li:hover { background: var(--accent-soft-bg); }
+.columns-menu li.dragging { opacity: .45; }
+.columns-menu li .tick { flex: 1; min-width: 0; min-height: 36px; margin: 0; }
+.columns-menu .grip { padding: 0 4px; color: var(--text-muted); cursor: grab; letter-spacing: -3px; }
+.columns-menu .icon-btn { flex: none; width: 28px; height: 28px; min-height: 0; }
+.columns-menu .icon-btn.on { background: var(--accent-primary); color: var(--text-inverse); }
+
+/* Bảng danh sách chung (DataTable): cùng kiểu đầu bảng và chiều cao dòng với .list-table. */
+.data-table th { text-transform: uppercase; font-size: 11px; white-space: normal; vertical-align: middle; }
+.data-table td { overflow-wrap: break-word; }
+.data-table .th-btn { text-transform: inherit; }
+.table-card > .table-scroll > .data-table td { height: 56px; }
+
+/* Cột ghim trái */
+.table-scroll td.pinned { position: sticky; background: var(--bg-surface); box-shadow: inset -1px 0 0 var(--border-strong); }
+.data-table th, .list-table th { z-index: 1; }
+.table-scroll th.pinned { z-index: 2; box-shadow: inset -1px 0 0 var(--border-strong); }
+.table-scroll tbody tr:hover > td.pinned { background: var(--bg-canvas); }
+.table-scroll tbody tr.selected > td.pinned { background: var(--accent-soft-bg); }
+.table-scroll tbody tr.bad > td.pinned { background: var(--bad-bg); }
 .row-menu .popover { position: fixed; z-index: 10; }
 .row-menu .popover button { justify-content: flex-start; min-height: 36px; padding: 4px 10px; background: none; color: var(--text-primary); white-space: nowrap; }
 .row-menu .popover button:hover:not(:disabled) { background: var(--accent-soft-bg); }

@@ -2169,4 +2169,11 @@ export default {
   "Lưu phân quyền": "Save permissions",
   "Chỉ Quản trị nghiệp vụ mua sắm gán được vai trò và phạm vi.": "Only the procurement administrator can assign roles and scope.",
   "Người được chỉ định không còn giữ vai trò này, hãy chọn người khác": "The assigned person no longer holds this role, choose someone else",
+  "Kéo thả hoặc dùng mũi tên để đổi thứ tự": "Drag, or use the arrows, to reorder",
+  "Cột đang ở đầu nhóm.": "The column is already first in its group.",
+  "Cột đang ở cuối nhóm.": "The column is already last in its group.",
+  "Chuyển cột lên": "Move column up",
+  "Chuyển cột xuống": "Move column down",
+  "Ghim cột bên trái": "Pin column to the left",
+  "Khôi phục mặc định": "Reset to default",
 };

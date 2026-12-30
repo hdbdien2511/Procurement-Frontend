@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { useColumns } from '../columns';
 import { tr } from '../i18n';
 import { notify } from '../notify';
 import { Alerts, downloadCsv, Modal, Req, Skeleton } from '../ui';
 import RoleCards from './RoleCards';
-import { exportRows, makeModel, systemRoleOf } from './users/model';
+import { COLUMNS, exportRows, makeModel, systemRoleOf } from './users/model';
 import UserFilterBar, { PILLS } from './users/UserFilterBar';
 import UserPermissionsDrawer from './users/UserPermissionsDrawer';
 import UsersDataTable from './users/UsersDataTable';
@@ -19,15 +20,6 @@ const ACCESS_CHOICES = [
 ];
 const NO_FILTER = { pill: 'all', search: '', unit: '', role: '', state: '' };
 const PAGE_SIZES = [15, 30, 50, 100];
-const HIDDEN_KEY = 'usersHiddenColumns';
-
-const savedHidden = () => {
-  try {
-    return JSON.parse(localStorage.getItem(HIDDEN_KEY)) || [];
-  } catch {
-    return [];
-  }
-};
 
 export default function AdminUsers() {
   const { user, can } = useAuth();
@@ -39,7 +31,7 @@ export default function AdminUsers() {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState(NO_FILTER);
   const [selected, setSelected] = useState([]);
-  const [hidden, setHidden] = useState(savedHidden);
+  const columns = useColumns('columns:/quan-tri/users', COLUMNS);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(() => Number(localStorage.getItem('pageSize')) || PAGE_SIZES[0]);
   const closeDrawer = useCallback(() => setDrawer(null), []);
@@ -145,11 +137,6 @@ export default function AdminUsers() {
   const picked = data.users.filter((u) => selected.includes(u.id));
   const counts = Object.fromEntries(PILLS.map(([key, , test]) => [key, data.users.filter(test).length]));
 
-  const toggleColumn = (key) => {
-    const next = hidden.includes(key) ? hidden.filter((x) => x !== key) : [...hidden, key];
-    localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
-    setHidden(next);
-  };
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   return (
@@ -176,13 +163,12 @@ export default function AdminUsers() {
           divisions={data.divisions}
           selected={picked.length}
           total={data.users.length}
-          hidden={hidden}
-          onToggleColumn={toggleColumn}
+          columns={columns}
         />
         <UsersDataTable
           rows={shown}
           model={model}
-          hidden={hidden}
+          columns={columns}
           selected={selected}
           onSelect={setSelected}
           canAssign={canAssign}

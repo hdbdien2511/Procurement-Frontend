@@ -4,11 +4,11 @@ import { tr } from '../../i18n';
 export const SYSTEM_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 export const DUTY_KINDS = ['L', 'CONTROL', 'APPROVE'];
 export const COLUMNS = [
-  ['unit', 'Đơn vị & phòng ban'],
-  ['roles', 'Vai trò & phân quyền'],
-  ['scope', 'Phạm vi dữ liệu'],
-  ['duties', 'Cấp duyệt'],
-  ['status', 'Trạng thái'],
+  { key: 'unit', label: 'Đơn vị & phòng ban' },
+  { key: 'roles', label: 'Vai trò & phân quyền' },
+  { key: 'scope', label: 'Phạm vi dữ liệu' },
+  { key: 'duties', label: 'Cấp duyệt', head: 'Cấp duyệt (L·KS·PD)' },
+  { key: 'status', label: 'Trạng thái' },
 ];
 
 export const systemRoleOf = (u) => u.roles.find((r) => SYSTEM_ROLES.includes(r)) || '';

@@ -1,5 +1,6 @@
+import { ColumnMenu } from '../../columns';
 import { Icon } from '../../icons';
-import { COLUMNS, systemRoleOf } from './model';
+import { systemRoleOf } from './model';
 
 export const PILLS = [
   ['all', 'Tất cả', () => true],
@@ -8,7 +9,7 @@ export const PILLS = [
   ['active', 'Đang hoạt động', (u) => u.active],
 ];
 
-export default function UserFilterBar({ counts, filter, onFilter, model, roles, divisions, selected, total, hidden, onToggleColumn }) {
+export default function UserFilterBar({ counts, filter, onFilter, model, roles, divisions, selected, total, columns }) {
   const set = (key) => (e) => onFilter({ ...filter, [key]: e.target.value });
   return (
     <>
@@ -42,17 +43,7 @@ export default function UserFilterBar({ counts, filter, onFilter, model, roles, 
         </select>
         <span className="spacer" />
         <span className="picked">{`Đã chọn ${selected}/${total}`}</span>
-        <details className="columns-menu">
-          <summary className="btn outline"><Icon name="panel" size={16} /> <span>Cấu hình cột</span></summary>
-          <div className="popover">
-            {COLUMNS.map(([key, label]) => (
-              <label key={key} className="tick">
-                <input type="checkbox" checked={!hidden.includes(key)} onChange={() => onToggleColumn(key)} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-        </details>
+        <ColumnMenu columns={columns} />
       </div>
     </>
   );
