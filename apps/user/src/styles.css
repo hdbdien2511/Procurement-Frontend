@@ -596,3 +596,52 @@ button.link-btn.role-more, button.link-btn.role-more:hover:not(:disabled) { marg
 .role-detail small { display: block; color: var(--text-secondary); }
 .plan-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .plan-tools label.btn { flex-direction: row; margin: 0; font-size: 13.5px; color: var(--text-primary); }
+
+/* Chi tiết phiếu dự toán */
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.detail { display: grid; grid-template-columns: clamp(240px, 22%, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.detail-main { min-width: 0; }
+.wf-panel { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
+.wf-panel h3 small { font-variant-numeric: tabular-nums; }
+.wf-steps { list-style: none; margin: 0 0 14px; padding: 0; }
+.wf-steps li { position: relative; display: flex; gap: 10px; padding-bottom: 16px; }
+.wf-steps li:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--border-default); }
+.wf-steps li.is-done:not(:last-child)::before { background: var(--ok-line); }
+.wf-steps li > b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--bg-surface); font-size: 12px; color: var(--text-secondary); }
+.wf-steps li.is-done > b { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
+.wf-steps li.is-current > b { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--text-inverse); box-shadow: 0 0 0 3px var(--focus-ring); }
+.wf-steps li.is-returned > b, .wf-steps li.is-rejected > b { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); }
+.wf-steps li.is-current span { font-weight: 600; color: var(--link); }
+.wf-steps small { font-variant-numeric: tabular-nums; }
+button.wf-audit { width: 100%; white-space: normal; }
+.wf-audit + small { margin-top: 4px; text-align: center; }
+.plan-info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; margin: 0; }
+.plan-info .span-2 { grid-column: span 2; }
+.plan-info dt { font-size: 12px; color: var(--text-secondary); }
+.plan-info dd { margin: 2px 0 0; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.plan-total { font-size: 16px; }
+.toolbar h3 { margin: 0; }
+td.l8 { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.file-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.file-chip { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; padding: 8px 10px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface-subtle); }
+.file-chip > div { min-width: 0; }
+.file-chip b { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-type { display: flex; flex-direction: column; align-items: center; font-size: 10px; font-weight: 600; color: var(--link); }
+.card.action-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; margin-bottom: 0; }
+.action-owner { flex: 1 1 200px; }
+.action-owner > b { display: block; }
+.action-comment { flex: 1 1 240px; }
+.action-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-left: auto; }
+.modal.drawer:has(.audit-trail) { max-width: 540px; }
+.audit-trail { list-style: none; margin: 0; padding: 0; }
+.audit-trail li { position: relative; padding: 0 0 16px 18px; border-left: 2px solid var(--border-default); }
+.audit-trail li::before { content: ''; position: absolute; left: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-surface); border: 2px solid var(--border-strong); }
+.audit-trail li.is-done::before { background: var(--solid-ok); border-color: var(--solid-ok); }
+.audit-trail li.is-current::before { background: var(--accent-primary); border-color: var(--accent-primary); }
+.audit-trail li.is-returned::before { background: var(--solid-bad); border-color: var(--solid-bad); }
+.audit-trail h4 { margin: 0 0 4px; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
+.audit-trail p { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; margin: 2px 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.audit-trail p > span:first-child { color: var(--text-secondary); }
+.audit-trail p button { margin: 0 4px 4px 0; }
+@media (max-width: 1100px) { .detail { grid-template-columns: minmax(0, 1fr); } .wf-panel { position: static; max-height: none; } }
+@media (max-width: 900px) { .plan-info { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
