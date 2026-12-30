@@ -1957,4 +1957,10 @@ export default {
   "{0} của {1}": "{0} by {1}",
   "Mở ở tab mới": "Open in a new tab",
   "Trình duyệt không nhận được thư kéo thẳng từ Outlook. Hãy lưu thư thành tệp .msg rồi chọn hoặc kéo tệp đó vào đây.": "The browser cannot receive an email dragged straight from Outlook. Save it as a .msg file, then choose or drop that file here.",
+  "Chỉ hiện sheet đầu tiên; ngày tháng có thể hiện dạng số. Tải về để xem đầy đủ.": "Only the first sheet is shown; dates may appear as numbers. Download to see everything.",
+  "Đang hiện {0}/{1} dòng.": "Showing {0}/{1} rows.",
+  "Đồng gửi": "Cc",
+  "Bấm Xem để đọc nội dung tệp này.": "Click View to read this file.",
+  "Không đọc được nội dung tệp Word.": "Could not read the Word file.",
+  "Không phải tệp .msg hợp lệ.": "Not a valid .msg file.",
 };

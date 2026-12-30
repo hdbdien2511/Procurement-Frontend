@@ -2,7 +2,7 @@
 // Ô số trả về kiểu number (ngày là số thứ tự của Excel), ô chữ trả về string.
 const decoder = new TextDecoder();
 
-async function unzip(buffer) {
+export async function unzip(buffer) {
   const view = new DataView(buffer);
   let end = buffer.byteLength - 22;
   while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end -= 1;
@@ -29,7 +29,7 @@ async function unzip(buffer) {
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
-const unescapeXml = (s) => s.replace(/&(#x?[0-9a-fA-F]+|\w+);/g, (all, e) => {
+export const unescapeXml = (s) => s.replace(/&(#x?[0-9a-fA-F]+|\w+);/g, (all, e) => {
   if (e[0] !== '#') return ENTITIES[e] ?? all;
   return String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1)));
 });

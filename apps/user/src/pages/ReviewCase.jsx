@@ -11,7 +11,7 @@ import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, Modal, Req, Skeleton } from '../ui';
 import { CaseAuditDrawer, DiscussionDrawer } from './review/CaseDrawers';
 import FileCard from './plan/FileCard';
-import { openInTab, serverFile } from './plan/openFile';
+import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
@@ -370,7 +370,6 @@ function CaseView({ id }) {
 
   const steps = caseSteps(item);
   const current = steps.filter((x) => x.state === 'current');
-  const view = (f) => void run(() => openInTab(serverFile(`/review/files/${f.id}`)));
   const list = isRequester ? ['/review', 'Hồ sơ của tôi'] : ['/review/queue', 'Hàng chờ rà soát'];
 
   return (
@@ -453,7 +452,7 @@ function CaseView({ id }) {
                           </>
                         )}
                         meta={`${fileSize(f.size)} · ${f.uploadedByName} · ${CHANNEL_LABEL[f.channel] || f.channel} · ${dateTime(f.createdAt)}`}
-                        onView={() => view(f)}
+                        load={serverFile(`/review/files/${f.id}`)}
                         onDownload={() => void run(() => downloadFile(f.id))}
                       />
                     );

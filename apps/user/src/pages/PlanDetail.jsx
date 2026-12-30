@@ -17,7 +17,8 @@ import L8AllocationTable from './plan/L8AllocationTable';
 import RecordInfoSection from './plan/RecordInfoSection';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
 import { progress } from './plan/flow';
-import { isPdf, openInTab, serverFile } from './plan/openFile';
+import FilePreviewModal from './plan/FilePreviewModal';
+import { serverFile } from './plan/openFile';
 import PlanForm from './PlanForm';
 import Versions from './Versions';
 import { Modal, Skeleton } from '../ui';
@@ -35,6 +36,8 @@ export default function PlanDetail() {
   const closeConfirm = useCallback(() => setConfirming(false), []);
   const [dialog, setDialog] = useState(null);
   const closeDialog = useCallback(() => setDialog(null), []);
+  const [preview, setPreview] = useState(null);
+  const closePreview = useCallback(() => setPreview(null), []);
   const [audit, setAudit] = useState(false);
   const closeAudit = useCallback(() => setAudit(false), []);
 
@@ -66,11 +69,7 @@ export default function PlanDetail() {
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
   const steps = progress(d, route);
   const title = `#${d.id} - ${d.year} - ${d.division}`;
-  // PDF mở ở tab mới, loại khác tải về.
-  const download = (f) => {
-    const path = `/budget-plans/${d.id}/signed-files/${f.id}`;
-    (isPdf(f.name) ? openInTab(serverFile(path)) : saveFile(path)).catch((e) => setError(e.message));
-  };
+  const signedPath = (f) => `/budget-plans/${d.id}/signed-files/${f.id}`;
 
   const importFile = async (file) => {
     if (!file) return;
@@ -198,7 +197,10 @@ export default function PlanDetail() {
         </div>
       </div>
 
-      {audit && <AuditTrailDrawer d={d} steps={steps} onClose={closeAudit} onDownload={download} />}
+      {audit && <AuditTrailDrawer d={d} steps={steps} onClose={closeAudit} onDownload={setPreview} />}
+      {preview && (
+        <FilePreviewModal name={preview.name} load={serverFile(signedPath(preview))} onDownload={() => saveFile(signedPath(preview)).catch((e) => setError(e.message))} onClose={closePreview} />
+      )}
       {dialog === 'upload' && (
         <SignedUploadModal path={`/budget-plans/${d.id}/signed-files`} done="Đã đính bản ký, phiếu được duyệt." hint="Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính xong phiếu chuyển sang Đã duyệt." onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
       )}

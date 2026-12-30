@@ -1,20 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '../../icons';
 import { checkFiles, fileSize } from '../../review';
 import { Req } from '../../ui';
-import { isPdf, openInTab } from '../plan/openFile';
+import FilePreviewModal, { canPreview } from '../plan/FilePreviewModal';
+import { isPdfName, openInTab } from '../plan/openFile';
 import { checklistState } from './checklist';
 
 export default function DocumentPreviewHub({ docType, entries, linked, limits, onAdd, onReplace, onRemove, onKind, missingReason, onMissingReason }) {
   const [active, setActive] = useState(null);
   const [url, setUrl] = useState('');
   const [hint, setHint] = useState('');
+  const [viewing, setViewing] = useState(null);
+  const closeViewing = useCallback(() => setViewing(null), []);
   const [over, setOver] = useState(false);
   const shown = entries.find((e) => e.id === active) || entries[0];
   const file = shown?.file;
 
   useEffect(() => {
-    if (!file || !isPdf(file.name)) {
+    if (!file || !isPdfName(file.name)) {
       setUrl('');
       return undefined;
     }
@@ -56,7 +59,7 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
         {entries.map((entry) => (
           <div key={entry.id} className={`file-row ${entry === shown ? 'on' : ''}`}>
             <div>
-              <b>{entry.file.name}</b>
+              <button type="button" className="file-name" disabled={!canPreview(entry.file.name)} onClick={() => { setActive(entry.id); setViewing(entry.file); }}>{entry.file.name}</button>
               <small>{fileSize(entry.file.size)}</small>
               {items.length > 0 && (
                 <select aria-label="Loại chứng từ" value={entry.kind} onChange={(e) => onKind(entry.id, e.target.value)}>
@@ -65,9 +68,7 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
               )}
             </div>
             <span className="row-actions">
-              {isPdf(entry.file.name) && (
-                <button type="button" className="outline" title="Mở ở tab mới" onClick={() => { setActive(entry.id); void openInTab(async () => entry.file); }}>Xem</button>
-              )}
+              {canPreview(entry.file.name) && <button type="button" className="outline" onClick={() => { setActive(entry.id); setViewing(entry.file); }}>Xem</button>}
               <label className="btn outline">
                 Thay thế
                 <input type="file" hidden accept={accept} onChange={(e) => { if (e.target.files[0]) onReplace(entry.id, e.target.files[0]); e.target.value = ''; }} />
@@ -86,7 +87,7 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
           </div>
           {url
             ? <iframe className="pdf-pane" src={url} title={file.name} />
-            : <p className="muted">Chỉ xem trước được tệp PDF. Tệp này vẫn được gửi kèm hồ sơ.</p>}
+            : <p className="muted">Bấm Xem để đọc nội dung tệp này.</p>}
         </section>
       )}
 
@@ -111,6 +112,7 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
           <label><span>Còn thiếu chứng từ, ghi lý do để vẫn gửi được<Req /></span><input value={missingReason} onChange={(e) => onMissingReason(e.target.value)} /></label>
         )}
       </section>
+      {viewing && <FilePreviewModal name={viewing.name} load={async () => viewing} onClose={closeViewing} />}
     </div>
   );
 }

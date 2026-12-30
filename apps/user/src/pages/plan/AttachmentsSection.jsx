@@ -1,7 +1,7 @@
 import { saveFile } from '../../review';
 import FileCard from './FileCard';
 import { dayTime } from './flow';
-import { openInTab, serverFile } from './openFile';
+import { serverFile } from './openFile';
 
 const size = (n) => (n >= 1048576 ? `${(n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
@@ -17,7 +17,7 @@ export default function AttachmentsSection({ planId, files, onError }) {
             key={f.id}
             name={f.name}
             meta={`${size(f.size)} · ${f.uploadedByName} · ${dayTime(f.createdAt)}`}
-            onView={() => openInTab(serverFile(path(f))).catch((e) => onError(e.message))}
+            load={serverFile(path(f))}
             onDownload={() => saveFile(path(f)).catch((e) => onError(e.message))}
           />
         ))}

@@ -1,8 +1,8 @@
 import { api } from '../../api';
 
-export const isPdf = (name) => /\.pdf$/i.test(name);
+export const isPdfName = (name) => /\.pdf$/i.test(name);
 
-// Trình duyệt chỉ hiển thị được PDF; loại khác chỉ tải về. load trả về Blob hoặc tệp đang chọn.
+// Chỉ dùng cho PDF. load trả về Blob, mảng byte hoặc tệp đang chọn.
 export async function openInTab(load) {
   // Mở cửa sổ ngay khi bấm để trình duyệt không chặn.
   const win = window.open('', '_blank');
