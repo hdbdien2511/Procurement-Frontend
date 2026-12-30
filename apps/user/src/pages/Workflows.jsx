@@ -407,8 +407,18 @@ export default function Workflows() {
         ))}
       </div>
       <Alerts error={error} msg={msg} />
-      {reviewOptions && !systemApproval && (
-        <div className="alert warn">Đang phê duyệt bằng bản ký, các bước bên dưới chưa áp dụng. Muốn dùng, bấm Sửa ở thẻ cuối và chọn Duyệt trên hệ thống.</div>
+      {(isPlan || reviewOptions) && (
+        <div className="card">
+          <label className="tick">
+            <input type="checkbox" role="switch" checked={!systemApproval} onChange={(e) => setOption({ approval: e.target.checked ? 'SIGNED' : 'SYSTEM' })} />
+            <b>Yêu cầu đính bản ký</b>
+          </label>
+          <span className="muted">
+            {systemApproval
+              ? 'Đang tắt: phê duyệt trên hệ thống theo các bước bên dưới.'
+              : isPlan ? 'Đang bật: sau các bước bên dưới, FAD đính bản đã ký thì phiếu được duyệt.' : 'Đang bật: phê duyệt bằng bản ký, các bước bên dưới chưa áp dụng.'}
+          </span>
+        </div>
       )}
       {scoped && (
         <div className="card">
@@ -476,12 +486,6 @@ export default function Workflows() {
               )}
             >
               <label>Tên bước<input maxLength={100} value={options.approveName} placeholder="Đính bản ký, phê duyệt và áp dụng" onChange={(e) => setOption({ approveName: e.target.value })} /></label>
-              <label>Cách phê duyệt
-                <select value={options.approval} onChange={(e) => setOption({ approval: e.target.value })}>
-                  <option value="SIGNED">Đính kèm bản ký</option>
-                  <option value="SYSTEM">Duyệt trên hệ thống</option>
-                </select>
-              </label>
               {!systemApproval && (
                 <label>Vai trò đính kèm bản ký
                   <select value={options.confirmRole || ''} onChange={(e) => setOption({ confirmRole: e.target.value || null })}>
@@ -491,24 +495,8 @@ export default function Workflows() {
                 </label>
               )}
             </EndStep>
-          ) : reviewOptions ? (
-            <EndStep
-              title={systemApproval ? 'Phê duyệt trên hệ thống' : 'Đính bản ký, FAD xác nhận'}
-              role={systemApproval ? 'Đi qua các bước ở trên' : 'Ký ngoài hệ thống'}
-              open={openId === 'approve'}
-              onToggle={() => setOpenId(openId === 'approve' ? null : 'approve')}
-              note={systemApproval
-                ? 'Rà soát đạt thì hồ sơ tự chuyển sang các bước phê duyệt. Bước cuối duyệt xong là hồ sơ được duyệt.'
-                : 'Người đề xuất đính bản đã ký, FAD kiểm tra và xác nhận.'}
-            >
-              <label>Cách phê duyệt
-                <select value={options.approval} onChange={(e) => setOption({ approval: e.target.value })}>
-                  <option value="SIGNED">Đính kèm bản ký</option>
-                  <option value="SYSTEM">Duyệt trên hệ thống</option>
-                </select>
-              </label>
-            </EndStep>
-          ) : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
+          ) : reviewOptions && !systemApproval ? <div className="card step tl-plain"><b>Đính bản ký, FAD xác nhận</b><span className="tl-role">Người đề xuất đính bản đã ký, FAD kiểm tra và xác nhận.</span></div>
+          : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
           </Stop>
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
         </div>
@@ -517,7 +505,7 @@ export default function Workflows() {
           <div className="card palette">
             <h3>Thêm bước nhanh</h3>
             <span className="muted">Bấm vai trò để thêm vào cuối, hoặc kéo vào đúng vị trí.</span>
-            {type === 'budget_plan' && <p className="muted">Bước Lập và bước cuối sửa bằng nút Sửa trên thẻ. Muốn duyệt trên hệ thống, đổi loại bước sang Phê duyệt.</p>}
+            {type === 'budget_plan' && <p className="muted">Bước Lập và bước cuối sửa bằng nút Sửa trên thẻ.</p>}
             {roleGroups.map(([name, list]) => (
               <div key={name}>
                 <h4>{name}</h4>
