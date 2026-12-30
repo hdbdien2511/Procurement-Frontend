@@ -17,6 +17,7 @@ import L8AllocationTable from './plan/L8AllocationTable';
 import RecordInfoSection from './plan/RecordInfoSection';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
 import { progress } from './plan/flow';
+import { isPdf, openInTab, serverFile } from './plan/openFile';
 import PlanForm from './PlanForm';
 import Versions from './Versions';
 import { Modal, Skeleton } from '../ui';
@@ -65,7 +66,11 @@ export default function PlanDetail() {
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
   const steps = progress(d, route);
   const title = `#${d.id} - ${d.year} - ${d.division}`;
-  const download = (f) => saveFile(`/budget-plans/${d.id}/signed-files/${f.id}`).catch((e) => setError(e.message));
+  // PDF mở ở tab mới, loại khác tải về.
+  const download = (f) => {
+    const path = `/budget-plans/${d.id}/signed-files/${f.id}`;
+    (isPdf(f.name) ? openInTab(serverFile(path)) : saveFile(path)).catch((e) => setError(e.message));
+  };
 
   const importFile = async (file) => {
     if (!file) return;
@@ -88,10 +93,10 @@ export default function PlanDetail() {
       <nav className="crumbs" aria-label="Đường dẫn">
         <Link to="/plans">Lập và duyệt phiếu</Link><span aria-hidden="true">/</span><span>{`Chi tiết phiếu ${title}`}</span>
       </nav>
-      <div className="page-head">
+      <div className="page-head detail-head">
         <div>
           <h2>{`Phiếu dự toán ${title}`} <Badge status={d.status} /></h2>
-          <small>Soát nội dung, tài liệu và tiến trình xử lý của phiếu ngân sách.</small>
+          <small>{`Hồ sơ dự toán ngân sách năm ${d.year}, đơn vị ${catalog?.divisions.find((x) => x.code === d.division)?.name || d.division}`}</small>
         </div>
         <div className="head-actions">
           {can('record.cancel') && ['DRAFT', 'PENDING', 'RETURNED', 'CHO_KY'].includes(d.status) && (

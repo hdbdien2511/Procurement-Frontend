@@ -1948,4 +1948,13 @@ export default {
   "Có bước chưa có người xử lý.": "A step has no handler.",
   "Phần {0}": "Part: {0}",
   "Trao đổi ({0})": "Discussion ({0})",
+  "Hồ sơ dự toán ngân sách năm {0}, đơn vị {1}": "Budget request for {0}, unit {1}",
+  "Tiến trình xử lý ({0}/{1})": "Processing progress ({0}/{1})",
+  "Hồ sơ đã qua {0}/{1} bước": "{0}/{1} steps completed",
+  "Bước hiện tại: {0}": "Current step: {0}",
+  "Người phụ trách xử lý:": "In charge:",
+  "Tài liệu và bằng chứng đính kèm ({0} tệp)": "Documents and evidence ({0} files)",
+  "{0} của {1}": "{0} by {1}",
+  "Mở ở tab mới": "Open in a new tab",
+  "Trình duyệt không nhận được thư kéo thẳng từ Outlook. Hãy lưu thư thành tệp .msg rồi chọn hoặc kéo tệp đó vào đây.": "The browser cannot receive an email dragged straight from Outlook. Save it as a .msg file, then choose or drop that file here.",
 };

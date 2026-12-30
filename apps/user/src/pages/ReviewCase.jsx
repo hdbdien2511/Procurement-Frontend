@@ -10,7 +10,9 @@ import { ConfirmSigningModal, SignedUploadModal } from '../signing';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, Modal, Req, Skeleton } from '../ui';
 import { CaseAuditDrawer, DiscussionDrawer } from './review/CaseDrawers';
-import FullScreenPreviewModal, { isPdf, pdfUrl } from './review/FullScreenPreviewModal';
+import FileCard from './plan/FileCard';
+import { openInTab, serverFile } from './plan/openFile';
+import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
 
@@ -306,9 +308,6 @@ function CaseView({ id }) {
   const close = useCallback(() => setDialog(null), []);
   const [drawer, setDrawer] = useState(null);
   const closeDrawer = useCallback(() => setDrawer(null), []);
-  const [preview, setPreview] = useState(null);
-  const closePreview = useCallback(() => setPreview(null), []);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
   const load = useCallback(() => {
     api(`/review/cases/${id}`).then(setItem).catch((e) => setError(e.message));
@@ -371,7 +370,7 @@ function CaseView({ id }) {
 
   const steps = caseSteps(item);
   const current = steps.filter((x) => x.state === 'current');
-  const view = (f) => void run(async () => setPreview({ name: f.name, url: await pdfUrl(`/review/files/${f.id}`) }));
+  const view = (f) => void run(() => openInTab(serverFile(`/review/files/${f.id}`)));
   const list = isRequester ? ['/review', 'Hồ sơ của tôi'] : ['/review/queue', 'Hàng chờ rà soát'];
 
   return (
@@ -379,10 +378,11 @@ function CaseView({ id }) {
       <nav className="crumbs" aria-label="Đường dẫn">
         <Link to={list[0]}>{list[1]}</Link><span aria-hidden="true">/</span><span>{`Chi tiết hồ sơ ${item.code}`}</span>
       </nav>
-      <div className="page-head">
+      <div className="page-head detail-head">
         <div>
           <h2>{`${item.code} - ${item.title}`} <Badge status={item.status} /></h2>
           <small>
+            {`${docLabel(meta, item.docType)} của ${item.requesterName || '-'}`}{item.division ? ` (${item.division})` : ''}{' '}
             {item.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
             {item.urgent && <span className="badge TU_CHOI">Khẩn</span>}
             {item.urgentReason}
@@ -431,52 +431,55 @@ function CaseView({ id }) {
           </section>
 
           <section className="card">
-            <h3>Tài liệu và bằng chứng đính kèm</h3>
+            <h3>{`Tài liệu và bằng chứng đính kèm (${item.files.length} tệp)`}</h3>
             {!rounds.length && <p className="muted">Chưa có tài liệu.</p>}
             {rounds.map((round) => (
               <section key={round}>
                 <h4>Vòng {round}{round === item.round ? ' (hiện tại)' : ''}</h4>
-                {item.files.filter((f) => f.round === round).sort((a, b) => a.name.localeCompare(b.name) || a.seq - b.seq).map((f) => {
-                  const scan = SCAN_LABEL[f.scanStatus] || (f.scanStatus && ['PENDING', f.scanStatus]);
-                  return (
-                    <div key={f.id} className="file-row">
-                      <div>
-                        <b>{f.name}</b> <span className="badge">{f.versionLabel}</span>
-                        {f.kind === 'SIGNED' && <span className="badge DA_KY_DUYET">Bản ký</span>}
-                        <Visibility value={f.visibility} />
-                        {f.stale && <span className="badge BO_SUNG">Dựa trên bản cũ</span>}
-                        {scan && <span className={`badge ${scan[0]}`}>{scan[1]}</span>}
-                        <small title={f.sha256}>{f.uploadedByName} · {CHANNEL_LABEL[f.channel] || f.channel} · {dateTime(f.createdAt)} · {fileSize(f.size)}</small>
-                      </div>
-                      <span className="row-actions">
-                        {isPdf(f.name) && <button type="button" className="outline" onClick={() => view(f)}>Xem</button>}
-                        <button type="button" className="outline" onClick={() => void run(() => downloadFile(f.id))}>Tải về</button>
-                      </span>
-                    </div>
-                  );
-                })}
+                <div className="file-cards">
+                  {item.files.filter((f) => f.round === round).sort((a, b) => a.name.localeCompare(b.name) || a.seq - b.seq).map((f) => {
+                    const scan = SCAN_LABEL[f.scanStatus] || (f.scanStatus && ['PENDING', f.scanStatus]);
+                    return (
+                      <FileCard
+                        key={f.id}
+                        name={f.name}
+                        badges={(
+                          <>
+                            <span className="badge">{f.versionLabel}</span>
+                            {f.kind === 'SIGNED' && <span className="badge DA_KY_DUYET">Bản ký</span>}
+                            <Visibility value={f.visibility} />
+                            {f.stale && <span className="badge BO_SUNG">Dựa trên bản cũ</span>}
+                            {scan && <span className={`badge ${scan[0]}`}>{scan[1]}</span>}
+                          </>
+                        )}
+                        meta={`${fileSize(f.size)} · ${f.uploadedByName} · ${CHANNEL_LABEL[f.channel] || f.channel} · ${dateTime(f.createdAt)}`}
+                        onView={() => view(f)}
+                        onDownload={() => void run(() => downloadFile(f.id))}
+                      />
+                    );
+                  })}
+                </div>
               </section>
             ))}
           </section>
 
           <div className="card pinned action-bar">
             <div className="action-owner">
-              <small>Bước hiện tại</small>
-              <b>{current.map((x) => x.name).join(', ') || STATUS_LABEL[item.status]}</b>
-              {current.some((x) => x.people.length > 0) && <small>{`Người phụ trách: ${current.flatMap((x) => x.people).join(', ')}`}</small>}
+              <h4>{current.length ? `Bước hiện tại: ${current.map((x) => x.name).join(', ')}` : STATUS_LABEL[item.status]}</h4>
+              {current.some((x) => x.people.length > 0) && <p>Người phụ trách xử lý: <b>{current.flatMap((x) => x.people).join(', ')}</b></p>}
             </div>
             <div className="action-buttons">
-              {can.supplement && <button disabled={!meta} onClick={open('version')}>Nộp bản mới</button>}
-              {can.uploadSigned && <button disabled={!meta} onClick={open('signedFiles')}>Đính bản đã ký</button>}
-              {can.confirmSigning && <button onClick={open('signing')}>Xác nhận bản ký</button>}
+              {can.supplement && <button disabled={!meta} onClick={open('version')}><Icon name="upload" size={16} />Nộp bản mới</button>}
+              {can.uploadSigned && <button disabled={!meta} onClick={open('signedFiles')}><Icon name="clip" size={16} />Đính bản đã ký</button>}
+              {can.confirmSigning && <button onClick={open('signing')}><Icon name="pencil" size={16} />Xác nhận bản ký</button>}
               {can.uploadReview && <button className="outline" disabled={!meta} onClick={open('reviewFiles')}>Tải bản góp ý</button>}
               {/* Contract không có cờ riêng cho phân loại: theo quyền điều phối, máy chủ vẫn kiểm tra. */}
               {unclassified && hasPermission('review.coordinate') && <button onClick={open('classify')}>Phân loại</button>}
               {!unclassified && can.addPart && <button className="outline" onClick={open('addPart')}>Thêm phần rà soát</button>}
               {can.merge && <button className="outline" onClick={open('merge')}>Gộp hồ sơ</button>}
               {can.reopen && <button className="outline" onClick={open('reopen')}>Mở lại</button>}
-              {can.withdraw && <button className="danger" onClick={open('withdraw')}>Rút hồ sơ</button>}
-              <button type="button" className="outline" onClick={() => setDrawer('talk')}>{`Trao đổi (${item.messages.length})`}</button>
+              {can.withdraw && <button className="danger" onClick={open('withdraw')}><Icon name="undo" size={16} />Rút hồ sơ</button>}
+              <button type="button" className="outline" onClick={() => setDrawer('talk')}><Icon name="message" size={16} />{`Trao đổi (${item.messages.length})`}</button>
             </div>
           </div>
         </div>
@@ -488,7 +491,6 @@ function CaseView({ id }) {
           {can.comment && <CommentBox item={item} isRequester={isRequester} onDone={(ok) => { setMsg(ok); load(); }} onError={setError} />}
         </DiscussionDrawer>
       )}
-      {preview && <FullScreenPreviewModal name={preview.name} url={preview.url} onClose={closePreview} />}
 
       {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} />}
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} review />}

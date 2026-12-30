@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../../icons';
 import { checkFiles, fileSize } from '../../review';
 import { Req } from '../../ui';
-import FullScreenPreviewModal, { isPdf } from './FullScreenPreviewModal';
+import { isPdf, openInTab } from '../plan/openFile';
 import { checklistState } from './checklist';
 
 export default function DocumentPreviewHub({ docType, entries, linked, limits, onAdd, onReplace, onRemove, onKind, missingReason, onMissingReason }) {
   const [active, setActive] = useState(null);
   const [url, setUrl] = useState('');
-  const [full, setFull] = useState(false);
+  const [hint, setHint] = useState('');
   const [over, setOver] = useState(false);
   const shown = entries.find((e) => e.id === active) || entries[0];
   const file = shown?.file;
@@ -38,13 +38,20 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
           className={`drop-area ${over ? 'over' : ''}`}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }}
           onDragLeave={() => setOver(false)}
-          onDrop={(e) => { e.preventDefault(); setOver(false); onAdd(Array.from(e.dataTransfer.files)); }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            const dropped = Array.from(e.dataTransfer.files);
+            setHint(dropped.length ? '' : 'Trình duyệt không nhận được thư kéo thẳng từ Outlook. Hãy lưu thư thành tệp .msg rồi chọn hoặc kéo tệp đó vào đây.');
+            onAdd(dropped);
+          }}
         >
           <Icon name="upload" />
           <b>Kéo thả tệp vào đây hoặc bấm để chọn</b>
           {limits && <small>{`Nhận ${limits.extensions.join(', ')} · tối đa ${fileSize(limits.maxFileBytes)}/tệp, ${fileSize(limits.maxTotalBytes)}/lần gửi`}</small>}
           <input type="file" multiple hidden accept={accept} onChange={(e) => { onAdd(Array.from(e.target.files)); e.target.value = ''; }} />
         </label>
+        {hint && <div className="alert warn">{hint}</div>}
         {problem && <div className="alert error" role="alert">{problem}</div>}
         {entries.map((entry) => (
           <div key={entry.id} className={`file-row ${entry === shown ? 'on' : ''}`}>
@@ -58,7 +65,9 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
               )}
             </div>
             <span className="row-actions">
-              <button type="button" className="outline" onClick={() => setActive(entry.id)}>Xem</button>
+              {isPdf(entry.file.name) && (
+                <button type="button" className="outline" title="Mở ở tab mới" onClick={() => { setActive(entry.id); void openInTab(async () => entry.file); }}>Xem</button>
+              )}
               <label className="btn outline">
                 Thay thế
                 <input type="file" hidden accept={accept} onChange={(e) => { if (e.target.files[0]) onReplace(entry.id, e.target.files[0]); e.target.value = ''; }} />
@@ -73,7 +82,7 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
         <section className="card">
           <div className="preview-head">
             <h3 title={file.name}>{file.name}</h3>
-            {url && <button type="button" className="outline" onClick={() => setFull(true)}>Xem toàn màn hình</button>}
+            {url && <button type="button" className="outline" onClick={() => void openInTab(async () => file)}>Mở ở tab mới</button>}
           </div>
           {url
             ? <iframe className="pdf-pane" src={url} title={file.name} />
@@ -102,8 +111,6 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
           <label><span>Còn thiếu chứng từ, ghi lý do để vẫn gửi được<Req /></span><input value={missingReason} onChange={(e) => onMissingReason(e.target.value)} /></label>
         )}
       </section>
-
-      {full && url && <FullScreenPreviewModal name={file.name} url={url} onClose={() => setFull(false)} />}
     </div>
   );
 }
