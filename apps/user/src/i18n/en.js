@@ -2168,4 +2168,5 @@ export default {
   "Chưa có vai trò.": "No roles yet.",
   "Lưu phân quyền": "Save permissions",
   "Chỉ Quản trị nghiệp vụ mua sắm gán được vai trò và phạm vi.": "Only the procurement administrator can assign roles and scope.",
+  "Người được chỉ định không còn giữ vai trò này, hãy chọn người khác": "The assigned person no longer holds this role, choose someone else",
 };

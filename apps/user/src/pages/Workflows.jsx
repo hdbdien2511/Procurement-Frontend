@@ -295,12 +295,12 @@ export default function Workflows() {
   const roleGroups = groupRoles(choices.map((code) => ({ code })));
 
   const personName = (s) => people?.members?.[s.role]?.find((m) => m.id === s.userId)?.name;
-  // Bước chỉ định người: chỉ hiện người đó, theo những Phòng ban họ phụ trách.
+  // Bước chỉ định người: người đó duyệt mọi Phòng ban, chỉ cảnh báo khi họ không còn giữ vai trò.
   const holderRows = (s) => {
     const rows = people?.holders[s.role];
     if (!rows || !s.userId) return rows;
     const name = personName(s);
-    return rows.map((r) => ({ ...r, names: r.names.includes(name) ? [name] : [] }));
+    return rows.map((r) => ({ ...r, names: name ? [name] : [] }));
   };
 
   const stepCard = (s, i) => {
@@ -320,7 +320,7 @@ export default function Workflows() {
               <span className="badge TU_CHOI">{!canChooseFail || s.onFail === 'REJECT' ? 'Từ chối' : s.onFail === 'RETURN' ? 'Trả lại' : 'Trả lại hoặc Từ chối'}</span>
             </div>
             {lacksApprove(s.role) && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng</b></p>}
-            <Holders rows={holderRows(s)} optional={s.optional} all={open} empty={s.userId ? 'Người được chỉ định không phụ trách, hãy chọn người khác' : undefined} />
+            <Holders rows={holderRows(s)} optional={s.optional} all={open} empty={s.userId ? 'Người được chỉ định không còn giữ vai trò này, hãy chọn người khác' : undefined} />
           </div>
           <span className="actions">
             <span className="handle" draggable onDragStart={start({ from: i })} title="Kéo để đổi thứ tự"><Icon name="sort" size={16} /></span>
