@@ -77,11 +77,24 @@ export function compareLines(before, after) {
   return out;
 }
 
-// Bản gốc để so: bản người đề xuất cùng tên, gần nhất trước tệp này.
+const prefix = (a, b) => {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n += 1;
+  return n;
+};
+
+// Bản gốc chọn sẵn: bản người đề xuất cùng tên, gần nhất trước tệp này; không có thì tệp Word
+// yêu cầu review có tên giống nhất (ví dụ "Hợp đồng_reviewed.docx"). Người xem đổi được.
 export function baseOf(files, file) {
   if (!/\.docx$/i.test(file.name)) return null;
+  const name = file.name.toLowerCase();
   const earlier = (f) => (file.kind === 'REVIEWER' ? f.round <= file.round : f.round < file.round || (f.round === file.round && f.id < file.id));
-  return files
-    .filter((f) => f.id !== file.id && f.kind === 'REQUESTER' && f.name.toLowerCase() === file.name.toLowerCase() && earlier(f))
-    .sort((a, b) => b.round - a.round || b.id - a.id)[0] || null;
+  // Chỉ lấy tệp tải lên trước, để bản gốc đầu tiên không bị so ngược.
+  const others = files.filter((f) => f.id < file.id && /\.docx$/i.test(f.name));
+  const same = others
+    .filter((f) => f.kind === 'REQUESTER' && f.name.toLowerCase() === name && earlier(f))
+    .sort((a, b) => b.round - a.round || b.id - a.id)[0];
+  if (same) return same;
+  const score = (f) => (f.kind === 'REQUESTER' ? 100000 : 0) + prefix(f.name.toLowerCase(), name);
+  return others.sort((a, b) => score(b) - score(a) || a.id - b.id)[0] || null;
 }

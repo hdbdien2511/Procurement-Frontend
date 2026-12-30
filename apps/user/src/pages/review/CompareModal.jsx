@@ -1,53 +1,93 @@
 import { useEffect, useState } from 'react';
-import { readDocx } from '../../readers';
+import { readDocx, readDocxComments } from '../../readers';
 import { Alerts, Modal, Skeleton } from '../../ui';
 import { compareLines, toLines } from './docDiff';
 
-const lines = async (load) => toLines(await readDocx(await new Blob([await load()]).arrayBuffer()));
+const bytes = async (load) => new Blob([await load()]).arrayBuffer();
 
-const Row = ({ row }) => {
-  if (row.type === 'same') return <p>{row.text}</p>;
-  if (row.type === 'ins') return <p className="diff-row"><ins>{row.text}</ins></p>;
-  if (row.type === 'del') return <p className="diff-row"><del>{row.text}</del></p>;
-  return (
-    <p className="diff-row">
-      {row.parts.map((p, i) => {
-        if (p.type === 'ins') return <ins key={i}>{p.value}</ins>;
-        if (p.type === 'del') return <del key={i}>{p.value}</del>;
-        return <span key={i}>{p.value}</span>;
-      })}
-    </p>
-  );
+// side: 'before' chỉ hiện phần bị xóa, 'after' chỉ hiện phần được thêm.
+const Cell = ({ row, side }) => {
+  const Mark = side === 'before' ? 'del' : 'ins';
+  const own = side === 'before' ? 'del' : 'ins';
+  if (row.type === 'same') return <div className="diff-cell">{row.text}</div>;
+  if (row.type === 'edit') {
+    return (
+      <div className="diff-cell changed">
+        {row.parts.map((p, i) => {
+          if (p.type === 'same') return <span key={i}>{p.value}</span>;
+          return p.type === own ? <Mark key={i}>{p.value}</Mark> : null;
+        })}
+      </div>
+    );
+  }
+  return row.type === own ? <div className="diff-cell changed"><Mark>{row.text}</Mark></div> : <div className="diff-cell empty" />;
 };
 
-// before, after: { label, load }.
-export default function CompareModal({ name, before, after, onClose }) {
-  const [rows, setRows] = useState(null);
+// versions: [{ id, label, load }]. baseId, targetId: hai bản chọn sẵn.
+export default function CompareModal({ versions, baseId, targetId, onClose }) {
+  const [ids, setIds] = useState([baseId, targetId]);
+  const [result, setResult] = useState(null);
   const [onlyChanges, setOnlyChanges] = useState(true);
   const [error, setError] = useState('');
+  const [before, after] = ids.map((id) => versions.find((v) => v.id === id));
+
   useEffect(() => {
     let live = true;
-    Promise.all([lines(before.load), lines(after.load)])
-      .then(([a, b]) => { if (live) setRows(compareLines(a, b)); })
+    setResult(null);
+    setError('');
+    Promise.all([bytes(before.load), bytes(after.load)])
+      .then(async ([a, b]) => {
+        const [oldBlocks, newBlocks, comments] = await Promise.all([readDocx(a), readDocx(b), readDocxComments(b)]);
+        if (live) setResult({ rows: compareLines(toLines(oldBlocks), toLines(newBlocks)), comments });
+      })
       .catch((e) => { if (live) setError(e.message); });
     return () => { live = false; };
-  }, []);
-  const changed = rows?.filter((r) => r.type !== 'same') || [];
+  }, [ids[0], ids[1]]);
+
+  const changed = result?.rows.filter((r) => r.type !== 'same') || [];
+  const pick = (index, label) => (
+    <label>
+      {label}
+      <select value={ids[index]} onChange={(e) => setIds(ids.map((id, i) => (i === index ? Number(e.target.value) : id)))}>
+        {versions.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+      </select>
+    </label>
+  );
+
   return (
-    <Modal title={`So sánh: ${name}`} wide onClose={onClose}>
-      <p className="muted">{`${before.label} → ${after.label}. Chỉ so chữ, không so định dạng và ghi chú (comment).`}</p>
+    <Modal title="So sánh hai bản Word" wide onClose={onClose}>
+      <div className="diff-pick">{pick(0, 'Bản gốc')}{pick(1, 'Bản so sánh')}</div>
+      <p className="muted">So chữ trong thân văn bản; không so định dạng, đầu trang và chân trang.</p>
       <Alerts error={error} />
-      {!rows && !error && <Skeleton />}
-      {rows && (
+      {!result && !error && <Skeleton />}
+      {result && (
         <>
+          {result.comments.length > 0 && (
+            <section className="diff-comments">
+              <strong>{`Ghi chú trong bản so sánh (${result.comments.length})`}</strong>
+              <ul>
+                {result.comments.map((c, i) => (
+                  <li key={i}>
+                    <b>{c.author}</b>: {c.text}
+                    {c.anchor && <small>{`Tại: “${c.anchor}”`}</small>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="row">
             <strong>{`${changed.length} đoạn thay đổi`}</strong>
             <span className="spacer" />
             <label><input type="checkbox" checked={onlyChanges} onChange={(e) => setOnlyChanges(e.target.checked)} /> Chỉ hiện đoạn thay đổi</label>
           </div>
-          <div className="doc-preview diff">
-            {!changed.length && <p>Nội dung chữ của hai bản giống nhau.</p>}
-            {(onlyChanges ? changed : rows).map((row, i) => <Row key={i} row={row} />)}
+          {!changed.length && <p>Nội dung chữ của hai bản giống nhau.</p>}
+          <div className="diff-grid">
+            <b>{before.label}</b>
+            <b>{after.label}</b>
+            {(onlyChanges ? changed : result.rows).map((row, i) => [
+              <Cell key={`a${i}`} row={row} side="before" />,
+              <Cell key={`b${i}`} row={row} side="after" />,
+            ])}
           </div>
         </>
       )}

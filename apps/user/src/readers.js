@@ -7,15 +7,18 @@ export function docxBlocks(xml) {
   const tables = [];
   let text = '';
   let inText = false;
+  // Bỏ chữ ở vị trí cũ khi di chuyển đoạn và bản dự phòng của khung chữ, nếu không sẽ bị lặp.
+  let skip = 0;
   for (const [, tag, plain] of xml.matchAll(/<([^>]+)>|([^<]+)/g)) {
     if (plain !== undefined) {
-      if (inText) text += unescapeXml(plain);
+      if (inText && !skip) text += unescapeXml(plain);
       continue;
     }
     const closing = tag[0] === '/';
     const self = tag.endsWith('/');
     const name = tag.replace(/^\//, '').split(/[\s/]/)[0];
-    if (name === 'w:t') inText = !closing && !self;
+    if ((name === 'w:moveFrom' || name === 'mc:Fallback') && !self) skip += closing ? -1 : 1;
+    else if (name === 'w:t') inText = !closing && !self;
     else if (name === 'w:tab' && self) text += '\t';
     else if (name === 'w:br' && self) text += '\n';
     else if (name === 'w:tbl' && !closing) tables.push([]);
@@ -41,6 +44,26 @@ export async function readDocx(buffer) {
   const xml = await (await unzip(buffer))('word/document.xml');
   if (!xml) throw new Error('Không đọc được nội dung tệp Word.');
   return docxBlocks(xml);
+}
+
+// Ghi chú (comment) kèm đoạn chữ được ghi chú.
+export async function readDocxComments(buffer) {
+  const read = await unzip(buffer);
+  const xml = await read('word/comments.xml');
+  if (!xml) return [];
+  const textOf = (part) => unescapeXml([...part.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<\/w:p>/g)].map((m) => m[1] ?? ' ').join('')).trim();
+  const body = (await read('word/document.xml')) || '';
+  return [...xml.matchAll(/<w:comment\s([^>]*)>([\s\S]*?)<\/w:comment>/g)].map(([, attrs, content]) => {
+    const id = attrs.match(/w:id="([^"]*)"/)?.[1];
+    const start = body.search(new RegExp(`<w:commentRangeStart[^>]*w:id="${id}"`));
+    const end = body.search(new RegExp(`<w:commentRangeEnd[^>]*w:id="${id}"`));
+    const anchor = start >= 0 && end > start ? textOf(body.slice(start, end)) : '';
+    return {
+      author: unescapeXml(attrs.match(/w:author="([^"]*)"/)?.[1] || ''),
+      text: textOf(content),
+      anchor: anchor.length > 160 ? `${anchor.slice(0, 160)}…` : anchor,
+    };
+  });
 }
 
 // .msg là tệp OLE (Compound File): bảng cấp phát sector, cây thư mục và các luồng thuộc tính.

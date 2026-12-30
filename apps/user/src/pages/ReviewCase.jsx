@@ -396,16 +396,22 @@ function CaseView({ id }) {
     const app = /\.xlsx$/i.test(f.name) ? 'ms-excel' : 'ms-word';
     window.location.href = `${app}:ofe|u|${window.location.origin}${link.path}`;
   };
-  const version = (f) => ({ label: `${f.versionLabel} (${f.uploadedByName})`, load: serverFile(`/review/files/${f.id}`) });
+  const version = (f) => ({ id: f.id, label: `${f.versionLabel} · ${f.name} (${f.uploadedByName})`, load: serverFile(`/review/files/${f.id}`) });
+  const words = item.files.filter((f) => /\.docx$/i.test(f.name));
+  const move = (f) => run(() => api(`/review/cases/${item.id}/files/${f.id}/related`, { method: 'POST', body: { related: !f.related } }), 'Đã chuyển tệp.');
+  // Lần thứ mấy người rà soát gửi bản góp ý trong vòng đó.
+  const turn = (f) => item.files.filter((x) => x.kind === 'REVIEWER' && x.round === f.round && x.seq <= f.seq).length;
 
   const addType = (can.uploadSigned && 'signedFiles') || (can.supplement && 'version') || (can.uploadReview && 'reviewFiles');
-  const documents = [...item.files].sort((a, b) => b.round - a.round || a.name.localeCompare(b.name) || a.seq - b.seq).map((f) => {
+  const documents = [...item.files].sort((a, b) => b.round - a.round || (a.kind === 'REVIEWER' ? b.seq - a.seq : a.name.localeCompare(b.name) || a.seq - b.seq)).map((f) => {
     const scan = SCAN_LABEL[f.scanStatus] || (f.scanStatus && ['PENDING', f.scanStatus]);
     return {
       id: f.id,
-      related: f.related && f.kind === 'REQUESTER',
+      box: f.kind === 'REVIEWER' ? 'review' : (f.related && f.kind === 'REQUESTER' ? 'related' : 'main'),
+      group: item.round > 1 || f.kind === 'REVIEWER' ? `Vòng ${f.round}` : undefined,
+      move: f.canMove ? { label: f.related ? 'Chuyển sang yêu cầu' : 'Chuyển sang liên quan', run: () => void move(f) } : undefined,
       name: f.name,
-      info: `${f.versionLabel} · ${fileSize(f.size)} · ${FILE_KINDS[f.kind] || f.kind}`,
+      info: `${f.versionLabel} · ${fileSize(f.size)} · ${f.kind === 'REVIEWER' ? `Góp ý lần ${turn(f)}` : FILE_KINDS[f.kind] || f.kind}`,
       by: `${f.uploadedByName} (${dateTime(f.createdAt)}) · ${CHANNEL_LABEL[f.channel] || f.channel}`,
       badges: (
         <>
@@ -418,7 +424,7 @@ function CaseView({ id }) {
       onDownload: () => void run(() => downloadFile(f.id)),
       onRemove: f.canRemove ? open('removeFile', { file: f }) : undefined,
       onEditWord: f.canEditWord ? () => void run(() => editInWord(f)) : undefined,
-      onCompare: baseOf(item.files, f) ? () => setComparing({ file: f, base: baseOf(item.files, f) }) : undefined,
+      onCompare: baseOf(item.files, f) ? () => setComparing({ targetId: f.id, baseId: baseOf(item.files, f).id }) : undefined,
     };
   });
 
@@ -486,23 +492,33 @@ function CaseView({ id }) {
             ))}
           </section>
 
-          {[false, true].map((related) => {
-            const list = documents.filter((f) => Boolean(f.related) === related);
-            // Tệp liên quan chỉ người đề xuất thêm được, khi nộp bản mới.
-            const type = related ? (addType === 'version' ? 'version' : null) : addType;
+          {['main', 'related', 'review'].map((box) => {
+            const list = documents.filter((f) => f.box === box);
+            // Tệp đề xuất và liên quan do người đề xuất thêm; bản góp ý do người rà soát thêm.
+            let type = null;
+            if (box === 'review') type = addType === 'reviewFiles' ? addType : null;
+            else if (box === 'related') type = addType === 'version' ? addType : null;
+            else type = addType === 'reviewFiles' ? null : addType;
+            if (box === 'review' && !list.length && !type) return null;
+            const titles = {
+              main: `File yêu cầu review (${list.length} tệp)`,
+              related: `File liên quan (${list.length} tệp)`,
+              review: `Bản góp ý của người rà soát (${list.length} tệp)`,
+            };
+            const extra = { related: box === 'related' };
             return (
               <DocumentBox
-                key={String(related)}
-                title={related ? `File liên quan (${list.length} tệp)` : `File yêu cầu review (${list.length} tệp)`}
+                key={box}
+                title={titles[box]}
                 files={list}
-                onAdd={meta && type ? open(type, { related }) : null}
-                onDropFiles={meta && type ? (files) => open(type, { files, related })() : null}
+                onAdd={meta && type ? open(type, extra) : null}
+                onDropFiles={meta && type ? (files) => open(type, { files, ...extra })() : null}
               />
             );
           })}
 
           {comparing && (
-            <CompareModal name={comparing.file.name} before={version(comparing.base)} after={version(comparing.file)} onClose={() => setComparing(null)} />
+            <CompareModal versions={words.map(version)} {...comparing} onClose={() => setComparing(null)} />
           )}
 
           {item.external && (

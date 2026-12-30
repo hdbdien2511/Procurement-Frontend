@@ -848,6 +848,14 @@ button.more:hover:not(:disabled) { background: var(--accent-soft-bg); }
 .wfd-node.todo { color: var(--text-muted); }
 
 /* So sánh hai bản Word */
-.diff .diff-row { padding: 4px 8px; border-left: 3px solid var(--accent-primary); background: var(--bg-surface-subtle); white-space: pre-wrap; }
-.diff ins { background: var(--ok-bg); color: var(--ok-ink); text-decoration: none; }
-.diff del { background: var(--bad-bg); color: var(--bad-ink); }
+.diff-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.diff-pick select { width: 100%; }
+.diff-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; overflow-wrap: anywhere; }
+.diff-cell { padding: 4px 8px; border-left: 3px solid transparent; white-space: pre-wrap; }
+.diff-cell.changed { border-left-color: var(--accent-primary); background: var(--bg-surface-subtle); }
+.diff-cell.empty { background: var(--bg-surface-subtle); }
+.diff-grid ins { background: var(--ok-bg); color: var(--ok-ink); text-decoration: none; }
+.diff-grid del { background: var(--bad-bg); color: var(--bad-ink); }
+.diff-comments { margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.diff-comments small { display: block; color: var(--text-secondary); }
+.doc-group { padding: 10px 8px 2px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
