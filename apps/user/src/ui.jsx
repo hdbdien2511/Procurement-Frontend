@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { SCREEN_ABOUT } from './about';
 import { tr } from './i18n';
@@ -141,11 +141,11 @@ export function DataTable({ columns, rows, rowKey = 'id', actions, filters, expo
         <select aria-label="Số dòng mỗi trang" value={size} onChange={(e) => { setSize(Number(e.target.value)); localStorage.setItem(SIZE_KEY, e.target.value); setPage(0); }}>
           {PAGE_SIZES.map((n) => <option key={n} value={n}>{n} dòng/trang</option>)}
         </select>
-        <button type="button" className="outline" disabled={current === 0} onClick={() => setPage(0)} aria-label="Trang đầu">«</button>
-        <button type="button" className="outline" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Trang trước">‹</button>
+        <button type="button" className="outline" disabled={current === 0} data-why="Đang ở trang đầu." onClick={() => setPage(0)} aria-label="Trang đầu">«</button>
+        <button type="button" className="outline" disabled={current === 0} data-why="Đang ở trang đầu." onClick={() => setPage(current - 1)} aria-label="Trang trước">‹</button>
         <span>Trang {current + 1}/{pages}</span>
-        <button type="button" className="outline" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Trang sau">›</button>
-        <button type="button" className="outline" disabled={current >= pages - 1} onClick={() => setPage(pages - 1)} aria-label="Trang cuối">»</button>
+        <button type="button" className="outline" disabled={current >= pages - 1} data-why="Đang ở trang cuối." onClick={() => setPage(current + 1)} aria-label="Trang sau">›</button>
+        <button type="button" className="outline" disabled={current >= pages - 1} data-why="Đang ở trang cuối." onClick={() => setPage(pages - 1)} aria-label="Trang cuối">»</button>
       </div>
     </div>
   );
@@ -163,10 +163,12 @@ export function PageHead({ title, note, children }) {
 }
 
 export function Alerts({ error, msg }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [error, msg]);
   return (
     <>
-      {error && <div className="alert error" role="alert">{error}</div>}
-      {msg && <div className="alert ok">{msg}</div>}
+      {error && <div ref={ref} className="alert error" role="alert">{error}</div>}
+      {msg && <div ref={error ? null : ref} className="alert ok">{msg}</div>}
     </>
   );
 }

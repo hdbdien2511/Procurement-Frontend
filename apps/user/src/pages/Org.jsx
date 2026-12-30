@@ -134,7 +134,7 @@ export default function Org() {
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>
-              <button type="submit" disabled={!form.name.trim() || (!isGroup && !form.code.trim())}>Lưu</button>
+              <button type="submit" disabled={!form.name.trim() || (!isGroup && !form.code.trim())} data-why="Nhập mã và tên.">Lưu</button>
             </div>
           </form>
         </Modal>

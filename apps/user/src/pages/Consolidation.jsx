@@ -4,6 +4,7 @@ import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
+import { notify } from '../notify';
 
 export default function Consolidation() {
   const { can } = useAuth();
@@ -29,7 +30,10 @@ export default function Consolidation() {
       + (notReady.length ? `Chưa sẵn sàng, chưa được áp dụng: ${notReady.join(', ')}.\n` : '')
       + 'Nhập số nghị quyết hoặc văn bản phê duyệt:',
     );
-    if (!reference?.trim()) return;
+    if (!reference?.trim()) {
+      if (reference !== null) notify('Cần nhập số nghị quyết hoặc văn bản phê duyệt.');
+      return;
+    }
     setError('');
     setMsg('');
     try {
@@ -58,7 +62,7 @@ export default function Consolidation() {
         <select aria-label="Năm" value={year} onChange={(e) => setYear(Number(e.target.value))}>
           {[-2, -1, 0, 1, 2].map((n) => new Date().getFullYear() + n).map((y) => <option key={y} value={y}>Năm {y}</option>)}
         </select>
-        {can('budget_plan.apply') && <button disabled={!waiting.length} onClick={() => void apply()}>Áp dụng chính thức ({waiting.length})</button>}
+        {can('budget_plan.apply') && <button disabled={!waiting.length} data-why="Chưa có phiếu nào chờ áp dụng." onClick={() => void apply()}>Áp dụng chính thức ({waiting.length})</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
       {!data ? !error && <Skeleton /> : (

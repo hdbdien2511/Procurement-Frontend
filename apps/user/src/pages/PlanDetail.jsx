@@ -22,6 +22,7 @@ import { serverFile } from './plan/openFile';
 import PlanForm from './PlanForm';
 import Versions from './Versions';
 import { Modal, Skeleton } from '../ui';
+import { notify } from '../notify';
 
 export default function PlanDetail() {
   const { id } = useParams();
@@ -193,6 +194,7 @@ export default function PlanDetail() {
               onDecision={(decision, comment) => void act('decision', { decision, comment })}
               onReopen={() => {
                 const reason = window.prompt('Lý do yêu cầu điều chỉnh?');
+                if (reason !== null && !reason.trim()) notify('Cần nhập lý do yêu cầu điều chỉnh.');
                 if (reason?.trim()) void act('reopen', { reason: reason.trim() });
               }}
               onDialog={setDialog}
@@ -226,7 +228,7 @@ export default function PlanDetail() {
           </ol>
           <div className="form-actions">
             <button type="button" className="outline" onClick={closeConfirm}>Hủy</button>
-            <button type="button" disabled={Boolean(route.problem || route.submitBlocked)} onClick={() => { closeConfirm(); void act('submit'); }}>Gửi duyệt</button>
+            <button type="button" disabled={Boolean(route.problem || route.submitBlocked)} data-why={route.problem || route.submitBlocked} onClick={() => { closeConfirm(); void act('submit'); }}>Gửi duyệt</button>
           </div>
         </Modal>
       )}

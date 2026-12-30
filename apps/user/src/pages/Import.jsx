@@ -211,8 +211,8 @@ export default function Import() {
             </table>
           </div>
           <div className="form-actions">
-            <button type="button" disabled={busy || fileErrors.length > 0} onClick={check}>Kiểm tra</button>
-            <button type="button" disabled={busy || !checked} onClick={() => void send(checked, false)}>Xác nhận nạp</button>
+            <button type="button" disabled={busy || fileErrors.length > 0} data-why="Tệp đang có lỗi. Sửa tệp rồi chọn lại." onClick={check}>Kiểm tra</button>
+            <button type="button" disabled={busy || !checked} data-why="Bấm Kiểm tra và xử lý hết lỗi trước khi xác nhận nạp." onClick={() => void send(checked, false)}>Xác nhận nạp</button>
           </div>
         </div>
       )}

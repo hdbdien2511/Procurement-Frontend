@@ -84,6 +84,7 @@ function EntryForm({ entry, options, onDone }) {
         <button
           type="button"
           disabled={!form.serviceDetail.trim() || (!entry && (!form.division || !form.supplierId))}
+          data-why="Chọn Phòng ban, nhà cung cấp và nhập chi tiết dịch vụ."
           onClick={() => void submit()}
         >Lưu</button>
       </div>
@@ -138,7 +139,7 @@ export default function SupplierLists() {
   return (
     <>
       <PageHead title="Nhà cung cấp theo Phòng ban" note="Mỗi Phòng ban quản lý danh sách NCC của mình">
-        <button type="button" className="outline" disabled={!list.length} onClick={() => downloadCsv('ncc-theo-phong-ban', TEMPLATE, list.map(templateRow))}>
+        <button type="button" className="outline" disabled={!list.length} data-why="Chưa có dữ liệu để xuất." onClick={() => downloadCsv('ncc-theo-phong-ban', TEMPLATE, list.map(templateRow))}>
           Xuất theo biểu mẫu
         </button>
         {manage && <button type="button" className="outline" onClick={() => { setMsg(''); setImporting(true); }}>Nạp từ Excel</button>}

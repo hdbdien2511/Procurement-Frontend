@@ -80,7 +80,7 @@ export default function Announcements() {
                 <option value="0">Đã tắt</option>
               </select>
             </label>
-            <div className="full form-actions"><button type="submit" disabled={!form.title.trim() || !form.body.trim()}>Lưu</button></div>
+            <div className="full form-actions"><button type="submit" disabled={!form.title.trim() || !form.body.trim()} data-why="Nhập tiêu đề và nội dung.">Lưu</button></div>
           </form>
         </Modal>
       )}

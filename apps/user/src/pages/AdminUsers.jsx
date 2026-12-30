@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 import RoleCards from './RoleCards';
+import { notify } from '../notify';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
 const SYSTEM_ROLES = ['SUPER_ADMIN', 'ADMIN'];
@@ -67,6 +68,7 @@ export default function AdminUsers() {
 
   const resetPassword = (u) => {
     const password = window.prompt(`Mật khẩu tạm mới cho ${u.username} (tối thiểu 8 ký tự, có chữ và số)`);
+    if (password === '') notify('Chưa nhập mật khẩu tạm.');
     if (!password) return;
     void run(() => api(`/admin/users/${u.id}/password`, { method: 'POST', body: { password } }), 'Đã đặt lại mật khẩu và mở khóa.');
   };
@@ -289,7 +291,7 @@ export default function AdminUsers() {
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>
-              <button type="submit" disabled={manage && (!form.fullName || (!form.id && (!form.username || !form.password)))}>Lưu</button>
+              <button type="submit" disabled={manage && (!form.fullName || (!form.id && (!form.username || !form.password)))} data-why="Nhập họ tên, tên đăng nhập và mật khẩu.">Lưu</button>
             </div>
           </form>
         </Modal>

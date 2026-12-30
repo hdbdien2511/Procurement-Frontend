@@ -6,6 +6,7 @@ import { useCatalog } from '../catalog';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead } from '../ui';
 import PlanForm from './PlanForm';
+import { notify } from '../notify';
 
 export default function Plans() {
   const { user, can } = useAuth();
@@ -38,6 +39,7 @@ export default function Plans() {
 
   const clone = async (p) => {
     const target = window.prompt('Kế thừa sang năm nào?', String(p.year + 1));
+    if (target === '') notify('Chưa nhập năm kế thừa.');
     if (!target) return;
     try {
       const r = await api('/budget-plans/clone', { method: 'POST', body: { fromPlanId: p.id, year: Number(target) } });

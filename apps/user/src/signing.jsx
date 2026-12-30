@@ -23,7 +23,7 @@ export function SignedUploadModal({ path, limits, initialFiles = [], onClose, on
         <div className="full"><Alerts error={error} /></div>
         <div className="full form-actions">
           <button type="button" className="outline" onClick={onClose}>Hủy</button>
-          <button type="submit" disabled={busy || !files.length || Boolean(checkFiles(files, limits))}>{busy ? 'Đang gửi...' : 'Tải lên'}</button>
+          <button type="submit" disabled={busy || !files.length || Boolean(checkFiles(files, limits))} data-why="Chọn tệp hợp lệ trước khi tải lên.">{busy ? 'Đang gửi...' : 'Tải lên'}</button>
         </div>
       </form>
     </Modal>
@@ -131,7 +131,7 @@ export function ConfirmSigningModal({ path, review, returnOnly, onClose, onDone 
         <div className="full"><Alerts error={error} /></div>
         <div className="full form-actions">
           <button type="button" className="outline" onClick={onClose}>Hủy</button>
-          <button type="submit" disabled={busy || !ready}>{busy ? 'Đang gửi...' : 'Xác nhận'}</button>
+          <button type="submit" disabled={busy || !ready} data-why="Nhập đủ các mục bắt buộc.">{busy ? 'Đang gửi...' : 'Xác nhận'}</button>
         </div>
       </form>
     </Modal>

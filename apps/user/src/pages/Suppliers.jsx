@@ -5,6 +5,7 @@ import { cancelRecord } from '../cancel';
 import FlowMap from '../FlowMap';
 import { Badge, Duty, STATUS_LABEL, kindOf } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { notify } from '../notify';
 
 const EMPTY = {
   legalName: '', taxCode: '', address: '', bankName: '', bankAccount: '',
@@ -70,7 +71,7 @@ export default function Suppliers() {
 
   const decide = (s, decision) => {
     const comment = decision === 'REJECT' ? window.prompt('Lý do từ chối?') || '' : '';
-    if (decision === 'REJECT' && !comment) return;
+    if (decision === 'REJECT' && !comment) { notify('Cần ghi lý do từ chối. Chưa thực hiện.'); return; }
     void run(() => api(`/suppliers/${s.id}/decision`, { method: 'POST', body: { decision, comment: comment || null } }));
   };
 
@@ -107,6 +108,7 @@ export default function Suppliers() {
             className="outline"
             onClick={() => {
               const name = window.prompt('Tên nhóm hàng hóa / dịch vụ mới');
+              if (name !== null && !name.trim()) notify('Chưa nhập tên nhóm.');
               if (name?.trim()) void run(() => api('/suppliers/groups', { method: 'POST', body: { name: name.trim() } }), 'Đã tạo nhóm.');
             }}
           >+ Nhóm hàng hóa</button>
@@ -171,7 +173,7 @@ export default function Suppliers() {
               <FlowMap type="supplier" url="/suppliers/route-preview" body={{ approvalType: form.approvalType, linkedValue: Number(form.linkedValue) || 0 }} />
             </div>
             <div className="full"><Alerts error={error} /><small>Số bước duyệt theo cấu hình luồng phê duyệt (ngưỡng giá trị chờ chốt Q-05).</small></div>
-            <div className="full form-actions"><button type="button" disabled={!form.legalName || !form.taxCode || !form.groupId} onClick={() => void create()}>{form.id ? 'Gửi duyệt' : 'Tạo hồ sơ'}</button></div>
+            <div className="full form-actions"><button type="button" disabled={!form.legalName || !form.taxCode || !form.groupId} data-why="Nhập tên pháp lý, mã số thuế và chọn nhóm." onClick={() => void create()}>{form.id ? 'Gửi duyệt' : 'Tạo hồ sơ'}</button></div>
           </div>
         </Modal>
       )}

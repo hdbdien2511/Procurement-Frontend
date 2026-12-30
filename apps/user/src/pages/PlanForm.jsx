@@ -181,7 +181,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       <div className="form-actions pinned">
         {error && <div className="alert error">{error}</div>}
         <button type="button" className="outline" onClick={addLine}>+ Thêm dòng</button>
-        <button type="button" disabled={busy || v.lines.length === 0 || v.lines.some((l) => !(Number(l.amount) > 0))} onClick={() => void submit()}>{submitLabel}</button>
+        <button type="button" disabled={busy || v.lines.length === 0 || v.lines.some((l) => !(Number(l.amount) > 0))} data-why="Thêm ít nhất một dòng, mỗi dòng có số tiền lớn hơn 0." onClick={() => void submit()}>{submitLabel}</button>
         {actions}
       </div>
     </>

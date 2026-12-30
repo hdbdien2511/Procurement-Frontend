@@ -6,6 +6,7 @@ import { cancelRecord } from '../cancel';
 import FlowMap from '../FlowMap';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { notify } from '../notify';
 
 const TYPE_LABEL = { SUPPLEMENT: 'Bổ sung', TRANSFER: 'Điều chuyển', ADJUST: 'Điều chỉnh giảm' };
 
@@ -64,7 +65,7 @@ export default function Adjustments() {
 
   const decide = async (id, decision) => {
     const comment = decision === 'REJECT' ? window.prompt('Lý do từ chối?') || '' : '';
-    if (decision === 'REJECT' && !comment) return;
+    if (decision === 'REJECT' && !comment) { notify('Cần ghi lý do từ chối. Chưa thực hiện.'); return; }
     setError('');
     setMsg('');
     try {
@@ -152,7 +153,7 @@ export default function Adjustments() {
             <label className="full"><span>Lý do<Req /></span><input required value={reason} onChange={(e) => setReason(e.target.value)} /></label>
             {ready && <div className="full"><FlowMap type="budget_adjustment" url="/budget-adjustments/route-preview" body={{ sourceLineId, targetLineId, amount }} /></div>}
             <div className="full"><Alerts error={error} /></div>
-            <div className="full form-actions"><button type="button" disabled={!amount || !reason.trim()} onClick={() => void create()}>Gửi đề nghị</button></div>
+            <div className="full form-actions"><button type="button" disabled={!amount || !reason.trim()} data-why="Nhập số tiền và lý do." onClick={() => void create()}>Gửi đề nghị</button></div>
           </div>
         </Modal>
       )}

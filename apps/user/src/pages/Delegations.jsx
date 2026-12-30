@@ -104,7 +104,7 @@ export default function Delegations() {
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>
-              <button type="submit" disabled={!form.toUserId || !form.startsAt || !form.endsAt}>Lưu</button>
+              <button type="submit" disabled={!form.toUserId || !form.startsAt || !form.endsAt} data-why="Chọn người được ủy quyền, ngày bắt đầu và ngày kết thúc.">Lưu</button>
             </div>
           </form>
         </Modal>

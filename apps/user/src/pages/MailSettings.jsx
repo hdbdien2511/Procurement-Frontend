@@ -264,8 +264,8 @@ export default function MailSettings() {
         )}
 
         <div className="form-actions">
-          <button type="button" className="outline" disabled={!!busy || !real} onClick={check}>{busy === 'test' ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}</button>
-          <button type="submit" disabled={!!busy || !dirty}>{busy === 'save' ? 'Đang lưu...' : 'Lưu'}</button>
+          <button type="button" className="outline" disabled={!!busy || !real} data-why="Chọn máy chủ thư thật để kiểm tra kết nối." onClick={check}>{busy === 'test' ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}</button>
+          <button type="submit" disabled={!!busy || !dirty} data-why="Chưa có thay đổi để lưu.">{busy === 'save' ? 'Đang lưu...' : 'Lưu'}</button>
         </div>
       </form>
 
@@ -276,8 +276,8 @@ export default function MailSettings() {
           <label>Người nhận thư thử
             <input required type="email" value={to} onChange={(e) => setTo(e.target.value)} />
           </label>
-          <button type="submit" disabled={!!busy || dirty || data.mode === 'off' || !to.trim()}>{busy === 'send' ? 'Đang gửi...' : 'Gửi thư thử'}</button>
-          <button type="button" className="outline" disabled={!!busy || dirty || data.mode === 'off'} onClick={poll}>{busy === 'poll' ? 'Đang nhận...' : 'Nhận thư ngay'}</button>
+          <button type="submit" disabled={!!busy || dirty || data.mode === 'off' || !to.trim()} data-why="Lưu cấu hình, bật thư và nhập địa chỉ nhận trước.">{busy === 'send' ? 'Đang gửi...' : 'Gửi thư thử'}</button>
+          <button type="button" className="outline" disabled={!!busy || dirty || data.mode === 'off'} data-why="Lưu cấu hình và bật thư trước khi nhận." onClick={poll}>{busy === 'poll' ? 'Đang nhận...' : 'Nhận thư ngay'}</button>
         </div>
       </form>
     </>

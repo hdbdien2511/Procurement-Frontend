@@ -123,7 +123,7 @@ export default function Catalog() {
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>
-              <button type="submit" disabled={!form.code.trim() || !form.name.trim() || (isMoney && !(Number(form.rate) > 0))}>Lưu</button>
+              <button type="submit" disabled={!form.code.trim() || !form.name.trim() || (isMoney && !(Number(form.rate) > 0))} data-why="Nhập mã và tên; tiền tệ cần tỷ giá lớn hơn 0.">Lưu</button>
             </div>
           </form>
         </Modal>

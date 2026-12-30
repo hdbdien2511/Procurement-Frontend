@@ -82,7 +82,7 @@ export default function Criteria() {
                     <tr key={i}>
                       <td><input aria-label={`Tên tiêu chí ${i + 1}`} value={r.name} disabled={!canEdit} onChange={(e) => change(i, { name: e.target.value })} /></td>
                       <td><input aria-label={`Trọng số ${i + 1}`} type="number" min={1} value={r.weight} disabled={!canEdit} onChange={(e) => change(i, { weight: e.target.value })} /></td>
-                      {canEdit && <td><button type="button" className="danger" disabled={rows.length <= 2} onClick={() => setRows(rows.filter((_, n) => n !== i))} aria-label="Xóa tiêu chí">✕</button></td>}
+                      {canEdit && <td><button type="button" className="danger" disabled={rows.length <= 2} data-why="Phải giữ ít nhất 2 tiêu chí." onClick={() => setRows(rows.filter((_, n) => n !== i))} aria-label="Xóa tiêu chí">✕</button></td>}
                     </tr>
                   ))}
                 </tbody>
@@ -90,8 +90,8 @@ export default function Criteria() {
               <p className={total === EXTRA_TOTAL ? 'muted' : 'neg'}>Tổng: {total}% / {EXTRA_TOTAL}%</p>
               {canEdit && (
                 <div className="form-actions">
-                  <button type="button" className="outline" disabled={rows.length >= 4} onClick={() => setRows([...rows, { name: '', weight: '' }])}>+ Thêm tiêu chí</button>
-                  <button type="button" disabled={total !== EXTRA_TOTAL || rows.some((r) => !r.name.trim())} onClick={() => void save()}>Lưu</button>
+                  <button type="button" className="outline" disabled={rows.length >= 4} data-why="Tối đa 4 tiêu chí." onClick={() => setRows([...rows, { name: '', weight: '' }])}>+ Thêm tiêu chí</button>
+                  <button type="button" disabled={total !== EXTRA_TOTAL || rows.some((r) => !r.name.trim())} data-why={`Tổng trọng số phải bằng ${EXTRA_TOTAL} và mỗi tiêu chí phải có tên.`} onClick={() => void save()}>Lưu</button>
                 </div>
               )}
             </>

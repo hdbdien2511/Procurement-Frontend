@@ -30,7 +30,7 @@ function EditModal({ template, title, onClose, onDone }) {
         <div className="full"><Alerts error={error} /></div>
         <div className="full form-actions">
           <button type="button" className="outline" onClick={onClose}>Hủy</button>
-          <button type="submit" disabled={busy || !form.subject.trim() || !form.body.trim()}>Lưu</button>
+          <button type="submit" disabled={busy || !form.subject.trim() || !form.body.trim()} data-why="Nhập tiêu đề và nội dung mẫu.">Lưu</button>
         </div>
       </form>
     </Modal>

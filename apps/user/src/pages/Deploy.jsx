@@ -77,11 +77,11 @@ export default function Deploy() {
     <>
       <PageHead title="Phiên bản và triển khai" note={`Môi trường ${isProd ? 'Prod' : 'Dev'} · kiểm tra lần cuối ${when(data.checkedAt)}`}>
         {newest && newest !== data.current && (
-          <button disabled={busy || waiting} onClick={() => askDeploy(newest)}>Cập nhật lên {newest}</button>
+          <button disabled={busy || waiting} data-why="Đang có lệnh chờ xử lý, vui lòng đợi." onClick={() => askDeploy(newest)}>Cập nhật lên {newest}</button>
         )}
-        <button className="outline" disabled={busy || waiting} onClick={() => void send({ action: 'check' }, 'Đã yêu cầu kiểm tra bản mới.')}>Kiểm tra bản mới</button>
+        <button className="outline" disabled={busy || waiting} data-why="Đang có lệnh chờ xử lý, vui lòng đợi." onClick={() => void send({ action: 'check' }, 'Đã yêu cầu kiểm tra bản mới.')}>Kiểm tra bản mới</button>
         {!isProd && (
-          <button className="outline" disabled={busy || waiting} onClick={() => setAction({ action: 'auto', enabled: !data.auto })}>
+          <button className="outline" disabled={busy || waiting} data-why="Đang có lệnh chờ xử lý, vui lòng đợi." onClick={() => setAction({ action: 'auto', enabled: !data.auto })}>
             {data.auto ? 'Tắt tự động cập nhật' : 'Bật tự động cập nhật'}
           </button>
         )}
@@ -108,7 +108,7 @@ export default function Deploy() {
               {r.version === data.current
                 ? <Badge status="ACTIVE" />
                 /* Nằm trong summary: chặn mặc định để bấm nút không đóng mở phần chi tiết. */
-                : <button type="button" className="outline version-run" disabled={busy || waiting} onClick={(e) => { e.preventDefault(); askDeploy(r.version); }}>Cập nhật</button>}
+                : <button type="button" className="outline version-run" disabled={busy || waiting} data-why="Đang có lệnh chờ xử lý, vui lòng đợi." onClick={(e) => { e.preventDefault(); askDeploy(r.version); }}>Cập nhật</button>}
             </summary>
             <Changes changes={r.changes} migrations={r.migrations} />
           </details>
@@ -148,7 +148,7 @@ export default function Deploy() {
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>
-              <button type="submit" disabled={busy || !password}>{action.action === 'deploy' ? 'Triển khai' : 'Xác nhận'}</button>
+              <button type="submit" disabled={busy || !password} data-why="Nhập mật khẩu để xác nhận.">{action.action === 'deploy' ? 'Triển khai' : 'Xác nhận'}</button>
             </div>
           </form>
         </Modal>

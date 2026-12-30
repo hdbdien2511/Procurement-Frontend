@@ -728,3 +728,9 @@ button.file-name:hover:not(:disabled) { color: var(--link); text-decoration: und
   .doc-actions { grid-column: auto; min-width: 400px; }
 }
 .file-page { max-width: 1100px; margin: 0 auto; padding: 16px; }
+/* Thông báo nổi */
+.toasts { position: fixed; top: 72px; right: 16px; z-index: 30; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100% - 32px)); pointer-events: none; }
+.toast { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0; box-shadow: var(--shadow-popover); pointer-events: auto; }
+.toast .icon-btn { flex: none; min-height: 0; padding: 0; color: inherit; }
+button:disabled { cursor: not-allowed; }
+.alert { scroll-margin: 80px 0 120px; }

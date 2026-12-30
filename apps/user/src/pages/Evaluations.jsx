@@ -59,7 +59,7 @@ function CreateForm({ options, onDone }) {
       </div>
       <div className="full"><Alerts error={error} /></div>
       <div className="full form-actions">
-        <button type="button" disabled={!form.supplierId || !form.raterIds.length} onClick={() => void submit()}>Mở đợt</button>
+        <button type="button" disabled={!form.supplierId || !form.raterIds.length} data-why="Chọn nhà cung cấp và ít nhất một người chấm." onClick={() => void submit()}>Mở đợt</button>
       </div>
     </div>
   );
@@ -195,7 +195,7 @@ function Detail({ id, options, onChanged }) {
           <label>Nhận xét<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="form-actions">
             <button type="button" className="outline" onClick={() => sendScore(false)}>Lưu nháp</button>
-            <button type="button" disabled={!complete} onClick={() => sendScore(true)}>Nộp phiếu</button>
+            <button type="button" disabled={!complete} data-why="Chấm đủ điểm các tiêu chí trước khi nộp." onClick={() => sendScore(true)}>Nộp phiếu</button>
           </div>
         </>
       )}
@@ -208,7 +208,7 @@ function Detail({ id, options, onChanged }) {
           <label className="full">FAD Note<textarea rows={2} disabled={!scoreFad} value={fad.note} onChange={(e) => setFad({ ...fad, note: e.target.value })} /></label>
           {scoreFad && (
             <div className="full form-actions">
-              <button type="button" className="outline" disabled={!validScore(fad.document) || !validScore(fad.credit)} onClick={saveFad}>Lưu điểm FAD</button>
+              <button type="button" className="outline" disabled={!validScore(fad.document) || !validScore(fad.credit)} data-why="Nhập điểm FAD hợp lệ từ 1 đến 10." onClick={saveFad}>Lưu điểm FAD</button>
             </div>
           )}
         </div>
@@ -243,7 +243,7 @@ function Detail({ id, options, onChanged }) {
               <button
                 type="button"
                 className="outline"
-                disabled={!invite.length}
+                disabled={!invite.length} data-why="Chọn ít nhất một người để mời."
                 onClick={() => void run(async () => {
                   await api(`/supplier-evaluations/${id}/raters`, { method: 'POST', body: { raterIds: invite } });
                   setInvite([]);
@@ -254,7 +254,7 @@ function Detail({ id, options, onChanged }) {
           <div className="form-actions">
             <button
               type="button"
-              disabled={!d.submittedCount || !d.fadDocument}
+              disabled={!d.submittedCount || !d.fadDocument} data-why="Cần có phiếu đã nộp và điểm FAD trước khi chốt."
               onClick={() => {
                 if (window.confirm('Chốt điểm và trình duyệt? Phiếu chưa nộp sẽ không được tính.')) {
                   void run(() => api(`/supplier-evaluations/${id}/submit`, { method: 'POST' }), 'Đã trình duyệt.');
@@ -269,7 +269,7 @@ function Detail({ id, options, onChanged }) {
         <>
           <label>Nhận xét (bắt buộc khi từ chối)<textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></label>
           <div className="form-actions">
-            <button type="button" className="danger" disabled={!comment.trim()} onClick={() => decide('REJECT')}>Từ chối</button>
+            <button type="button" className="danger" disabled={!comment.trim()} data-why="Nhập ý kiến trước khi từ chối." onClick={() => decide('REJECT')}>Từ chối</button>
             <button type="button" onClick={() => decide('APPROVE')}>Duyệt</button>
           </div>
         </>

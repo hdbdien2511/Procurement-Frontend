@@ -286,8 +286,8 @@ export default function Workflows() {
           </div>
           <span className="actions">
             <span className="handle" draggable onDragStart={start({ from: i })} title="Kéo để đổi thứ tự"><Icon name="sort" size={16} /></span>
-            <button type="button" className="outline icon" disabled={i === 0} onClick={() => place({ from: i }, i - 1)} aria-label="Chuyển lên" title="Chuyển lên"><Icon name="up" size={16} /></button>
-            <button type="button" className="outline icon" disabled={i === steps.length - 1} onClick={() => place({ from: i }, i + 2)} aria-label="Chuyển xuống" title="Chuyển xuống"><Icon name="down" size={16} /></button>
+            <button type="button" className="outline icon" disabled={i === 0} data-why="Bước đã ở đầu danh sách." onClick={() => place({ from: i }, i - 1)} aria-label="Chuyển lên" title="Chuyển lên"><Icon name="up" size={16} /></button>
+            <button type="button" className="outline icon" disabled={i === steps.length - 1} data-why="Bước đã ở cuối danh sách." onClick={() => place({ from: i }, i + 2)} aria-label="Chuyển xuống" title="Chuyển xuống"><Icon name="down" size={16} /></button>
             <button type="button" className="outline" aria-expanded={open} onClick={() => setOpenId(open ? null : s.id)}>{open ? 'Thu gọn' : 'Sửa'}</button>
             <button type="button" className="outline icon" onClick={() => change(steps.filter((_, n) => n !== i))} aria-label="Xóa bước" title="Xóa bước"><Icon name="close" size={16} /></button>
           </span>
@@ -346,8 +346,8 @@ export default function Workflows() {
       <PageHead title="Cấu hình luồng phê duyệt">
         {(dirty || isNew) && <span className="badge PENDING">Chưa lưu</span>}
         {template && <button type="button" className="danger" onClick={() => void removeTemplate()}>Bỏ mẫu riêng</button>}
-        <button type="button" className="outline" disabled={!dirty} onClick={undo}>Hoàn tác</button>
-        <button type="button" disabled={!dirty && !isNew} onClick={() => void save()}><Icon name="check" size={16} /> Lưu luồng</button>
+        <button type="button" className="outline" disabled={!dirty} data-why="Chưa có thay đổi để hoàn tác." onClick={undo}>Hoàn tác</button>
+        <button type="button" disabled={!dirty && !isNew} data-why="Chưa có thay đổi để lưu." onClick={() => void save()}><Icon name="check" size={16} /> Lưu luồng</button>
       </PageHead>
       <div className="tabs">
         {Object.entries(TYPES).map(([k, v]) => (

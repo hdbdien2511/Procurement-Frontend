@@ -86,7 +86,7 @@ function HandlerForm({ item, busy, onSave }) {
       {!mustTell && (
         <label className="full inline"><input type="checkbox" checked={form.internal} onChange={(e) => set('internal', e.target.checked)} />Ghi chú nội bộ (người gửi không thấy)</label>
       )}
-      <div className="full form-actions"><button type="submit" disabled={busy || !changed}>{busy ? 'Đang lưu...' : 'Cập nhật'}</button></div>
+      <div className="full form-actions"><button type="submit" disabled={busy || !changed} data-why="Chưa có thay đổi để cập nhật.">{busy ? 'Đang lưu...' : 'Cập nhật'}</button></div>
     </form>
   );
 }
@@ -100,8 +100,8 @@ function ReporterForm({ item, busy, onSend }) {
         <textarea rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       <div className="full form-actions">
-        {finished && <button type="button" className="outline" disabled={busy || !note.trim()} onClick={() => onSend('reopen', note)}>Mở lại</button>}
-        <button type="button" disabled={busy || !note.trim()} onClick={() => onSend('comment', note)}>Gửi trao đổi</button>
+        {finished && <button type="button" className="outline" disabled={busy || !note.trim()} data-why="Nhập nội dung trao đổi trước." onClick={() => onSend('reopen', note)}>Mở lại</button>}
+        <button type="button" disabled={busy || !note.trim()} data-why="Nhập nội dung trao đổi trước." onClick={() => onSend('comment', note)}>Gửi trao đổi</button>
       </div>
     </div>
   );

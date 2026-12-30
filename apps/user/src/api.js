@@ -32,6 +32,8 @@ async function request(path, opts) {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  }).catch(() => {
+    throw new ApiError(0, 'NETWORK', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {

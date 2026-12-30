@@ -1,4 +1,6 @@
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
+
+export const POPUP_BLOCKED = 'Trình duyệt đã chặn tab mới. Hãy cho phép cửa sổ bật lên cho trang này rồi bấm lại.';
 
 export const isPdfName = (name) => /\.pdf$/i.test(name);
 
@@ -6,14 +8,15 @@ export const isPdfName = (name) => /\.pdf$/i.test(name);
 export async function openInTab(load) {
   // Mở cửa sổ ngay khi bấm để trình duyệt không chặn.
   const win = window.open('', '_blank');
-  if (win) win.opener = null;
+  if (!win) throw new ApiError(0, 'POPUP', POPUP_BLOCKED);
+  win.opener = null;
   try {
     const url = URL.createObjectURL(new Blob([await load()], { type: 'application/pdf' }));
-    if (win) win.location = url;
+    win.location = url;
     // Giữ đủ lâu để người dùng tải lại tab.
     setTimeout(() => URL.revokeObjectURL(url), 600000);
   } catch (e) {
-    win?.close();
+    win.close();
     throw e;
   }
 }

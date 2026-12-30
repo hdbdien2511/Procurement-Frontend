@@ -59,7 +59,7 @@ export default function DocumentBox({ title, files, onAdd, onDropFiles }) {
             <li key={f.id} className="doc-row">
               <span className={`file-type ${ext}`}><Icon name="file" size={24} />{ext.toUpperCase()}</span>
               <div className="doc-name">
-                <button type="button" className="file-name" title={f.name} disabled={!viewable} onClick={() => setViewing(f)}>{f.name}</button>
+                <button type="button" className="file-name" title={f.name} disabled={!viewable} data-why="Loại tệp này không xem trước được. Hãy tải về." onClick={() => setViewing(f)}>{f.name}</button>
                 <small>{f.info}</small>
               </div>
               <div className="doc-meta">

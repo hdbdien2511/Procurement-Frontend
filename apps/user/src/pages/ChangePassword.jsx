@@ -47,7 +47,7 @@ export default function ChangePassword() {
       {field('confirm', 'Nhập lại mật khẩu mới', 'new-password')}
       <Alerts error={error} msg={msg} />
       <div className="form-actions">
-        <button type="submit" disabled={busy || !v.currentPassword || !v.newPassword || !v.confirm}>Đổi mật khẩu</button>
+        <button type="submit" disabled={busy || !v.currentPassword || !v.newPassword || !v.confirm} data-why="Nhập mật khẩu hiện tại, mật khẩu mới và xác nhận.">Đổi mật khẩu</button>
       </div>
     </form>
   );

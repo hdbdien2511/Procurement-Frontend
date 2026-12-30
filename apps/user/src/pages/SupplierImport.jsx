@@ -74,7 +74,7 @@ export default function SupplierImport({ onDone }) {
         </div>
       )}
       <div className="full form-actions">
-        <button type="button" disabled={busy || !ready} onClick={() => void send(rows, false)}>{busy ? 'Đang xử lý...' : `Nạp ${ready} dòng`}</button>
+        <button type="button" disabled={busy || !ready} data-why="Chưa có dòng hợp lệ để nạp." onClick={() => void send(rows, false)}>{busy ? 'Đang xử lý...' : `Nạp ${ready} dòng`}</button>
       </div>
     </div>
   );

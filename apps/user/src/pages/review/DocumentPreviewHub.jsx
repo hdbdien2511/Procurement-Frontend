@@ -59,7 +59,7 @@ export default function DocumentPreviewHub({ docType, entries, linked, limits, o
         {entries.map((entry) => (
           <div key={entry.id} className={`file-row ${entry === shown ? 'on' : ''}`}>
             <div>
-              <button type="button" className="file-name" disabled={!canPreview(entry.file.name)} onClick={() => { setActive(entry.id); setViewing(entry.file); }}>{entry.file.name}</button>
+              <button type="button" className="file-name" disabled={!canPreview(entry.file.name)} data-why="Loại tệp này không xem trước được." onClick={() => { setActive(entry.id); setViewing(entry.file); }}>{entry.file.name}</button>
               <small>{fileSize(entry.file.size)}</small>
               {items.length > 0 && (
                 <select aria-label="Loại chứng từ" value={entry.kind} onChange={(e) => onKind(entry.id, e.target.value)}>

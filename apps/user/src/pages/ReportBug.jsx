@@ -119,7 +119,7 @@ export default function ReportBug({ page, onClose }) {
           <div className="full"><Alerts error={error} /></div>
           <div className="full form-actions">
             <button type="button" className="outline" onClick={onClose}>Hủy</button>
-            <button type="submit" disabled={busy || !title.trim() || !description.trim()}>{busy ? 'Đang gửi...' : 'Gửi báo lỗi'}</button>
+            <button type="submit" disabled={busy || !title.trim() || !description.trim()} data-why="Nhập tiêu đề và mô tả lỗi.">{busy ? 'Đang gửi...' : 'Gửi báo lỗi'}</button>
           </div>
         </form>
       )}

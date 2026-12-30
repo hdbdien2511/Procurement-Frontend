@@ -56,8 +56,8 @@ export default function Ledger() {
             <label><span>Mã dòng ngân sách<Req /></span><input required value={lineId} onChange={(e) => setLineId(e.target.value)} /></label>
             <label><span>Số tiền<Req /></span><input required type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
             <label><span>Mã hồ sơ<Req /></span><input required value={refId} onChange={(e) => setRefId(e.target.value)} /></label>
-            <button disabled={!lineId || !amount} onClick={() => void move('reserve')}>Tạm giữ</button>
-            <button className="outline" disabled={!lineId || !amount} onClick={() => void move('release')}>Hoàn trả</button>
+            <button disabled={!lineId || !amount} data-why="Chọn dòng ngân sách và nhập số tiền." onClick={() => void move('reserve')}>Tạm giữ</button>
+            <button className="outline" disabled={!lineId || !amount} data-why="Chọn dòng ngân sách và nhập số tiền." onClick={() => void move('release')}>Hoàn trả</button>
           </div>
         </details>
       )}

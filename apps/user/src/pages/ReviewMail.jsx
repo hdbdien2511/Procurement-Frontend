@@ -75,7 +75,7 @@ function SimulateModal({ meta, onClose, onDone }) {
         <div className="full"><Alerts error={error} /></div>
         <div className="full form-actions">
           <button type="button" className="outline" onClick={onClose}>Hủy</button>
-          <button type="submit" disabled={busy || !form.from.trim() || !form.subject}>{busy ? 'Đang gửi...' : 'Gửi vào cổng'}</button>
+          <button type="submit" disabled={busy || !form.from.trim() || !form.subject} data-why="Nhập người gửi và tiêu đề.">{busy ? 'Đang gửi...' : 'Gửi vào cổng'}</button>
         </div>
       </form>
     </Modal>

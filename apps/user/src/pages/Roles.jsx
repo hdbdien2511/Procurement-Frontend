@@ -228,7 +228,7 @@ export default function Roles() {
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>
-              <button type="submit" disabled={!form.name || (form.isNew && !form.code)}>Lưu</button>
+              <button type="submit" disabled={!form.name || (form.isNew && !form.code)} data-why="Nhập mã và tên vai trò.">Lưu</button>
             </div>
           </form>
         </Modal>

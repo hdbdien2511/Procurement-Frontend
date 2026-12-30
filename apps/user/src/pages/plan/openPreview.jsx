@@ -1,13 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Content, readView } from './FilePreviewModal';
-import { openInTab } from './openFile';
+import { ApiError } from '../../api';
+import { openInTab, POPUP_BLOCKED } from './openFile';
 
 // PDF mở bằng trình xem của trình duyệt; Word, Excel, Outlook dựng thành trang đọc.
 export async function openPreviewTab(name, load) {
   if (/\.pdf$/i.test(name)) return openInTab(load);
   // Mở cửa sổ ngay khi bấm để trình duyệt không chặn.
   const win = window.open('', '_blank');
-  if (!win) return undefined;
+  if (!win) throw new ApiError(0, 'POPUP', POPUP_BLOCKED);
   win.opener = null;
   try {
     const view = await readView(name, load);

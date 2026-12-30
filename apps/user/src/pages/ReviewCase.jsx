@@ -24,10 +24,10 @@ const Visibility = ({ value }) => (
   <span className={`badge ${value === 'SHARED' ? 'NEW' : 'PENDING'}`}>{value === 'SHARED' ? 'Đã chia sẻ' : 'Nội bộ'}</span>
 );
 
-const Actions = ({ busy, disabled, onClose, label }) => (
+const Actions = ({ busy, disabled, onClose, label, why }) => (
   <div className="full form-actions">
     <button type="button" className="outline" onClick={onClose}>Hủy</button>
-    <button type="submit" disabled={disabled || busy}>{busy ? 'Đang gửi...' : label}</button>
+    <button type="submit" disabled={disabled || busy} data-why={why}>{busy ? 'Đang gửi...' : label}</button>
   </div>
 );
 
@@ -61,7 +61,7 @@ function UploadModal({ item, review, limits, initialFiles = [], onClose, onDone 
           </label>
         ) : <label className="full">Ghi chú<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>}
         <div className="full"><Alerts error={error} /></div>
-        <Actions busy={busy} disabled={!ready} onClose={onClose} label="Tải lên" />
+        <Actions busy={busy} disabled={!ready} why="Chọn tệp hợp lệ trước khi tải lên." onClose={onClose} label="Tải lên" />
       </form>
     </Modal>
   );
@@ -84,7 +84,7 @@ function ReasonModal({ title, note, path, ok, onClose, onDone, children, extra, 
         {children}
         {needReason && <label className="full"><span>Lý do<Req /></span><textarea required rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></label>}
         <div className="full"><Alerts error={error} /></div>
-        <Actions busy={busy} disabled={!ready || (needReason && !reason.trim())} onClose={onClose} label={okLabel} />
+        <Actions busy={busy} disabled={!ready || (needReason && !reason.trim())} why="Chọn đủ thông tin và nhập lý do trước." onClose={onClose} label={okLabel} />
       </form>
     </Modal>
   );
@@ -149,7 +149,7 @@ function MergeModal({ item, onClose, onDone }) {
           </select>
         </label>
         <div className="full"><Alerts error={saveError || error} /></div>
-        <Actions busy={busy} disabled={!intoId} onClose={onClose} label="Gộp" />
+        <Actions busy={busy} disabled={!intoId} why="Chọn hồ sơ gốc." onClose={onClose} label="Gộp" />
       </form>
     </Modal>
   );
@@ -181,7 +181,7 @@ function AssignModal({ part, onClose, onDone }) {
           </select>
         </label>
         <div className="full"><Alerts error={saveError || error} /></div>
-        <Actions busy={busy} disabled={!userId} onClose={onClose} label="Phân công" />
+        <Actions busy={busy} disabled={!userId} why="Chọn người phụ trách." onClose={onClose} label="Phân công" />
       </form>
     </Modal>
   );
@@ -263,7 +263,7 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
           </div>
         )}
         <div className="full"><Alerts error={error} /></div>
-        <Actions busy={busy} disabled={!ready} onClose={onClose} label={preview ? 'Xác nhận kết luận' : 'Xem trước'} />
+        <Actions busy={busy} disabled={!ready} why="Chọn kết quả; nếu không đạt thì ghi lý do tối thiểu 10 ký tự." onClose={onClose} label={preview ? 'Xác nhận kết luận' : 'Xem trước'} />
       </form>
     </Modal>
   );
@@ -294,7 +294,7 @@ function CommentBox({ item, isRequester, onDone, onError }) {
         </label>
       )}
       <div className="full"><Alerts error={error} /></div>
-      <div className="full form-actions"><button type="submit" disabled={busy || !body.trim()}>Gửi góp ý</button></div>
+      <div className="full form-actions"><button type="submit" disabled={busy || !body.trim()} data-why="Nhập nội dung góp ý.">Gửi góp ý</button></div>
     </form>
   );
 }
@@ -462,10 +462,10 @@ function CaseView({ id }) {
               {current.some((x) => x.people.length > 0) && <p>Người phụ trách xử lý: <b>{current.flatMap((x) => x.people).join(', ')}</b></p>}
             </div>
             <div className="action-buttons">
-              {can.supplement && <button disabled={!meta} onClick={open('version')}><Icon name="upload" size={16} />Nộp bản mới</button>}
-              {can.uploadSigned && <button disabled={!meta} onClick={open('signedFiles')}><Icon name="clip" size={16} />Đính bản đã ký</button>}
+              {can.supplement && <button disabled={!meta} data-why="Đang tải cấu hình tệp, vui lòng thử lại sau giây lát." onClick={open('version')}><Icon name="upload" size={16} />Nộp bản mới</button>}
+              {can.uploadSigned && <button disabled={!meta} data-why="Đang tải cấu hình tệp, vui lòng thử lại sau giây lát." onClick={open('signedFiles')}><Icon name="clip" size={16} />Đính bản đã ký</button>}
               {can.confirmSigning && <button onClick={open('signing')}><Icon name="pencil" size={16} />Xác nhận bản ký</button>}
-              {can.uploadReview && <button className="outline" disabled={!meta} onClick={open('reviewFiles')}>Tải bản góp ý</button>}
+              {can.uploadReview && <button className="outline" disabled={!meta} data-why="Đang tải cấu hình tệp, vui lòng thử lại sau giây lát." onClick={open('reviewFiles')}>Tải bản góp ý</button>}
               {/* Contract không có cờ riêng cho phân loại: theo quyền điều phối, máy chủ vẫn kiểm tra. */}
               {unclassified && hasPermission('review.coordinate') && <button onClick={open('classify')}>Phân loại</button>}
               {!unclassified && can.addPart && <button className="outline" onClick={open('addPart')}>Thêm phần rà soát</button>}
