@@ -2,14 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
-import { ReviewFlowMap } from '../FlowMap';
 import {
   CHANNEL_LABEL, ENDED_STATUSES, FilePicker, PART_LABEL, RESULT_LABEL, checkFiles, dateTime, day, docLabel,
   downloadFile, encodeFiles, fileSize, useMeta, useSubmit,
 } from '../review';
 import { ConfirmSigningModal, SignedUploadModal } from '../signing';
 import { Badge, STATUS_LABEL } from '../status';
-import { Alerts, Modal, PageHead, Req, Skeleton } from '../ui';
+import { Alerts, Modal, Req, Skeleton } from '../ui';
+import { CaseAuditDrawer, DiscussionDrawer } from './review/CaseDrawers';
+import FullScreenPreviewModal, { isPdf, pdfUrl } from './review/FullScreenPreviewModal';
+import { caseSteps } from './review/caseFlow';
+import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
 
 const SCAN_LABEL = { CLEAN: ['ACTIVE', 'Đã quét'], PENDING: ['PENDING', 'Chờ quét'], INFECTED: ['REJECTED', 'Có mã độc'], NOT_SCANNED: ['PENDING', 'Chưa quét mã độc'] };
 const PARTS = ['FINANCE', 'LEGAL'];
@@ -301,6 +304,11 @@ function CaseView({ id }) {
   const [msg, setMsg] = useState('');
   const meta = useMeta(setError);
   const close = useCallback(() => setDialog(null), []);
+  const [drawer, setDrawer] = useState(null);
+  const closeDrawer = useCallback(() => setDrawer(null), []);
+  const [preview, setPreview] = useState(null);
+  const closePreview = useCallback(() => setPreview(null), []);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
   const load = useCallback(() => {
     api(`/review/cases/${id}`).then(setItem).catch((e) => setError(e.message));
@@ -361,49 +369,69 @@ function CaseView({ id }) {
   const open = (type, extra) => () => { setMsg(''); setError(''); setDialog({ type, ...extra }); };
   const common = { item, onClose: close, onDone: done };
 
+  const steps = caseSteps(item);
+  const current = steps.filter((x) => x.state === 'current');
+  const view = (f) => void run(async () => setPreview({ name: f.name, url: await pdfUrl(`/review/files/${f.id}`) }));
+  const list = isRequester ? ['/review', 'Hồ sơ của tôi'] : ['/review/queue', 'Hàng chờ rà soát'];
+
   return (
     <>
-      <PageHead title={`${item.code} - ${item.title}`} note={<Link to={isRequester ? '/review' : '/review/queue'}>‹ Về danh sách</Link>}>
-        {can.supplement && <button disabled={!meta} onClick={open('version')}>Nộp bản mới</button>}
-        {can.uploadSigned && <button disabled={!meta} onClick={open('signedFiles')}>Đính bản đã ký</button>}
-        {can.confirmSigning && <button onClick={open('signing')}>Xác nhận bản ký</button>}
-        {can.uploadReview && <button disabled={!meta} onClick={open('reviewFiles')}>Tải bản góp ý</button>}
-        {/* Contract không có cờ riêng cho phân loại: theo quyền điều phối, máy chủ vẫn kiểm tra. */}
-        {unclassified && hasPermission('review.coordinate') && <button onClick={open('classify')}>Phân loại</button>}
-        {!unclassified && can.addPart && <button className="outline" onClick={open('addPart')}>Thêm phần rà soát</button>}
-        {can.merge && <button className="outline" onClick={open('merge')}>Gộp hồ sơ</button>}
-        {can.reopen && <button className="outline" onClick={open('reopen')}>Mở lại</button>}
-        {can.withdraw && <button className="danger" onClick={open('withdraw')}>Rút hồ sơ</button>}
-      </PageHead>
-      <Alerts error={error} msg={msg} />
-      {item.sourceBlocksSigning && !['DA_HUY', 'DA_GOP', 'TU_CHOI', 'KHONG_DUYET'].includes(item.status) && (
-        <div className="alert warn">Tờ trình liên quan chưa được ký duyệt. Vẫn rà soát được, nhưng chưa xác nhận ký hồ sơ này được.</div>
-      )}
-      {item.status === 'DAT_YEU_CAU' && (
-        <div className="notice">
-          <b>Chờ ký:</b>
-          <span>{item.signedFiles ? 'Đã đính bản ký, chờ FAD xác nhận.' : 'Trình ký theo thẩm quyền, sau đó người đề xuất đính bản đã ký.'}</span>
-        </div>
-      )}
-      <ReviewFlowMap item={item} userId={user.id} />
-
-      <div className="card">
-        <p>
-          <Badge status={item.status} />
-          {item.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
-          {item.urgent && <span className="badge TU_CHOI">Khẩn</span>}
-          {item.urgentReason && <span className="muted">{item.urgentReason}</span>}
-        </p>
-        {merged && <p>Đã gộp vào <Link to={`/review/cases/${merged}`}>hồ sơ gốc</Link>.</p>}
-        <dl className="info-grid">
-          {info.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '-'}</dd></div>)}
-        </dl>
-      </div>
-
-      <div className="grid-2">
+      <nav className="crumbs" aria-label="Đường dẫn">
+        <Link to={list[0]}>{list[1]}</Link><span aria-hidden="true">/</span><span>{`Chi tiết hồ sơ ${item.code}`}</span>
+      </nav>
+      <div className="page-head">
         <div>
-          <div className="card">
-            <h3>Tài liệu</h3>
+          <h2>{`${item.code} - ${item.title}`} <Badge status={item.status} /></h2>
+          <small>
+            {item.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
+            {item.urgent && <span className="badge TU_CHOI">Khẩn</span>}
+            {item.urgentReason}
+          </small>
+        </div>
+      </div>
+      <Alerts error={error} msg={msg} />
+
+      <div className="detail">
+        <WorkflowProgressPanel status={item.status} route={{}} steps={steps} onAudit={() => setDrawer('audit')} />
+        <div className="detail-main">
+          {item.sourceBlocksSigning && !['DA_HUY', 'DA_GOP', 'TU_CHOI', 'KHONG_DUYET'].includes(item.status) && (
+            <div className="alert warn">Tờ trình liên quan chưa được ký duyệt. Vẫn rà soát được, nhưng chưa xác nhận ký hồ sơ này được.</div>
+          )}
+          {item.status === 'DAT_YEU_CAU' && (
+            <div className="notice">
+              <b>Chờ ký:</b>
+              <span>{item.signedFiles ? 'Đã đính bản ký, chờ FAD xác nhận.' : 'Trình ký theo thẩm quyền, sau đó người đề xuất đính bản đã ký.'}</span>
+            </div>
+          )}
+          <section className="card">
+            <h3>Thông tin hồ sơ</h3>
+            {merged && <p>Đã gộp vào <Link to={`/review/cases/${merged}`}>hồ sơ gốc</Link>.</p>}
+            <dl className="plan-info">
+              {info.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '-'}</dd></div>)}
+            </dl>
+          </section>
+
+          <section className="card">
+            <h3>Phiếu rà soát</h3>
+            {!item.parts.length && <p className="muted">{unclassified ? 'Hồ sơ chờ phân loại, chưa có phiếu rà soát.' : 'Không có phiếu rà soát.'}</p>}
+            {item.parts.map((p) => (
+              <div key={p.id} className="file-row">
+                <div>
+                  <b>{`Phần ${PART_LABEL[p.part] || p.part}`}</b> <Badge status={p.status} />
+                  {p.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
+                  <small>Người phụ trách: {p.assigneeName || 'chưa phân công'} · Hạn: {dateTime(p.dueAt)}</small>
+                </div>
+                <span className="row-actions">
+                  {p.canClaim && <button className="outline" onClick={() => void run(() => api(`/review/parts/${p.id}/claim`, { method: 'POST' }), 'Đã nhận việc.')}>Nhận việc</button>}
+                  {p.canAssign && <button className="outline" onClick={open('assign', { part: p })}>Phân công</button>}
+                  {p.canDecide && <button onClick={open('decide', { part: p, round: item.round })}>Kết luận</button>}
+                </span>
+              </div>
+            ))}
+          </section>
+
+          <section className="card">
+            <h3>Tài liệu và bằng chứng đính kèm</h3>
             {!rounds.length && <p className="muted">Chưa có tài liệu.</p>}
             {rounds.map((round) => (
               <section key={round}>
@@ -420,64 +448,47 @@ function CaseView({ id }) {
                         {scan && <span className={`badge ${scan[0]}`}>{scan[1]}</span>}
                         <small title={f.sha256}>{f.uploadedByName} · {CHANNEL_LABEL[f.channel] || f.channel} · {dateTime(f.createdAt)} · {fileSize(f.size)}</small>
                       </div>
-                      <button type="button" className="outline" onClick={() => void run(() => downloadFile(f.id))}>Tải về</button>
+                      <span className="row-actions">
+                        {isPdf(f.name) && <button type="button" className="outline" onClick={() => view(f)}>Xem</button>}
+                        <button type="button" className="outline" onClick={() => void run(() => downloadFile(f.id))}>Tải về</button>
+                      </span>
                     </div>
                   );
                 })}
               </section>
             ))}
-          </div>
+          </section>
 
-          <div className="card">
-            <h3>Trao đổi</h3>
-            {!item.messages.length && <p className="muted">Chưa có trao đổi.</p>}
-            <ol className="timeline">
-              {item.messages.map((m) => (
-                <li key={m.id} className={m.visibility === 'SHARED' ? 'shared' : 'internal'}>
-                  <b>{m.authorName}</b> <Visibility value={m.visibility} />
-                  <small>{CHANNEL_LABEL[m.channel] || m.channel} · {dateTime(m.createdAt)}</small>
-                  <div className="pre">{m.body}</div>
-                </li>
-              ))}
-            </ol>
-            {can.comment && <CommentBox item={item} isRequester={isRequester} onDone={done} onError={setError} />}
-          </div>
-        </div>
-
-        <div>
-          {!item.parts.length && <div className="card muted">{unclassified ? 'Hồ sơ chờ phân loại, chưa có phiếu rà soát.' : 'Không có phiếu rà soát.'}</div>}
-          {item.parts.map((p) => (
-            <div key={p.id} className="card">
-              <h3>Phần {PART_LABEL[p.part] || p.part}</h3>
-              <p>
-                <Badge status={p.status} />
-                {p.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
-              </p>
-              <small>Người phụ trách: {p.assigneeName || 'chưa phân công'} · Hạn: {dateTime(p.dueAt)}</small>
-              <div className="form-actions">
-                {p.canClaim && <button className="outline" onClick={() => void run(() => api(`/review/parts/${p.id}/claim`, { method: 'POST' }), 'Đã nhận việc.')}>Nhận việc</button>}
-                {p.canAssign && <button className="outline" onClick={open('assign', { part: p })}>Phân công</button>}
-                {p.canDecide && <button onClick={open('decide', { part: p, round: item.round })}>Kết luận</button>}
-              </div>
+          <div className="card pinned action-bar">
+            <div className="action-owner">
+              <small>Bước hiện tại</small>
+              <b>{current.map((x) => x.name).join(', ') || STATUS_LABEL[item.status]}</b>
+              {current.some((x) => x.people.length > 0) && <small>{`Người phụ trách: ${current.flatMap((x) => x.people).join(', ')}`}</small>}
             </div>
-          ))}
-
-          <div className="card">
-            <h3>Lịch sử kết luận</h3>
-            {!item.decisions.length && <p className="muted">Chưa có kết luận nào được công bố.</p>}
-            <ol className="timeline">
-              {item.decisions.map((d, i) => (
-                <li key={i}>
-                  <b>{PART_LABEL[d.part] || d.part}</b> <Badge status={d.result} />
-                  {!d.valid && <span className="badge CANCELLED">Hết hiệu lực</span>}
-                  <small>Vòng {d.round} · {d.byName} · {dateTime(d.at)}</small>
-                  {d.reason && <div className="pre">{d.reason}</div>}
-                </li>
-              ))}
-            </ol>
+            <div className="action-buttons">
+              {can.supplement && <button disabled={!meta} onClick={open('version')}>Nộp bản mới</button>}
+              {can.uploadSigned && <button disabled={!meta} onClick={open('signedFiles')}>Đính bản đã ký</button>}
+              {can.confirmSigning && <button onClick={open('signing')}>Xác nhận bản ký</button>}
+              {can.uploadReview && <button className="outline" disabled={!meta} onClick={open('reviewFiles')}>Tải bản góp ý</button>}
+              {/* Contract không có cờ riêng cho phân loại: theo quyền điều phối, máy chủ vẫn kiểm tra. */}
+              {unclassified && hasPermission('review.coordinate') && <button onClick={open('classify')}>Phân loại</button>}
+              {!unclassified && can.addPart && <button className="outline" onClick={open('addPart')}>Thêm phần rà soát</button>}
+              {can.merge && <button className="outline" onClick={open('merge')}>Gộp hồ sơ</button>}
+              {can.reopen && <button className="outline" onClick={open('reopen')}>Mở lại</button>}
+              {can.withdraw && <button className="danger" onClick={open('withdraw')}>Rút hồ sơ</button>}
+              <button type="button" className="outline" onClick={() => setDrawer('talk')}>{`Trao đổi (${item.messages.length})`}</button>
+            </div>
           </div>
         </div>
       </div>
+
+      {drawer === 'audit' && <CaseAuditDrawer item={item} steps={steps} onClose={closeDrawer} />}
+      {drawer === 'talk' && (
+        <DiscussionDrawer item={item} onClose={closeDrawer}>
+          {can.comment && <CommentBox item={item} isRequester={isRequester} onDone={(ok) => { setMsg(ok); load(); }} onError={setError} />}
+        </DiscussionDrawer>
+      )}
+      {preview && <FullScreenPreviewModal name={preview.name} url={preview.url} onClose={closePreview} />}
 
       {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} />}
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} review />}

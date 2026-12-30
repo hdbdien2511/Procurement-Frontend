@@ -37,6 +37,7 @@ import ReportBug from './pages/ReportBug';
 import ReviewCase from './pages/ReviewCase';
 import ReviewMail from './pages/ReviewMail';
 import ReviewMine from './pages/ReviewMine';
+import ReviewNew from './pages/ReviewNew';
 import ReviewQueue from './pages/ReviewQueue';
 import ReviewTemplates from './pages/ReviewTemplates';
 import Roles from './pages/Roles';
@@ -170,10 +171,7 @@ export default function App() {
   // Lấy đường dẫn khớp dài nhất vì '/review' là tiền tố của '/review/queue'.
   const title = pathname.startsWith('/review/cases/')
     ? 'Chi tiết hồ sơ rà soát'
-    : items.filter(([path]) => pathname.startsWith(path)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'eProcurement';
-
-  // Màn chi tiết phiếu chỉ để thanh biểu tượng, nhường chiều ngang cho hồ sơ.
-  const slim = /^\/plans\/[^/]+$/.test(pathname);
+    : pathname === '/review/new' ? 'Gửi hồ sơ rà soát' : items.filter(([path]) => pathname.startsWith(path)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'eProcurement';
 
   const toggle = () => {
     localStorage.setItem(COLLAPSE_KEY, collapsed ? '0' : '1');
@@ -181,7 +179,7 @@ export default function App() {
   };
 
   return (
-    <div className={`shell ${collapsed || slim ? 'collapsed' : ''}`}>
+    <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
       <aside className="sidebar">
         <div className="brand">
           <img src={logo} alt="HSC" />
@@ -201,11 +199,9 @@ export default function App() {
           ))}
         </nav>
         {!isBusiness && <small className="version">Bản {COMMIT}<br />Build {__BUILD_DATE__}</small>}
-        {!slim && (
-          <button className="nav-item toggle" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
-            <Icon name="panel" size={18} /><span>Thu gọn menu</span>
-          </button>
-        )}
+        <button className="nav-item toggle" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
+          <Icon name="panel" size={18} /><span>Thu gọn menu</span>
+        </button>
       </aside>
 
       <div className="content">
@@ -237,6 +233,7 @@ export default function App() {
             <Routes>
               {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
               {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
+              {can('review.submit', 'review.submit_contract') && <Route path="/review/new" element={<ReviewNew />} />}
               {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
               <Route path="/password" element={<Navigate to="/my-access" replace />} />
               <Route path="*" element={<Navigate to={items[0][0]} replace />} />
