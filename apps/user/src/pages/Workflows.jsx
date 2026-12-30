@@ -179,8 +179,8 @@ export default function Workflows() {
   const reviewOptions = isReview && !!options;
   // Điều kiện theo dòng ngân sách chỉ có ở hồ sơ ngân sách.
   const budgetScoped = scoped && !isReview;
-  const systemApproval = (isPlan || reviewOptions) && options.approval === 'SYSTEM';
-  const needsApprove = !(type === 'budget_plan' || isReview) || systemApproval;
+  // Cấp duyệt ký ngoài hệ thống: chỉ ngân sách và hồ sơ rà soát.
+  const canExternal = type === 'budget_plan' || isReview;
   // Loại có cả Trả lại và Từ chối thì chọn được theo từng bước.
   const canChooseFail = type === 'budget_plan' || isReview;
   const lacksApprove = (role) => !!current?.approvers && !current.approvers.includes(role);
@@ -315,6 +315,7 @@ export default function Workflows() {
               {s.minAmount !== null && <span className="badge PENDING">{`Chỉ khi trên ${money(s.minAmount)} VND`}</span>}
               {has(s.maxAmount) && <span className="badge PENDING">{`Chỉ khi đến ${money(s.maxAmount)} VND`}</span>}
               {conditional(s) && <span className="badge PENDING">{conditionText(s)}</span>}
+              {canExternal && s.kind === 'APPROVE' && s.externalRole && <span className="badge PENDING">{`Cho ký ngoài: ${label(s.externalRole)} ghi nhận`}</span>}
               <span className="badge TU_CHOI">{!canChooseFail || s.onFail === 'REJECT' ? 'Từ chối' : s.onFail === 'RETURN' ? 'Trả lại' : 'Trả lại hoặc Từ chối'}</span>
             </div>
             {lacksApprove(s.role) && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng</b></p>}
@@ -332,7 +333,7 @@ export default function Workflows() {
           <div className="step-body form-grid">
             <label><span>Tên bước<Req /></span><input required value={s.name} onChange={(e) => update(i, { name: e.target.value })} /></label>
             <label><span>Loại bước<Req /></span>
-              <select required value={s.kind} onChange={(e) => update(i, { kind: e.target.value })}>
+              <select required value={s.kind} onChange={(e) => update(i, { kind: e.target.value, ...(e.target.value === 'APPROVE' ? {} : { externalRole: undefined }) })}>
                 {['CONTROL', 'APPROVE'].map((k) => <option key={k} value={k}>{DUTY[k][0]} - {DUTY[k][1]}</option>)}
               </select>
             </label>
@@ -353,6 +354,14 @@ export default function Workflows() {
             <label><span>Thời hạn (ngày làm việc)<Req /></span>
               <input required type="number" min={1} max={60} value={s.slaDays ?? ''} onChange={(e) => update(i, { slaDays: e.target.value === '' ? undefined : Number(e.target.value) })} />
             </label>
+            {canExternal && s.kind === 'APPROVE' && (
+              <label>Ký ngoài hệ thống
+                <select value={s.externalRole || ''} onChange={(e) => update(i, { externalRole: e.target.value || undefined })}>
+                  <option value="">Không cho phép</option>
+                  {current?.roles.map((r) => <option key={r} value={r}>{`Cho phép, ${label(r)} ghi nhận`}</option>)}
+                </select>
+              </label>
+            )}
             {canChooseFail && (
               <label>Khi không đồng ý
                 <select value={s.onFail || 'BOTH'} onChange={(e) => update(i, { onFail: e.target.value })}>
@@ -416,19 +425,6 @@ export default function Workflows() {
         ))}
       </div>
       <Alerts error={error} msg={msg} />
-      {(isPlan || reviewOptions) && (
-        <div className="card">
-          <label className="tick">
-            <input type="checkbox" role="switch" checked={!systemApproval} onChange={(e) => setOption({ approval: e.target.checked ? 'SIGNED' : 'SYSTEM' })} />
-            <b>Yêu cầu đính bản ký</b>
-          </label>
-          <span className="muted">
-            {systemApproval
-              ? 'Đang tắt: phê duyệt trên hệ thống theo các bước bên dưới.'
-              : isPlan ? 'Đang bật: sau các bước bên dưới, FAD đính bản đã ký thì phiếu được duyệt.' : 'Đang bật: phê duyệt bằng bản ký, các bước bên dưới chưa áp dụng.'}
-          </span>
-        </div>
-      )}
       {scoped && (
         <div className="card">
           <div className="row">
@@ -478,33 +474,18 @@ export default function Workflows() {
           <Stop mark={<Icon name="check" size={16} />} tone="done">
           {isPlan ? (
             <EndStep
-              title={options.approveName || (systemApproval ? 'Áp dụng chính thức' : 'Đính bản ký, phê duyệt và áp dụng')}
-              role={systemApproval ? 'Mọi vai trò được áp dụng ngân sách' : options.confirmRole ? roleName(current.confirmRoles, options.confirmRole) : 'FAD ngân sách'}
+              title={options.approveName || 'Áp dụng chính thức'}
+              role="Mọi vai trò được áp dụng ngân sách"
               open={openId === 'approve'}
               onToggle={() => setOpenId(openId === 'approve' ? null : 'approve')}
-              note={systemApproval
-                ? 'Bước Phê duyệt cuối trong luồng quyết định trên hệ thống, sau đó áp dụng chính thức.'
-                : 'Cấp có thẩm quyền ký trên văn bản. FAD đính bản đã ký là phiếu được duyệt, rồi áp dụng chính thức.'}
+              note="Bước Phê duyệt cuối trong luồng quyết định, sau đó áp dụng chính thức."
               people={people?.confirmers && (
-                <Holders empty="Chưa có ai" rows={[{
-                  division: null,
-                  names: options.confirmRole && !systemApproval
-                    ? people.confirmers[options.confirmRole] || []
-                    : [...new Set(Object.values(people.confirmers).flat())].sort(),
-                }]} />
+                <Holders empty="Chưa có ai" rows={[{ division: null, names: [...new Set(Object.values(people.confirmers).flat())].sort() }]} />
               )}
             >
-              <label>Tên bước<input maxLength={100} value={options.approveName} placeholder="Đính bản ký, phê duyệt và áp dụng" onChange={(e) => setOption({ approveName: e.target.value })} /></label>
-              {!systemApproval && (
-                <label>Vai trò đính kèm bản ký
-                  <select value={options.confirmRole || ''} onChange={(e) => setOption({ confirmRole: e.target.value || null })}>
-                    <option value="">Mọi vai trò FAD ngân sách</option>
-                    {current.confirmRoles.map((r) => <option key={r.code} value={r.code}>{roleName(current.confirmRoles, r.code)}</option>)}
-                  </select>
-                </label>
-              )}
+              <label>Tên bước<input maxLength={100} value={options.approveName} placeholder="Áp dụng chính thức" onChange={(e) => setOption({ approveName: e.target.value })} /></label>
             </EndStep>
-          ) : reviewOptions && !systemApproval ? <div className="card step tl-plain"><b>Đính bản ký, FAD xác nhận</b><span className="tl-role">Người đề xuất đính bản đã ký, FAD kiểm tra và xác nhận.</span></div>
+          )
           : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
           </Stop>
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
@@ -562,7 +543,7 @@ export default function Workflows() {
               <b>{rangeLabel(r)}</b>
               <span className="hop"><Duty kind="L" /> Người lập</span>
               {r.path.map((s) => <span className="hop" key={s.id}>→ <Duty kind={s.kind} /> {label(s.role)}{conditional(s) ? ` (${conditionText(s)})` : ''}</span>)}
-              {needsApprove && !r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
+              {!r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
             </div>
           ))}
         </div>

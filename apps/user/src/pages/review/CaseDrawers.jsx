@@ -2,6 +2,7 @@ import { CHANNEL_LABEL, PART_LABEL, dateTime } from '../../review';
 import { Badge } from '../../status';
 import { Modal } from '../../ui';
 
+const RESULT = { APPROVE: 'Phê duyệt', RETURN: 'Trả lại để sửa', REJECT: 'Không được duyệt', EXTERNAL_RECORD: 'Ghi nhận ký ngoài', EXTERNAL_CONFIRM: 'Xác nhận bằng chứng', EXTERNAL_REJECT: 'Từ chối bằng chứng' };
 const Row = ({ label, children }) => (children ? <p><span>{label}</span><span>{children}</span></p> : null);
 
 // Mới nhất ở trên: bước chưa xong, các kết luận, rồi lần gửi đầu.
@@ -20,9 +21,9 @@ export function CaseAuditDrawer({ item, steps, onClose }) {
           </li>
         ))}
         {[...(item.approvalHistory || [])].reverse().map((a) => (
-          <li key={`approval-${a.id}`} className={a.decision === 'APPROVE' ? 'is-done' : 'is-returned'}>
+          <li key={`approval-${a.id}`} className={['APPROVE', 'EXTERNAL_RECORD', 'EXTERNAL_CONFIRM'].includes(a.decision) ? 'is-done' : 'is-returned'}>
             <h4>Phê duyệt</h4>
-            <Row label="Kết quả">{a.decision === 'APPROVE' ? 'Phê duyệt' : a.decision === 'RETURN' ? 'Trả lại để sửa' : 'Không được duyệt'}</Row>
+            <Row label="Kết quả">{RESULT[a.decision]}</Row>
             <Row label="Người xử lý">{a.actorName}</Row>
             <Row label="Hoàn thành">{dateTime(a.createdAt)}</Row>
             <Row label="Nhận xét">{a.comment}</Row>

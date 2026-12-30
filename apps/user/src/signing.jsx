@@ -38,7 +38,7 @@ const MoneyInput = ({ value, onChange }) => (
 );
 
 // Chọn dòng ngân sách để giữ chỗ; dòng cùng Phòng ban xếp trước.
-function ReserveFields({ division, form, set }) {
+export function ReserveFields({ division, form, set }) {
   const [lines, setLines] = useState([]);
   const [error, setError] = useState('');
   useEffect(() => {

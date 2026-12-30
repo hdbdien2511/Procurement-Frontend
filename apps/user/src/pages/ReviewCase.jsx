@@ -7,6 +7,7 @@ import {
   downloadFile, encodeFiles, fileSize, useMeta, useSubmit,
 } from '../review';
 import { ConfirmSigningModal, SignedUploadModal } from '../signing';
+import ExternalApproval from '../external';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, Modal, Req, Skeleton } from '../ui';
 import { CaseAuditDrawer, DiscussionDrawer } from './review/CaseDrawers';
@@ -458,6 +459,11 @@ function CaseView({ id }) {
             onAdd={meta && addType ? open(addType) : null}
             onDropFiles={meta && addType ? (files) => open(addType, { files })() : null}
           />
+
+          {item.external && (
+            <ExternalApproval info={item.external} path={`/review/cases/${item.id}`} limits={meta?.limits} review={item} last={item.lastApprovalStep}
+              onOpen={(f) => void run(() => downloadFile(f.id))} onDone={done} />
+          )}
 
           <div className="card pinned action-bar">
             <div className="action-owner">

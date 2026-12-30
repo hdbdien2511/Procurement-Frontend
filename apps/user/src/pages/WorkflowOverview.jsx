@@ -66,7 +66,7 @@ export default function WorkflowOverview() {
           columns={[
             { key: 'type', label: 'Quy trình', render: (t) => TYPES[t.type] },
             { key: 'scope', label: 'Phạm vi', render: scopeText },
-            { key: 'mode', label: 'Cách phê duyệt', render: (t) => (t.hasSignedMode && t.approval === 'SIGNED' ? 'Đính bản ký' : 'Trên hệ thống') },
+            { key: 'external', label: 'Cho ký ngoài', render: (t) => t.steps.filter((s) => s.externalRole).map((s) => s.name).join(', ') || 'Không' },
             {
               key: 'steps', label: 'Các bước',
               render: (t) => t.steps.map((s, i) => <span className="hop" key={i}>{i ? '→ ' : ''}<Duty kind={s.kind} /> {ROLE_LABEL[s.role] || s.role} </span>),

@@ -9,6 +9,7 @@ import { cancelRecord } from '../cancel';
 import { useCatalog } from '../catalog';
 import { saveFile } from '../review';
 import { ConfirmSigningModal, SignedUploadModal } from '../signing';
+import ExternalApproval from '../external';
 import { Badge, ROLE_LABEL } from '../status';
 import ApprovalActionBar from './plan/ApprovalActionBar';
 import AttachmentsSection from './plan/AttachmentsSection';
@@ -184,6 +185,11 @@ export default function PlanDetail() {
           />
           {d.versions.length > 0 && <Versions versions={d.versions} lines={d.lines} />}
 
+          {d.external && (
+            <ExternalApproval info={d.external} path={`/budget-plans/${d.id}`}
+              onOpen={(f) => void saveFile(`/budget-plans/${d.id}/signed-files/${f.id}`).catch((e) => setError(e.message))}
+              onDone={(ok) => { setMsg(ok); load(); }} />
+          )}
           {!editable && (
             <ApprovalActionBar
               key={`${d.status}-${d.stepIndex}`}
