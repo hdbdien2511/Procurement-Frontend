@@ -2198,4 +2198,6 @@ export default {
   "File liên quan ({0} tệp)": "Related files ({0} files)",
   "Văn bản cần rà soát: tờ trình, dự thảo hợp đồng, phụ lục.": "Documents under review: submission, draft contract, appendix.",
   "Báo giá, hồ sơ nhà cung cấp, tờ trình đã duyệt, chứng từ khác.": "Quotations, supplier records, approved submission, other documents.",
+  "Hợp đồng, phụ lục": "Contracts and appendices",
+  "Cấu hình: {0}": "Configure: {0}",
 };

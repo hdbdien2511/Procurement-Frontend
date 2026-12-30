@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { Badge, Duty, ROLE_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
-import { RunningDiagram, TemplateDiagram } from './overview/FlowDiagram';
+import { FLOW_GROUPS, RunningDiagram, TemplateDiagram } from './overview/FlowDiagram';
 import { TYPES } from './Workflows';
 
 const date = (v) => (v ? new Date(v).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-');
@@ -29,8 +29,9 @@ export default function WorkflowOverview() {
 
   if (!data) return error ? <Alerts error={error} /> : <Skeleton />;
 
-  const running = data.running.filter((r) => (!type || r.type === type) && (!lateOnly || r.overdue));
-  const templates = data.templates.filter((t) => !type || t.type === type).map((t) => ({ ...t, id: `${t.type}|${t.scopeType}|${t.scopeValue}` }));
+  const types = FLOW_GROUPS.find(([key]) => key === type)?.[2];
+  const running = data.running.filter((r) => (!types || types.includes(r.type)) && (!lateOnly || r.overdue));
+  const templates = data.templates.filter((t) => !types || types.includes(t.type)).map((t) => ({ ...t, id: `${t.type}|${t.scopeType}|${t.scopeValue}` }));
   const stats = [
     ['Mẫu luồng', data.templates.length],
     ['Hồ sơ đang chạy', data.running.length],
@@ -52,7 +53,7 @@ export default function WorkflowOverview() {
           <label>Loại quy trình
             <select value={type} onChange={(e) => setType(e.target.value)}>
               <option value="">Tất cả</option>
-              {Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {FLOW_GROUPS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
           <label>Hồ sơ đang chạy

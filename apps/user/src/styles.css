@@ -829,7 +829,8 @@ button.more:hover:not(:disabled) { background: var(--accent-soft-bg); }
 .wfd-card { padding: 12px 16px; }
 .wfd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .wfd-head small { font-variant-numeric: tabular-nums; }
-.wfd-head .btn { min-height: 32px; margin-left: auto; padding: 3px 10px; font-size: 12.5px; }
+.wfd-links { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.wfd-head .btn { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
 .wfd-head .neg { margin-left: auto; }
 .wfd { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px 30px; margin: 0; padding: 0; list-style: none; }
 .wfd-node { position: relative; flex: 0 1 220px; min-width: 170px; padding: 8px 12px; border: 1px solid var(--border-strong); border-top: 3px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface); }

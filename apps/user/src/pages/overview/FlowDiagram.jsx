@@ -17,44 +17,77 @@ function Start() {
   );
 }
 
+// Hai loại hồ sơ cùng một nghiệp vụ được xem chung.
+export const FLOW_GROUPS = [
+  ['budget_plan', TYPES.budget_plan, ['budget_plan']],
+  ['budget_adjustment', TYPES.budget_adjustment, ['budget_adjustment']],
+  ['supplier', 'Nhà cung cấp', ['supplier', 'supplier_evaluation']],
+  ['to_trinh', TYPES.to_trinh, ['to_trinh']],
+  ['hop_dong', 'Hợp đồng, phụ lục', ['hop_dong', 'phu_luc']],
+];
+
+// Cùng phạm vi và giống hệt các bước thì gộp thành một sơ đồ.
+function mergeSame(templates) {
+  const cards = new Map();
+  for (const t of templates) {
+    const key = JSON.stringify([t.scopeType, t.scopeValue, t.steps, t.vacant]);
+    if (!cards.has(key)) cards.set(key, []);
+    cards.get(key).push(t);
+  }
+  return [...cards.values()];
+}
+
 export function TemplateDiagram({ templates, scopeText, date, linkTo }) {
   if (!templates.length) return <div className="card"><p className="muted">Chưa có quy trình.</p></div>;
-  return [...new Set(templates.map((t) => t.type))].map((type) => (
-    <section className="wfd-group" key={type}>
-      <h4>{TYPES[type]}</h4>
-      {templates.filter((t) => t.type === type).map((t) => (
-        <div className="card wfd-card" key={t.id}>
-          <div className="wfd-head">
-            <b>{scopeText(t)}</b>
-            {t.vacant.length
-              ? <span className="badge TU_CHOI">{`Thiếu người: ${t.vacant.join(', ')}`}</span>
-              : <span className="badge ACTIVE">Đủ người</span>}
-            <small>{t.updatedAt ? `${date(t.updatedAt)} · ${t.updatedByName || '-'}` : 'Mặc định hệ thống'}</small>
-            <Link className="btn outline" to={linkTo(t)}>Cấu hình</Link>
-          </div>
-          <ol className="wfd">
-            <Start />
-            {!t.steps.length && (
-              <li className="wfd-node edge">
-                <b>Không có bước phê duyệt</b>
-                <small>Rà soát đạt là chuyển ký</small>
-              </li>
-            )}
-            {t.steps.map((s, i) => (
-              <li key={i} className={`wfd-node ${code(s.kind)} ${t.vacant.includes(s.name) ? 'vacant' : ''}`}>
-                <b><Duty kind={s.kind} /> {s.name}</b>
-                {roleName(s.role) !== s.name && <small>{roleName(s.role)}</small>}
-                <small>{s.people?.length ? s.people.join(', ') : t.vacant.includes(s.name) ? 'Chưa có người xử lý' : ''}</small>
-                {s.slaDays && <small>{`SLA ${s.slaDays} ngày làm việc`}</small>}
-                {s.externalRole && <small>Ký ngoài hệ thống</small>}
-              </li>
-            ))}
-            <li className="wfd-node edge"><b>{endText(t.type)}</b></li>
-          </ol>
-        </div>
-      ))}
-    </section>
-  ));
+  return FLOW_GROUPS.map(([group, title, types]) => {
+    const own = templates.filter((t) => types.includes(t.type));
+    if (!own.length) return null;
+    return (
+      <section className="wfd-group" key={group}>
+        <h4>{title}</h4>
+        {mergeSame(own).map((same) => {
+          const t = same[0];
+          const latest = [...same].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+          return (
+            <div className="card wfd-card" key={t.id}>
+              <div className="wfd-head">
+                <b>{scopeText(t)}</b>
+                {types.length > 1 && same.map((x) => <span key={x.type} className="badge">{TYPES[x.type]}</span>)}
+                {t.vacant.length
+                  ? <span className="badge TU_CHOI">{`Thiếu người: ${t.vacant.join(', ')}`}</span>
+                  : <span className="badge ACTIVE">Đủ người</span>}
+                <small>{latest.updatedAt ? `${date(latest.updatedAt)} · ${latest.updatedByName || '-'}` : 'Mặc định hệ thống'}</small>
+                <span className="wfd-links">
+                  {same.map((x) => (
+                    <Link key={x.type} className="btn outline" to={linkTo(x)}>{same.length > 1 ? `Cấu hình: ${TYPES[x.type]}` : 'Cấu hình'}</Link>
+                  ))}
+                </span>
+              </div>
+              <ol className="wfd">
+                <Start />
+                {!t.steps.length && (
+                  <li className="wfd-node edge">
+                    <b>Không có bước phê duyệt</b>
+                    <small>Rà soát đạt là chuyển ký</small>
+                  </li>
+                )}
+                {t.steps.map((s, i) => (
+                  <li key={i} className={`wfd-node ${code(s.kind)} ${t.vacant.includes(s.name) ? 'vacant' : ''}`}>
+                    <b><Duty kind={s.kind} /> {s.name}</b>
+                    {roleName(s.role) !== s.name && <small>{roleName(s.role)}</small>}
+                    <small>{s.people?.length ? s.people.join(', ') : t.vacant.includes(s.name) ? 'Chưa có người xử lý' : ''}</small>
+                    {s.slaDays && <small>{`SLA ${s.slaDays} ngày làm việc`}</small>}
+                    {s.externalRole && <small>Ký ngoài hệ thống</small>}
+                  </li>
+                ))}
+                <li className="wfd-node edge"><b>{endText(t.type)}</b></li>
+              </ol>
+            </div>
+          );
+        })}
+      </section>
+    );
+  });
 }
 
 export function RunningDiagram({ running, date }) {
