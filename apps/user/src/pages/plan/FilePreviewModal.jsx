@@ -18,7 +18,7 @@ const Table = ({ rows }) => (
 );
 
 function Content({ view, name }) {
-  if (view.type === 'pdf') return <iframe className="pdf-full" src={view.url} title={name} />;
+  if (view.type === 'pdf') return <iframe className="pdf-full" src={`${view.url}#view=FitH`} title={name} />;
   if (view.type === 'docx') {
     return (
       <div className="doc-preview">

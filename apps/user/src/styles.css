@@ -712,3 +712,7 @@ button.file-name:hover:not(:disabled) { color: var(--link); text-decoration: und
 .mail-row > span:first-child { color: var(--text-secondary); }
 .mail-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-default); }
 
+.modal.wide:has(.pdf-full) { max-width: min(1400px, 100%); height: 92vh; }
+.modal-body:has(.pdf-full) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.pdf-full { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.pdf-pane { display: block; width: 100%; height: 70vh; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
