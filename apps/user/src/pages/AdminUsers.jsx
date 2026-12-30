@@ -1,22 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
-import { groupRoles, ROLE_ABOUT } from '../about';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { DUTY, Duty, ROLE_LABEL } from '../status';
-import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
-import RoleCards from './RoleCards';
+import { tr } from '../i18n';
 import { notify } from '../notify';
+import { Alerts, downloadCsv, Modal, Req, Skeleton } from '../ui';
+import RoleCards from './RoleCards';
+import { exportRows, makeModel, systemRoleOf } from './users/model';
+import UserFilterBar, { PILLS } from './users/UserFilterBar';
+import UserPermissionsDrawer from './users/UserPermissionsDrawer';
+import UsersDataTable from './users/UsersDataTable';
+import UsersHeader from './users/UsersHeader';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
-const SYSTEM_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 const ACCESS_CHOICES = [
   ['', 'Người dùng nghiệp vụ', 'Lập, duyệt, theo dõi theo vai trò do Quản trị mua sắm gán.'],
   ['ADMIN', 'Quản trị nghiệp vụ mua sắm', 'Gán vai trò, Phòng ban, luồng duyệt, danh mục. Xem số liệu, không lập hay duyệt.'],
   ['SUPER_ADMIN', 'Quản trị hệ thống (CNTT)', 'Tài khoản, mật khẩu, triển khai, giám sát. Không xem số liệu nghiệp vụ.'],
 ];
-const systemRoleOf = (u) => u.roles.find((r) => SYSTEM_ROLES.includes(r)) || '';
+const NO_FILTER = { pill: 'all', search: '', unit: '', role: '', state: '' };
+const PAGE_SIZES = [15, 30, 50, 100];
+const HIDDEN_KEY = 'usersHiddenColumns';
 
-const flip = (list, value) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
+const savedHidden = () => {
+  try {
+    return JSON.parse(localStorage.getItem(HIDDEN_KEY)) || [];
+  } catch {
+    return [];
+  }
+};
 
 export default function AdminUsers() {
   const { user, can } = useAuth();
@@ -24,12 +35,14 @@ export default function AdminUsers() {
   const manage = can('user.manage');
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
-  const [role, setRole] = useState('');
-  const [state, setState] = useState('');
+  const [drawer, setDrawer] = useState(null);
   const [error, setError] = useState('');
-  const [msg, setMsg] = useState('');
-  const [detail, setDetail] = useState(null);
-  const closeDetail = useCallback(() => setDetail(null), []);
+  const [filter, setFilter] = useState(NO_FILTER);
+  const [selected, setSelected] = useState([]);
+  const [hidden, setHidden] = useState(savedHidden);
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(() => Number(localStorage.getItem('pageSize')) || PAGE_SIZES[0]);
+  const closeDrawer = useCallback(() => setDrawer(null), []);
   const close = useCallback(() => { setForm(null); setError(''); }, []);
 
   const load = useCallback(() => {
@@ -37,14 +50,16 @@ export default function AdminUsers() {
   }, []);
   useEffect(load, [load]);
 
+  const done = (message) => {
+    notify(message, 'ok');
+    load();
+  };
   const run = async (action, ok) => {
     setError('');
-    setMsg('');
     try {
       await action();
-      setMsg(ok);
       setForm(null);
-      load();
+      done(ok);
     } catch (e) {
       setError(e.message);
     }
@@ -52,11 +67,7 @@ export default function AdminUsers() {
 
   const save = (e) => {
     e.preventDefault();
-    const { id, username, password, fullName, systemRole, roles, divisions, active, department, employeeCode, email } = form;
-    if (!manage) {
-      void run(() => api(`/admin/users/${id}/access`, { method: 'PUT', body: { roles, divisions } }), 'Đã cập nhật phân quyền.');
-      return;
-    }
+    const { id, username, password, fullName, systemRole, active, department, employeeCode, email } = form;
     const account = { fullName, active, systemRole: systemRole || null, department: department || null, employeeCode: employeeCode || null, email: email?.trim() || null };
     void run(
       () => (id
@@ -65,6 +76,14 @@ export default function AdminUsers() {
       id ? 'Đã cập nhật tài khoản.' : 'Đã tạo tài khoản.',
     );
   };
+
+  const saveAccess = async (id, body) => {
+    await api(`/admin/users/${id}/access`, { method: 'PUT', body });
+    setDrawer(null);
+    done('Đã cập nhật phân quyền.');
+  };
+
+  const openForm = (u) => { setError(''); setForm(u ? { ...EMPTY, ...u, systemRole: systemRoleOf(u) } : EMPTY); };
 
   const resetPassword = (u) => {
     const password = window.prompt(`Mật khẩu tạm mới cho ${u.username} (tối thiểu 8 ký tự, có chữ và số)`);
@@ -89,147 +108,115 @@ export default function AdminUsers() {
 
   if (!data) return error ? <Alerts error={error} /> : <Skeleton />;
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const chips = (field, list) => (
-    <div className="checks">
-      {list.map(([code, label]) => (
-        <button type="button" key={code} className={`check ${form[field].includes(code) ? 'on' : ''}`} aria-pressed={form[field].includes(code)} onClick={() => setForm({ ...form, [field]: flip(form[field], code) })}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-  const roleName = (code) => ROLE_LABEL[code] || data.roles.find((r) => r.code === code)?.name || code;
-  const roleNames = (u) => u.roles.map(roleName).join(', ');
-  const dutiesOf = (u) => ['L', 'CONTROL', 'APPROVE']
-    .filter((k) => u.roles.some((r) => (data.duties?.[r] || []).includes(DUTY[k][0])));
-  // Vai trò chính: quản trị, rồi phê duyệt, kiểm soát, còn lại.
-  const weight = (code) => {
-    if (SYSTEM_ROLES.includes(code)) return 0;
-    const duties = data.duties?.[code] || [];
-    return duties.includes(DUTY.APPROVE[0]) ? 1 : duties.includes(DUTY.CONTROL[0]) ? 2 : 3;
-  };
-  const mainRoles = (u) => [...u.roles].sort((a, b) => weight(a) - weight(b));
-  const roleChip = (code) => <span key={code} className={`role-chip ${SYSTEM_ROLES.includes(code) ? 'system' : ''}`}>{roleName(code)}</span>;
+  const model = makeModel(data);
   const canAssign = (u) => u.id !== user.id && !manage && !systemRoleOf(u);
-  const openAssign = (u) => { setError(''); setMsg(''); setDetail(null); setForm({ ...EMPTY, ...u }); };
-  const businessRoles = data.roles.filter((r) => !r.isSystem && (r.active || form?.roles.includes(r.code)));
+  const canHistory = can('audit.view');
+  const noteFor = (u) => {
+    if (canAssign(u)) return '';
+    if (u.id === user.id) return 'Không được tự đổi quyền của chính mình.';
+    if (systemRoleOf(u)) return 'Tài khoản quản trị không nhận vai trò nghiệp vụ.';
+    return 'Chỉ Quản trị nghiệp vụ mua sắm gán được vai trò và phạm vi.';
+  };
 
-  const columns = [
-    { key: 'username', label: 'Tên đăng nhập' },
-    { key: 'fullName', label: 'Họ tên' },
-    { key: 'email', label: 'Email', value: (u) => u.email || '' },
-    { key: 'department', label: 'Phòng ban', value: (u) => u.department || '' },
-    { key: 'groupName', label: 'Khối', value: (u) => u.groupName || '' },
-    {
-      key: 'roles',
-      label: 'Vai trò chính',
-      value: roleNames,
-      render: (u) => (u.roles.length ? (
-        <div className="role-chips">
-          {mainRoles(u).slice(0, 2).map(roleChip)}
-          {u.roles.length > 2 && <span className="muted">+{u.roles.length - 2}</span>}
-        </div>
-      ) : '-'),
-    },
-    {
-      key: 'roleCount',
-      label: 'Chi tiết quyền',
-      value: (u) => u.roles.length,
-      render: (u) => (u.roles.length
-        ? <button type="button" className="link-btn role-more" onClick={() => setDetail(u)}>Xem {u.roles.length} vai trò →</button>
-        : '-'),
-    },
-    { key: 'divisions', label: 'Phạm vi dữ liệu', value: (u) => u.divisions.join(', ') },
-    {
-      key: 'duties',
-      label: 'L / KS / PD',
-      value: (u) => dutiesOf(u).map((k) => DUTY[k][0]).join(' '),
-      render: (u) => dutiesOf(u).map((k) => <Duty key={k} kind={k} />),
-    },
-    {
-      key: 'active',
-      label: 'Trạng thái',
-      value: (u) => (u.active ? 'Hoạt động' : 'Vô hiệu'),
-      render: (u) => (
-        <>
-          <span className={`badge ${u.active ? 'ACTIVE' : 'REJECTED'}`}>{u.active ? 'Hoạt động' : 'Vô hiệu'}</span>
-          {u.locked && <span className="badge PENDING">Tạm khóa</span>}
-        </>
-      ),
-    },
-  ];
+  const menuFor = (u) => {
+    const own = u.id === user.id;
+    return [
+      manage && !own && { label: 'Sửa tài khoản', run: () => openForm(u) },
+      manage && !own && { label: 'Đặt lại mật khẩu', run: () => resetPassword(u) },
+      manage && !own && { label: u.active ? 'Khóa tài khoản' : 'Kích hoạt lại', run: () => toggleActive(u) },
+      canHistory && { label: 'Xem lịch sử phân quyền', run: () => setDrawer({ user: u, tab: 'history' }) },
+      manage && !own && { label: 'Xóa tài khoản', danger: true, run: () => remove(u) },
+    ].filter(Boolean);
+  };
+
+  const keyword = filter.search.trim().toLowerCase();
+  const pill = PILLS.find(([key]) => key === filter.pill)[2];
+  const inUnit = (u) => !filter.unit
+    || (filter.unit.startsWith('g:') ? u.groupName === filter.unit.slice(2) : u.department === filter.unit.slice(2));
+  const matches = (u) => !keyword
+    || [u.username, u.fullName, u.email, ...u.roles.flatMap((r) => [model.roleName(r), tr(model.roleName(r))])]
+      .some((v) => String(v || '').toLowerCase().includes(keyword));
+  const list = data.users.filter((u) => pill(u) && inUnit(u) && matches(u)
+    && (!filter.role || u.roles.includes(filter.role))
+    && (!filter.state || u.active === (filter.state === '1')));
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const current = Math.min(page, pages - 1);
+  const shown = list.slice(current * size, (current + 1) * size);
+  const picked = data.users.filter((u) => selected.includes(u.id));
+  const counts = Object.fromEntries(PILLS.map(([key, , test]) => [key, data.users.filter(test).length]));
+
+  const toggleColumn = (key) => {
+    const next = hidden.includes(key) ? hidden.filter((x) => x !== key) : [...hidden, key];
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    setHidden(next);
+  };
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   return (
     <>
-      <PageHead title="Người dùng và phân quyền" note={`${data.users.length} tài khoản`}>
-        {manage && <button onClick={() => { setError(''); setMsg(''); setForm(EMPTY); }}>+ Thêm người dùng</button>}
-      </PageHead>
-      <Alerts error={form ? '' : error} msg={msg} />
+      <UsersHeader
+        total={data.users.length}
+        onExport={() => downloadCsv('nguoi-dung', ...exportRows(picked.length ? picked : list, model))}
+        onAdd={manage ? () => openForm(null) : null}
+      />
+      <Alerts error={form ? '' : error} />
       {manage && !data.users.some((u) => u.active && u.roles.includes('ADMIN')) && (
         <div className="alert warn">
           Chưa có tài khoản Quản trị nghiệp vụ mua sắm, nên chưa ai gán được vai trò và cấu hình quyền.
-          Bấm "Thêm người dùng", chọn "Vai trò quản trị" là "{roleName('ADMIN')}", rồi đăng nhập bằng tài khoản đó.
+          Bấm "Thêm người dùng", chọn "Vai trò quản trị" là "{model.roleName('ADMIN')}", rồi đăng nhập bằng tài khoản đó.
         </div>
       )}
-      <DataTable
-        columns={columns}
-        rows={data.users.filter((u) => (!role || u.roles.includes(role)) && (!state || u.active === (state === '1')))}
-        exportName="nguoi-dung"
-        filters={(
-          <>
-          <select aria-label="Trạng thái" value={state} onChange={(e) => setState(e.target.value)}>
-            <option value="">Mọi trạng thái</option>
-            <option value="1">Hoạt động</option>
-            <option value="0">Vô hiệu</option>
+      <div className="card table-card">
+        <UserFilterBar
+          counts={counts}
+          filter={filter}
+          onFilter={(next) => { setFilter(next); setPage(0); }}
+          model={model}
+          roles={data.roles}
+          divisions={data.divisions}
+          selected={picked.length}
+          total={data.users.length}
+          hidden={hidden}
+          onToggleColumn={toggleColumn}
+        />
+        <UsersDataTable
+          rows={shown}
+          model={model}
+          hidden={hidden}
+          selected={selected}
+          onSelect={setSelected}
+          canAssign={canAssign}
+          onOpen={(u) => setDrawer({ user: u, tab: 'access' })}
+          menuFor={menuFor}
+        />
+        <div className="pager">
+          <span>{list.length ? `${current * size + 1}-${current * size + shown.length} / ${list.length} dòng` : '0 dòng'}</span>
+          <span className="spacer" />
+          <select aria-label="Số dòng mỗi trang" value={size} onChange={(e) => { setSize(Number(e.target.value)); localStorage.setItem('pageSize', e.target.value); setPage(0); }}>
+            {PAGE_SIZES.map((n) => <option key={n} value={n}>{`${n} dòng/trang`}</option>)}
           </select>
-          <select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="">Mọi vai trò</option>
-            {data.roles.map((r) => <option key={r.code} value={r.code}>{roleName(r.code)}</option>)}
-          </select>
-          </>
-        )}
-        actions={(u) => {
-          if (u.id === user.id) return null;
-          if (!manage) {
-            return systemRoleOf(u) ? null : <button className="outline" onClick={() => openAssign(u)}>Phân quyền</button>;
-          }
-          return (
-            <>
-              <button className="outline" onClick={() => { setError(''); setMsg(''); setForm({ ...EMPTY, ...u, systemRole: systemRoleOf(u) }); }}>Sửa</button>
-              <button className="outline" onClick={() => resetPassword(u)}>Mật khẩu</button>
-              <button className={u.active ? 'danger' : 'outline'} onClick={() => toggleActive(u)}>{u.active ? 'Vô hiệu hóa' : 'Kích hoạt'}</button>
-              <button className="danger" onClick={() => remove(u)}>Xóa</button>
-            </>
-          );
-        }}
-      />
-      {detail && (
-        <Modal title={`Phân quyền chi tiết: ${detail.fullName}`} drawer onClose={closeDetail}>
-          {groupRoles(detail.roles.map((code) => ({ code }))).map(([name, list]) => (
-            <section className="role-detail" key={name}>
-              <h4>{name}</h4>
-              {list.map(({ code }) => (
-                <div key={code}>
-                  <b>{roleName(code)}</b>
-                  {(data.duties?.[code] || []).map((d) => <span key={d} className={`duty ${d}`}>{d}</span>)}
-                  {ROLE_ABOUT[code] && <small>{ROLE_ABOUT[code]}</small>}
-                </div>
-              ))}
-            </section>
-          ))}
-          <section className="role-detail">
-            <h4>Phạm vi dữ liệu</h4>
-            <p>{detail.divisions.join(', ') || '-'}</p>
-          </section>
-          {canAssign(detail) && <div className="form-actions"><button type="button" onClick={() => openAssign(detail)}>Phân quyền</button></div>}
-        </Modal>
+          <button type="button" className="outline" disabled={current === 0} data-why="Đang ở trang đầu." onClick={() => setPage(current - 1)} aria-label="Trang trước">‹</button>
+          <span>{`Trang ${current + 1}/${pages}`}</span>
+          <button type="button" className="outline" disabled={current >= pages - 1} data-why="Đang ở trang cuối." onClick={() => setPage(current + 1)} aria-label="Trang sau">›</button>
+        </div>
+      </div>
+      {drawer && (
+        <UserPermissionsDrawer
+          key={`${drawer.user.id}-${drawer.tab}`}
+          user={drawer.user}
+          startTab={drawer.tab}
+          data={data}
+          model={model}
+          editable={canAssign(drawer.user)}
+          note={noteFor(drawer.user)}
+          canHistory={canHistory}
+          onSave={saveAccess}
+          onClose={closeDrawer}
+        />
       )}
       {form && (
-        <Modal title={form.id ? `${manage ? 'Sửa tài khoản' : 'Phân quyền'} ${form.username}` : 'Tài khoản mới'} wide onClose={close}>
+        <Modal title={form.id ? `Sửa tài khoản ${form.username}` : 'Tài khoản mới'} wide onClose={close}>
           <form className="form-grid" onSubmit={save}>
-            {manage ? (
-              <>
                 <fieldset className="full form-section">
                   <legend>Thông tin cá nhân</legend>
                   <div className="form-grid">
@@ -274,24 +261,13 @@ export default function AdminUsers() {
                   <fieldset className="full form-section">
                     <legend>Vai trò nghiệp vụ</legend>
                     <small>Đăng nhập bằng tài khoản Quản trị nghiệp vụ mua sắm, mở trang Người dùng, bấm Phân quyền để gán. Tài khoản CNTT không tự gán được.</small>
-                    <RoleCards roles={data.roles.filter((r) => !r.isSystem && r.active)} selected={form.roles} catalog={data.permissions || []} roleName={roleName} />
+                    <RoleCards roles={data.roles.filter((r) => !r.isSystem && r.active)} selected={form.roles} catalog={data.permissions || []} roleName={model.roleName} />
                   </fieldset>
                 )}
-              </>
-            ) : (
-              <>
-                <fieldset className="full form-section">
-                  <legend>Vai trò</legend>
-                  <small>Được chọn nhiều vai trò, quyền cộng dồn. Bấm "Xem quyền" để biết từng vai trò làm được gì.</small>
-                  <RoleCards roles={businessRoles} selected={form.roles} catalog={data.permissions || []} roleName={roleName} onToggle={(code) => setForm({ ...form, roles: flip(form.roles, code) })} />
-                </fieldset>
-                <fieldset className="full form-section"><legend>Phạm vi Phòng ban</legend>{chips('divisions', data.divisions.map((d) => [d.code, d.code]))}</fieldset>
-              </>
-            )}
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>
-              <button type="submit" disabled={manage && (!form.fullName || (!form.id && (!form.username || !form.password)))} data-why="Nhập họ tên, tên đăng nhập và mật khẩu.">Lưu</button>
+              <button type="submit" disabled={(!form.fullName || (!form.id && (!form.username || !form.password)))} data-why="Nhập họ tên, tên đăng nhập và mật khẩu.">Lưu</button>
             </div>
           </form>
         </Modal>

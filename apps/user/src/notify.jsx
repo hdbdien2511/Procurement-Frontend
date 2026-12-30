@@ -34,7 +34,7 @@ export function Notifier() {
       const id = next;
       setItems((list) => [...list.filter((x) => x.text !== text), { id, text, kind }].slice(-4));
       // Nhắc nhở tự ẩn; lỗi giữ đến khi người dùng đóng.
-      if (kind !== 'error') timers.add(setTimeout(() => drop(id), 6000));
+      if (kind !== 'error') timers.add(setTimeout(() => drop(id), kind === 'ok' ? 3500 : 6000));
     };
     // Nút bị mờ không phát sự kiện click, nhưng vẫn phát pointerup.
     const onPointer = (e) => {
