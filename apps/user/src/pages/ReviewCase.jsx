@@ -10,14 +10,15 @@ import { ConfirmSigningModal, SignedUploadModal } from '../signing';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, Modal, Req, Skeleton } from '../ui';
 import { CaseAuditDrawer, DiscussionDrawer } from './review/CaseDrawers';
-import FileCard from './plan/FileCard';
+import DocumentBox from './plan/DocumentBox';
 import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
 
-const SCAN_LABEL = { CLEAN: ['ACTIVE', 'Đã quét'], PENDING: ['PENDING', 'Chờ quét'], INFECTED: ['REJECTED', 'Có mã độc'], NOT_SCANNED: ['PENDING', 'Chưa quét mã độc'] };
+const SCAN_LABEL = { CLEAN: ['ACTIVE', 'An toàn'], PENDING: ['PENDING', 'Chờ quét'], INFECTED: ['REJECTED', 'Có mã độc'], NOT_SCANNED: ['PENDING', 'Chưa quét mã độc'] };
 const PARTS = ['FINANCE', 'LEGAL'];
+const FILE_KINDS = { REQUESTER: 'Hồ sơ đề xuất', REVIEWER: 'Bản góp ý', SIGNED: 'Bản ký' };
 
 const Visibility = ({ value }) => (
   <span className={`badge ${value === 'SHARED' ? 'NEW' : 'PENDING'}`}>{value === 'SHARED' ? 'Đã chia sẻ' : 'Nội bộ'}</span>
@@ -367,6 +368,36 @@ function CaseView({ id }) {
   ];
   const open = (type, extra) => () => { setMsg(''); setError(''); setDialog({ type, ...extra }); };
   const common = { item, onClose: close, onDone: done };
+  const addType = (can.uploadSigned && 'signedFiles') || (can.supplement && 'version') || (can.uploadReview && 'reviewFiles');
+  const documents = [...item.files].sort((a, b) => b.round - a.round || a.name.localeCompare(b.name) || a.seq - b.seq).map((f) => {
+    const scan = SCAN_LABEL[f.scanStatus] || (f.scanStatus && ['PENDING', f.scanStatus]);
+    return {
+      id: f.id,
+      name: f.name,
+      round: f.round,
+      kind: f.kind,
+      warn: Boolean(f.scanStatus) && f.scanStatus !== 'CLEAN',
+      info: `${f.versionLabel} · ${fileSize(f.size)}`,
+      by: `${f.uploadedByName} (${dateTime(f.createdAt)}) · ${CHANNEL_LABEL[f.channel] || f.channel}`,
+      badges: (
+        <>
+          {scan && <span className={`badge ${scan[0]}`}>{scan[1]}</span>}
+          <Visibility value={f.visibility} />
+          {f.stale && <span className="badge BO_SUNG">Dựa trên bản cũ</span>}
+        </>
+      ),
+      load: serverFile(`/review/files/${f.id}`),
+      onDownload: () => void run(() => downloadFile(f.id)),
+    };
+  });
+  const folders = rounds.map((round) => ({
+    key: `r${round}`,
+    label: round === item.round ? `Vòng ${round} - Hiện tại` : `Vòng ${round}`,
+    match: (f) => f.round === round,
+    children: Object.entries(FILE_KINDS)
+      .filter(([kind]) => item.files.some((f) => f.round === round && f.kind === kind))
+      .map(([kind, label]) => ({ key: `r${round}-${kind}`, label, match: (f) => f.round === round && f.kind === kind })),
+  }));
 
   const steps = caseSteps(item);
   const current = steps.filter((x) => x.state === 'current');
@@ -429,38 +460,12 @@ function CaseView({ id }) {
             ))}
           </section>
 
-          <section className="card">
-            <h3>{`Tài liệu và bằng chứng đính kèm (${item.files.length} tệp)`}</h3>
-            {!rounds.length && <p className="muted">Chưa có tài liệu.</p>}
-            {rounds.map((round) => (
-              <section key={round}>
-                <h4>Vòng {round}{round === item.round ? ' (hiện tại)' : ''}</h4>
-                <div className="file-cards">
-                  {item.files.filter((f) => f.round === round).sort((a, b) => a.name.localeCompare(b.name) || a.seq - b.seq).map((f) => {
-                    const scan = SCAN_LABEL[f.scanStatus] || (f.scanStatus && ['PENDING', f.scanStatus]);
-                    return (
-                      <FileCard
-                        key={f.id}
-                        name={f.name}
-                        badges={(
-                          <>
-                            <span className="badge">{f.versionLabel}</span>
-                            {f.kind === 'SIGNED' && <span className="badge DA_KY_DUYET">Bản ký</span>}
-                            <Visibility value={f.visibility} />
-                            {f.stale && <span className="badge BO_SUNG">Dựa trên bản cũ</span>}
-                            {scan && <span className={`badge ${scan[0]}`}>{scan[1]}</span>}
-                          </>
-                        )}
-                        meta={`${fileSize(f.size)} · ${f.uploadedByName} · ${CHANNEL_LABEL[f.channel] || f.channel} · ${dateTime(f.createdAt)}`}
-                        load={serverFile(`/review/files/${f.id}`)}
-                        onDownload={() => void run(() => downloadFile(f.id))}
-                      />
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
-          </section>
+          <DocumentBox
+            title={`Tài liệu và bằng chứng đính kèm (${item.files.length} tệp)`}
+            files={documents}
+            folders={folders}
+            onAdd={meta && addType ? open(addType) : null}
+          />
 
           <div className="card pinned action-bar">
             <div className="action-owner">

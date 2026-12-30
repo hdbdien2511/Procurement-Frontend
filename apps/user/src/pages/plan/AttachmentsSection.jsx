@@ -1,5 +1,5 @@
 import { saveFile } from '../../review';
-import FileCard from './FileCard';
+import DocumentBox from './DocumentBox';
 import { dayTime } from './flow';
 import { serverFile } from './openFile';
 
@@ -7,21 +7,13 @@ const size = (n) => (n >= 1048576 ? `${(n / 1048576).toLocaleString('vi-VN', { m
 
 export default function AttachmentsSection({ planId, files, onError }) {
   const path = (f) => `/budget-plans/${planId}/signed-files/${f.id}`;
-  return (
-    <section className="card">
-      <h3>{`Tài liệu và bằng chứng đính kèm (${files.length} tệp)`}</h3>
-      {!files.length && <p className="muted">Chưa có tệp đính kèm.</p>}
-      <div className="file-cards">
-        {files.map((f) => (
-          <FileCard
-            key={f.id}
-            name={f.name}
-            meta={`${size(f.size)} · ${f.uploadedByName} · ${dayTime(f.createdAt)}`}
-            load={serverFile(path(f))}
-            onDownload={() => saveFile(path(f)).catch((e) => onError(e.message))}
-          />
-        ))}
-      </div>
-    </section>
-  );
+  const rows = files.map((f) => ({
+    id: f.id,
+    name: f.name,
+    info: size(f.size),
+    by: `${f.uploadedByName} (${dayTime(f.createdAt)})`,
+    load: serverFile(path(f)),
+    onDownload: () => saveFile(path(f)).catch((e) => onError(e.message)),
+  }));
+  return <DocumentBox title={`Tài liệu và bằng chứng đính kèm (${files.length} tệp)`} files={rows} />;
 }

@@ -680,12 +680,6 @@ button.wf-audit { display: flex; justify-content: space-between; gap: 4px; paddi
 .info-total { font-size: inherit; }
 .detail .table-card > .table-scroll { margin: 0 16px 16px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
 .detail .table-card tfoot td { background: var(--bg-surface-subtle); border-bottom: 0; }
-.file-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-.file-card { display: flex; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
-.file-card > div { flex: 1; min-width: 0; }
-.file-card b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.file-card .row-actions { justify-content: flex-end; margin-top: 6px; }
-.file-card .row-actions button { min-height: 32px; padding: 3px 10px; font-size: 12.5px; }
 .file-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
 .file-type { display: flex; flex: none; flex-direction: column; align-items: center; font-size: 10px; font-weight: 700; color: var(--text-secondary); }
 .file-type.pdf { color: var(--bad-ink); }
@@ -700,9 +694,7 @@ button.wf-audit { display: flex; justify-content: space-between; gap: 4px; paddi
 .action-buttons { justify-content: flex-start; margin-left: 0; }
 @media (max-width: 1100px) { .detail { grid-template-columns: minmax(0, 1fr); } }
 /* Xem tệp */
-.file-card b, .file-row b { overflow-wrap: anywhere; }
-button.file-type, button.file-type:hover:not(:disabled) { min-height: 0; padding: 0; border: 0; background: none; align-self: flex-start; justify-content: flex-start; gap: 0; }
-button.file-type:disabled, button.file-name:disabled { opacity: 1; cursor: default; }
+button.file-name:disabled { opacity: 1; cursor: default; }
 button.file-name, button.file-name:hover:not(:disabled) { display: block; max-width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: var(--text-primary); font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.file-name:hover:not(:disabled) { color: var(--link); text-decoration: underline; }
 .doc-preview { overflow-wrap: anywhere; }
@@ -716,3 +708,35 @@ button.file-name:hover:not(:disabled) { color: var(--link); text-decoration: und
 .modal-body:has(.pdf-full) { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .pdf-full { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
 .pdf-pane { display: block; width: 100%; height: 70vh; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+/* Hộp tài liệu */
+.docbox-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.docbox-head h3 { margin: 0; flex: 1; min-width: 200px; }
+.docbox-search { display: flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; padding: 0 10px; width: 260px; border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-muted); }
+.docbox-search input, .docbox-search input:focus { flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.docbox-search:focus-within { border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--focus-ring); }
+.docbox { display: grid; grid-template-columns: 200px minmax(0, 1fr); border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; }
+.docbox-tree { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-right: 1px solid var(--border-default); background: var(--bg-surface-subtle); }
+.docbox-tree button.folder { display: flex; justify-content: flex-start; align-items: center; gap: 6px; min-height: 30px; padding: 4px 8px; border: 0; background: none; color: var(--text-primary); font-weight: 500; font-size: 13px; text-align: left; }
+.docbox-tree button.folder.child { padding-left: 24px; }
+.docbox-tree button.folder.warn svg { color: var(--warn-ink); }
+.docbox-tree button.folder:hover:not(:disabled) { background: var(--accent-soft-bg); }
+.docbox-tree button.folder[aria-pressed='true'], .docbox-tree button.folder[aria-pressed='true'] svg { background: var(--accent-primary); color: var(--text-inverse); }
+.docbox-list { list-style: none; margin: 0; padding: 6px; min-width: 0; container-type: inline-size; }
+.docbox-empty { padding: 16px; color: var(--text-muted); }
+.doc-row { display: grid; grid-template-columns: 34px minmax(0, 1.2fr) minmax(0, 1fr) 208px; align-items: center; gap: 10px; min-height: 56px; padding: 6px 8px; border: 1px solid transparent; border-bottom-color: var(--border-default); border-radius: var(--radius-sm); }
+.doc-row:hover, .doc-row:focus-within { background: var(--accent-soft-bg); border-color: var(--accent-primary); }
+.doc-name small, .doc-meta small { display: block; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.folder-count { color: inherit; font-variant-numeric: tabular-nums; }
+.doc-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.doc-actions button { min-height: 32px; padding: 3px 10px; font-size: 12.5px; white-space: nowrap; }
+@media (hover: hover) { .doc-row:not(:hover):not(:focus-within) .doc-actions { opacity: 0; } }
+@container (max-width: 600px) {
+  .doc-row { grid-template-columns: 34px minmax(0, 1fr); }
+  .doc-row > :not(.file-type) { grid-column: 2; }
+  .doc-row > .file-type { grid-row: 1; }
+  .doc-actions { justify-content: flex-start; }
+}
+@media (max-width: 900px) {
+  .docbox { grid-template-columns: minmax(0, 1fr); }
+  .docbox-tree { border-right: 0; border-bottom: 1px solid var(--border-default); }
+}
