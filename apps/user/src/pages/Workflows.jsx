@@ -247,7 +247,7 @@ export default function Workflows() {
   const save = async () => {
     setError('');
     setMsg('');
-    const grant = [...new Set(steps.map((s) => s.role).filter(lacksApprove))].map(label).join(', ');
+    const grant = [...new Set(steps.flatMap((s) => [s.role, s.externalRole]).filter((r) => r && lacksApprove(r)))].map(label).join(', ');
     if (grant && !window.confirm(`Vai trò ${grant} chưa có quyền duyệt loại hồ sơ này. Lưu luồng sẽ cấp quyền cho vai trò đó. Tiếp tục?`)) {
       notify('Chưa lưu luồng vì bạn không đồng ý cấp quyền.');
       return;
