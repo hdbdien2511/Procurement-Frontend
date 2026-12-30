@@ -1843,4 +1843,11 @@ export default {
   "Chờ đính bản ký:": "Waiting for signed copy:",
   "Đã nhập dòng ngân sách từ tệp.": "Budget lines imported from the file.",
   "Tệp phải chỉ gồm dòng của đúng Phòng ban và năm của phiếu này.": "The file may only contain lines for the department and year of this plan.",
+  "Thêm bước nhanh": "Quick add step",
+  "Chạy thử luồng": "Test the flow",
+  "Chạy thử luồng phê duyệt": "Run approval flow test",
+  "Hạn {0} ngày làm việc": "Due in {0} working days",
+  "Đi qua {0}/{1} bước.": "Goes through {0}/{1} steps.",
+  "Còn {0} nhóm Phòng ban, bấm Sửa để xem.": "{0} more department groups, click Edit to see them.",
+  "để trống = không xét số tiền": "leave empty = ignore amount",
 };

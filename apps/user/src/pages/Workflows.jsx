@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { groupRoles } from '../about';
 import { api, money } from '../api';
+import { Icon } from '../icons';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, PageHead, Req } from '../ui';
 
@@ -31,36 +32,62 @@ const rangeLabel = ({ from, to }) => {
   return to === null ? `Trên ${money(from)}` : `Trên ${money(from)} đến ${money(to)}`;
 };
 
-// Gộp các Phòng có cùng người phụ trách vào một dòng để danh sách ngắn.
-function Holders({ rows, optional, empty }) {
+// Chữ cái đầu của tên gọi, dùng thay ảnh đại diện.
+const initial = (name) => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).pop().charAt(0).toUpperCase();
+const MAX_GROUPS = 3;
+
+// Gộp các Phòng có cùng người phụ trách vào một dòng để danh sách ngắn. Nhóm chưa có người đứng đầu.
+function Holders({ rows, optional, empty, all }) {
   if (!rows) return null;
   const bySet = new Map();
   for (const r of rows) {
     const key = r.names.join(', ');
-    bySet.set(key, [...(bySet.get(key) || []), r.division].filter(Boolean));
+    bySet.set(key, { names: r.names, divisions: [...(bySet.get(key)?.divisions || []), r.division].filter(Boolean) });
   }
-  if (!rows.length) return <p className="holders muted">Không có Phòng ban nào đang dùng luồng này.</p>;
+  if (!rows.length) return <p className="tl-people muted">Không có Phòng ban nào đang dùng luồng này.</p>;
+  const groups = [...bySet].sort(([a], [b]) => (a ? 1 : 0) - (b ? 1 : 0));
+  const shown = all ? groups : groups.slice(0, MAX_GROUPS);
   return (
-    <div className="holders">
-      <span className="muted">Người phụ trách</span>
-      {[...bySet].map(([names, divisions]) => (
-        <p key={names}>
-          {names ? <b>{names}</b> : <b className="neg">{empty || (optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, phiếu sẽ bị chặn gửi duyệt')}</b>}
+    <>
+      {shown.map(([key, { names, divisions }]) => (
+        <p className={`tl-people ${key ? '' : 'tl-warn'}`} key={key}>
+          {key ? (
+            <>
+              <span className="tl-avatars" aria-hidden="true">{names.slice(0, 3).map((n) => <i key={n}>{initial(n)}</i>)}</span>
+              <b>{key}</b>
+            </>
+          ) : (
+            <>
+              <Icon name="alert" size={16} />
+              <b>{empty || (optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, phiếu sẽ bị chặn gửi duyệt')}</b>
+            </>
+          )}
           {divisions.length > 0 && <small>{divisions.join(', ')}</small>}
         </p>
       ))}
-    </div>
+      {shown.length < groups.length && <p className="tl-people muted">{`Còn ${groups.length - shown.length} nhóm Phòng ban, bấm Sửa để xem.`}</p>}
+    </>
   );
 }
 
+// Một mốc trên trục thời gian: chấm tròn, thẻ, rồi vùng thả ngay dưới.
+const Stop = ({ mark, tone = '', after, children }) => (
+  <div className={`tl-item ${tone}`}>
+    <span className="tl-dot">{mark}</span>
+    <div className="tl-main">
+      {children}
+      {after}
+    </div>
+  </div>
+);
+
 // Bước đầu và cuối của phiếu dự toán: luôn nằm ở hai đầu, ADMIN sửa được tên, vai trò và cách phê duyệt.
-const EndStep = ({ mark, title, role, open, onToggle, note, people, children }) => (
-  <div className={`card step fixed ${open ? 'open' : ''}`}>
+const EndStep = ({ title, role, open, onToggle, note, people, children }) => (
+  <div className={`card step ${open ? 'open' : ''}`}>
     <div className="step-head">
-      <span className="step-num">{mark}</span>
       <div className="step-title">
         <b>{title}</b>
-        <span>{role}</span>
+        <span className="tl-role">{role}</span>
         {people}
         {note && <small className="muted">{note}</small>}
       </div>
@@ -97,6 +124,7 @@ export default function Workflows() {
   const [simNew, setSimNew] = useState(false);
   const [simGroup, setSimGroup] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [sim, setSim] = useState(null);
   const [people, setPeople] = useState(null);
 
   useEffect(() => {
@@ -134,6 +162,7 @@ export default function Workflows() {
     setSteps((saved || []).map((s) => ({ ...s, slaDays: s.slaDays || slaDefault })));
     setOptions(savedOptions);
     setDirty(false);
+    setSim(null);
   }, [saved, savedOptions, scope, slaDefault]);
   const isPlan = type === 'budget_plan' && !!options;
   const systemApproval = isPlan && options.approval === 'SYSTEM';
@@ -186,7 +215,7 @@ export default function Workflows() {
       onDragLeave={() => setOver(null)}
       onDrop={(e) => { e.preventDefault(); place(drag, index); end(); }}
     >
-      {drag ? 'Thả vào đây' : '↓'}
+      {drag ? 'Thả vào đây' : ''}
     </div>
   );
 
@@ -222,9 +251,10 @@ export default function Workflows() {
     }
   };
 
-  const simulated = amount === '' ? null : Number(amount);
-  const skipped = (s) => simulated !== null && ((s.minAmount !== null && !(simulated > s.minAmount))
-    || (s.onlyNew && !simNew) || (s.consultGroup && s.consultGroup !== simGroup));
+  // Chạy thử: để trống số tiền thì chỉ xét điều kiện NEW và nhóm chuyên môn.
+  const skipped = (s) => sim !== null && ((sim.amount !== null && s.minAmount !== null && !(sim.amount > s.minAmount))
+    || (s.onlyNew && !sim.hasNew) || (s.consultGroup && s.consultGroup !== sim.group));
+  const runSim = () => setSim({ amount: amount === '' ? null : Number(amount), hasNew: simNew, group: simGroup });
   const conditionText = (s) => [
     s.onlyNew && 'khi có NEW',
     s.consultGroup && `khi có mã nhóm ${s.consultGroup}`,
@@ -244,23 +274,22 @@ export default function Workflows() {
     return (
       <div className={`card step ${open ? 'open' : ''} ${skipped(s) ? 'skipped' : ''}`} onDragEnd={end}>
         <div className="step-head">
-          <span className="handle" draggable onDragStart={start({ from: i })} title="Kéo để đổi thứ tự">⠿</span>
-          <span className="step-num">{i + 1}</span>
           <div className="step-title">
-            <b>{s.name || 'Chưa đặt tên'}</b>
-            <Duty kind={s.kind} /> {label(s.role)}
+            <b>{`${i + 1}. `}{s.name || 'Chưa đặt tên'}</b>
+            <span className="tl-role"><Duty kind={s.kind} /> {label(s.role)}</span>
             <div>
-              <span className="badge">{`Thời hạn ${s.slaDays ?? '-'} ngày làm việc`}</span>
+              <span className="badge tl-sla"><Icon name="clock" size={13} /> {`Hạn ${s.slaDays ?? '-'} ngày làm việc`}</span>
               {s.minAmount !== null && <span className="badge PENDING">{`Chỉ khi trên ${money(s.minAmount)} VND`}</span>}
               {conditional(s) && <span className="badge PENDING">{conditionText(s)}</span>}
             </div>
-            <Holders rows={people?.holders[s.role]} optional={s.optional} />
+            <Holders rows={people?.holders[s.role]} optional={s.optional} all={open} />
           </div>
           <span className="actions">
+            <span className="handle" draggable onDragStart={start({ from: i })} title="Kéo để đổi thứ tự"><Icon name="sort" size={16} /></span>
+            <button type="button" className="outline icon" disabled={i === 0} onClick={() => place({ from: i }, i - 1)} aria-label="Chuyển lên" title="Chuyển lên"><Icon name="up" size={16} /></button>
+            <button type="button" className="outline icon" disabled={i === steps.length - 1} onClick={() => place({ from: i }, i + 2)} aria-label="Chuyển xuống" title="Chuyển xuống"><Icon name="down" size={16} /></button>
             <button type="button" className="outline" aria-expanded={open} onClick={() => setOpenId(open ? null : s.id)}>{open ? 'Thu gọn' : 'Sửa'}</button>
-            <button type="button" className="outline" disabled={i === 0} onClick={() => place({ from: i }, i - 1)} aria-label="Chuyển lên" title="Chuyển lên">↑</button>
-            <button type="button" className="outline" disabled={i === steps.length - 1} onClick={() => place({ from: i }, i + 2)} aria-label="Chuyển xuống" title="Chuyển xuống">↓</button>
-            <button type="button" className="danger" onClick={() => change(steps.filter((_, n) => n !== i))} aria-label="Xóa bước" title="Xóa bước">✕</button>
+            <button type="button" className="outline icon" onClick={() => change(steps.filter((_, n) => n !== i))} aria-label="Xóa bước" title="Xóa bước"><Icon name="close" size={16} /></button>
           </span>
         </div>
         {open && (
@@ -318,7 +347,7 @@ export default function Workflows() {
         {(dirty || isNew) && <span className="badge PENDING">Chưa lưu</span>}
         {template && <button type="button" className="danger" onClick={() => void removeTemplate()}>Bỏ mẫu riêng</button>}
         <button type="button" className="outline" disabled={!dirty} onClick={undo}>Hoàn tác</button>
-        <button type="button" disabled={!dirty && !isNew} onClick={() => void save()}>Lưu luồng</button>
+        <button type="button" disabled={!dirty && !isNew} onClick={() => void save()}><Icon name="check" size={16} /> Lưu luồng</button>
       </PageHead>
       <div className="tabs">
         {Object.entries(TYPES).map(([k, v]) => (
@@ -350,9 +379,9 @@ export default function Workflows() {
 
       <div className="builder">
         <div className="canvas">
+          <Stop mark="L" after={dropZone(0)}>
           {isPlan ? (
             <EndStep
-              mark="L"
               title={options.prepareName || 'Lập và gửi duyệt'}
               role={options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu'}
               open={openId === 'prepare'}
@@ -367,17 +396,14 @@ export default function Workflows() {
                 </select>
               </label>
             </EndStep>
-          ) : <div className="node"><Duty kind="L" /> Lập và gửi duyệt</div>}
+          ) : <div className="card step tl-plain"><b>Lập và gửi duyệt</b></div>}
+          </Stop>
           {steps.map((s, i) => (
-            <div key={s.id}>
-              {dropZone(i)}
-              {stepCard(s, i)}
-            </div>
+            <Stop key={s.id} mark={i + 1} after={dropZone(i + 1)}>{stepCard(s, i)}</Stop>
           ))}
-          {dropZone(steps.length)}
+          <Stop mark={<Icon name="check" size={16} />} tone="done">
           {isPlan ? (
             <EndStep
-              mark="✓"
               title={options.approveName || (systemApproval ? 'Áp dụng chính thức' : 'Đính bản ký, phê duyệt và áp dụng')}
               role={systemApproval ? 'Mọi vai trò được áp dụng ngân sách' : options.confirmRole ? roleName(current.confirmRoles, options.confirmRole) : 'FAD ngân sách'}
               open={openId === 'approve'}
@@ -410,13 +436,14 @@ export default function Workflows() {
                 </label>
               )}
             </EndStep>
-          ) : <div className="node end">Hoàn tất phê duyệt</div>}
+          ) : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
+          </Stop>
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
         </div>
 
         <aside className="builder-side">
           <div className="card palette">
-            <h3>Thêm bước</h3>
+            <h3>Thêm bước nhanh</h3>
             <span className="muted">Bấm vai trò để thêm vào cuối, hoặc kéo vào đúng vị trí.</span>
             {type === 'budget_plan' && <p className="muted">Bước Lập và bước cuối sửa bằng nút Sửa trên thẻ. Muốn duyệt trên hệ thống, đổi loại bước sang Phê duyệt.</p>}
             {roleGroups.map(([name, list]) => (
@@ -431,26 +458,27 @@ export default function Workflows() {
             ))}
           </div>
           {hasAmount && (
-            <div className="card palette">
-              <h3>Chạy thử</h3>
-              <label>Giá trị hồ sơ (VND)<input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="để trống = xem tất cả" /></label>
+            <div className="card sim">
+              <h3>Chạy thử luồng</h3>
+              <label>Giá trị hồ sơ (VND)<input type="number" min={0} value={amount} onChange={(e) => { setAmount(e.target.value); setSim(null); }} placeholder="để trống = không xét số tiền" /></label>
               {scoped && (
                 <>
                   <label>Hồ sơ có dòng NEW
-                    <select value={simNew ? '1' : ''} onChange={(e) => setSimNew(!!e.target.value)}>
+                    <select value={simNew ? '1' : ''} onChange={(e) => { setSimNew(!!e.target.value); setSim(null); }}>
                       <option value="">Không</option>
                       <option value="1">Có</option>
                     </select>
                   </label>
                   <label>Nhóm chuyên môn trong hồ sơ
-                    <select value={simGroup} onChange={(e) => setSimGroup(e.target.value)}>
+                    <select value={simGroup} onChange={(e) => { setSimGroup(e.target.value); setSim(null); }}>
                       <option value="">Không có</option>
                       {catalog.consultGroups.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}
                     </select>
                   </label>
                 </>
               )}
-              {simulated !== null && <span className="muted">{money(simulated)} VND đi qua {steps.filter((x) => !skipped(x)).length}/{steps.length} bước.</span>}
+              <button type="button" className="outline" onClick={runSim}>Chạy thử luồng phê duyệt</button>
+              {sim && <span className="muted" role="status">{`Đi qua ${steps.filter((x) => !skipped(x)).length}/${steps.length} bước.`}</span>}
             </div>
           )}
         </aside>
