@@ -55,7 +55,7 @@ export default function UsersDataTable({ rows, model, hidden, selected, onSelect
 
   return (
     <div className="table-scroll">
-      <table className="users-table">
+      <table className="list-table users-table">
         <colgroup>
           <col className="c-check" />
           <col className="c-user" />
@@ -82,13 +82,13 @@ export default function UsersDataTable({ rows, model, hidden, selected, onSelect
                 <td>
                   <div className="who">
                     <span className="avatar">{initials(u.fullName)}</span>
-                    <div><b title={u.fullName}>{u.fullName}</b><small title={line}>{line}</small></div>
+                    <div><b>{u.fullName}</b><small>{line}</small></div>
                   </div>
                 </td>
                 {show('unit') && (
                   <td>
-                    <div className="one-line" title={u.groupName || ''}>{u.groupName || '-'}</div>
-                    <small className="one-line" title={unit}>{unit || '-'}</small>
+                    <div>{u.groupName || '-'}</div>
+                    <small>{unit || '-'}</small>
                   </td>
                 )}
                 {show('roles') && (
