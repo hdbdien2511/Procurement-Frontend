@@ -1,35 +1,45 @@
 import { useCallback, useState } from 'react';
 import { Icon } from '../../icons';
+import { Alerts } from '../../ui';
 import FilePreviewModal, { canPreview } from './FilePreviewModal';
+import { openPreviewTab } from './openPreview';
 
 const extension = (name) => name.split('.').pop().toLowerCase();
-const flatten = (folders) => folders.flatMap((f) => [f, ...(f.children || [])]);
+const hasFiles = (e) => e.dataTransfer.types.includes('Files');
 
-// files: { id, name, info, by, badges, warn, load, onDownload }. folders: { key, label, match, warn, children }.
-export default function DocumentBox({ title, files, folders = [], onAdd }) {
-  const [active, setActive] = useState('all');
+// files: { id, name, info, by, badges, load, onDownload, onRemove }.
+// onDropFiles: bỏ trống khi người dùng không được thêm tệp.
+export default function DocumentBox({ title, files, onAdd, onDropFiles }) {
   const [query, setQuery] = useState('');
   const [viewing, setViewing] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState('');
   const close = useCallback(() => setViewing(null), []);
-  const tree = [
-    { key: 'all', label: 'Tất cả chứng từ', match: () => true },
-    ...(files.some((f) => f.warn) ? [{ key: 'warn', label: 'Cảnh báo mã độc', warn: true, match: (f) => f.warn }] : []),
-    ...folders,
-  ];
-  const folder = flatten(tree).find((f) => f.key === active) || tree[0];
   const needle = query.trim().toLowerCase();
-  const shown = files.filter((f) => folder.match(f) && f.name.toLowerCase().includes(needle));
+  const shown = files.filter((f) => f.name.toLowerCase().includes(needle));
 
-  const node = (f, child) => (
-    <button key={f.key} type="button" className={`folder ${child ? 'child' : ''} ${f.warn ? 'warn' : ''}`} aria-pressed={folder.key === f.key} onClick={() => setActive(f.key)}>
-      <Icon name={f.warn ? 'alert' : 'folder'} size={16} />
-      <span>{f.label}</span>
-      <span className="folder-count">{`(${files.filter(f.match).length})`}</span>
-    </button>
-  );
+  const over = (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    setDragging(true);
+  };
+  const leave = (e) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false);
+  };
+  const drop = (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    setDragging(false);
+    const dropped = Array.from(e.dataTransfer.files);
+    if (!onDropFiles) setError('Bạn không thêm được tệp ở trạng thái này.');
+    else if (dropped.length) {
+      setError('');
+      onDropFiles(dropped);
+    }
+  };
 
   return (
-    <section className="card">
+    <section className={`card docbox-card ${dragging ? 'dragging' : ''}`} onDragOver={over} onDragLeave={leave} onDrop={drop}>
       <div className="docbox-head">
         <h3>{title}</h3>
         <label className="docbox-search">
@@ -38,35 +48,34 @@ export default function DocumentBox({ title, files, folders = [], onAdd }) {
         </label>
         {onAdd && <button type="button" onClick={onAdd}><Icon name="plus" size={16} />Thêm tài liệu</button>}
       </div>
-      <div className="docbox">
-        <nav className="docbox-tree" aria-label="Thư mục tài liệu">
-          {tree.map((f) => [node(f), ...(f.children || []).map((c) => node(c, true))])}
-        </nav>
-        <ul className="docbox-list">
-          {!shown.length && <li className="docbox-empty">{files.length ? 'Không có tài liệu phù hợp.' : 'Chưa có tài liệu.'}</li>}
-          {shown.map((f) => {
-            const ext = extension(f.name);
-            const viewable = canPreview(f.name);
-            return (
-              <li key={f.id} className="doc-row">
-                <span className={`file-type ${ext}`}><Icon name="file" size={24} />{ext.toUpperCase()}</span>
-                <div className="doc-name">
-                  <button type="button" className="file-name" title={f.name} disabled={!viewable} onClick={() => setViewing(f)}>{f.name}</button>
-                  <small>{f.info}</small>
-                </div>
-                <div className="doc-meta">
-                  <small>{f.by}</small>
-                  {f.badges && <span className="file-badges">{f.badges}</span>}
-                </div>
-                <span className="doc-actions">
-                  {viewable && <button type="button" className="outline" onClick={() => setViewing(f)}><Icon name="eye" size={16} />Xem nhanh</button>}
-                  <button type="button" className="outline" onClick={f.onDownload}><Icon name="download" size={16} />Tải về</button>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <Alerts error={error} />
+      {onDropFiles && <p className="docbox-hint"><Icon name="upload" size={16} /><span>Kéo thả tệp vào khung này để tải lên.</span></p>}
+      <ul className="docbox-list">
+        {!shown.length && <li className="docbox-empty">{files.length ? 'Không có tài liệu phù hợp.' : 'Chưa có tài liệu.'}</li>}
+        {shown.map((f) => {
+          const ext = extension(f.name);
+          const viewable = canPreview(f.name);
+          return (
+            <li key={f.id} className="doc-row">
+              <span className={`file-type ${ext}`}><Icon name="file" size={24} />{ext.toUpperCase()}</span>
+              <div className="doc-name">
+                <button type="button" className="file-name" title={f.name} disabled={!viewable} onClick={() => setViewing(f)}>{f.name}</button>
+                <small>{f.info}</small>
+              </div>
+              <div className="doc-meta">
+                <small>{f.by}</small>
+                {f.badges && <span className="file-badges">{f.badges}</span>}
+              </div>
+              <span className="doc-actions">
+                {viewable && <button type="button" className="outline" onClick={() => setViewing(f)}><Icon name="eye" size={16} />Xem nhanh</button>}
+                {viewable && <button type="button" className="outline" onClick={() => openPreviewTab(f.name, f.load).catch((e) => setError(e.message))}><Icon name="external" size={16} />Mở tab mới</button>}
+                <button type="button" className="outline" onClick={f.onDownload}><Icon name="download" size={16} />Tải về</button>
+                {f.onRemove && <button type="button" className="danger" onClick={f.onRemove}><Icon name="trash" size={16} />Xóa</button>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
       {viewing && <FilePreviewModal name={viewing.name} load={viewing.load} onDownload={viewing.onDownload} onClose={close} />}
     </section>
   );

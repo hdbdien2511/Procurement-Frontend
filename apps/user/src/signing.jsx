@@ -5,8 +5,8 @@ import { api, money } from './api';
 import { FilePicker, checkFiles, encodeFiles, useSubmit } from './review';
 import { Alerts, Modal, Req } from './ui';
 
-export function SignedUploadModal({ path, limits, onClose, onDone, done = 'Đã đính bản ký, chờ FAD xác nhận.', hint = 'Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính nhầm thì đính lại bản đúng.' }) {
-  const [files, setFiles] = useState([]);
+export function SignedUploadModal({ path, limits, initialFiles = [], onClose, onDone, done = 'Đã đính bản ký, chờ FAD xác nhận.', hint = 'Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính nhầm thì đính lại bản đúng.' }) {
+  const [files, setFiles] = useState(initialFiles);
   const { busy, error, submit } = useSubmit();
   const save = (e) => {
     e.preventDefault();

@@ -35,7 +35,8 @@ export default function PlanDetail() {
   const [confirming, setConfirming] = useState(false);
   const closeConfirm = useCallback(() => setConfirming(false), []);
   const [dialog, setDialog] = useState(null);
-  const closeDialog = useCallback(() => setDialog(null), []);
+  const [dropped, setDropped] = useState([]);
+  const closeDialog = useCallback(() => { setDialog(null); setDropped([]); }, []);
   const [preview, setPreview] = useState(null);
   const closePreview = useCallback(() => setPreview(null), []);
   const [audit, setAudit] = useState(false);
@@ -176,7 +177,10 @@ export default function PlanDetail() {
             <L8AllocationTable status={d.status} lines={d.lines} total={total} />
           )}
 
-          <AttachmentsSection planId={d.id} files={d.signedFiles} onError={setError} />
+          <AttachmentsSection planId={d.id} files={d.signedFiles}
+            onError={setError}
+            onDropFiles={d.canUploadSigned || d.canApproveImported ? (files) => { setDropped(files); setDialog('upload'); } : null}
+          />
           {d.versions.length > 0 && <Versions versions={d.versions} lines={d.lines} />}
 
           {!editable && (
@@ -202,7 +206,7 @@ export default function PlanDetail() {
         <FilePreviewModal name={preview.name} load={serverFile(signedPath(preview))} onDownload={() => saveFile(signedPath(preview)).catch((e) => setError(e.message))} onClose={closePreview} />
       )}
       {dialog === 'upload' && (
-        <SignedUploadModal path={`/budget-plans/${d.id}/signed-files`} done="Đã đính bản ký, phiếu được duyệt." hint="Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính xong phiếu chuyển sang Đã duyệt." onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
+        <SignedUploadModal initialFiles={dropped} path={`/budget-plans/${d.id}/signed-files`} done="Đã đính bản ký, phiếu được duyệt." hint="Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính xong phiếu chuyển sang Đã duyệt." onClose={closeDialog} onDone={(ok) => { closeDialog(); setMsg(ok); load(); }} />
       )}
       {dialog === 'confirm' && (
         <ConfirmSigningModal returnOnly path={`/budget-plans/${d.id}/signing`} onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />

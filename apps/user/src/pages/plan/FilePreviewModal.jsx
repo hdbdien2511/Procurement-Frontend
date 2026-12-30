@@ -17,7 +17,7 @@ const Table = ({ rows }) => (
   </div>
 );
 
-function Content({ view, name }) {
+export function Content({ view, name }) {
   if (view.type === 'pdf') return <iframe className="pdf-full" src={`${view.url}#view=FitH`} title={name} />;
   if (view.type === 'docx') {
     return (
@@ -46,6 +46,15 @@ function Content({ view, name }) {
   );
 }
 
+export async function readView(name, load) {
+  const type = name.split('.').pop().toLowerCase();
+  const buffer = await new Blob([await load()]).arrayBuffer();
+  if (type === 'pdf') return { type, url: URL.createObjectURL(new Blob([buffer], { type: 'application/pdf' })) };
+  if (type === 'docx') return { type, blocks: await readDocx(buffer) };
+  if (type === 'xlsx') return { type, rows: await readXlsx(buffer) };
+  return { type, mail: readMsg(buffer) };
+}
+
 // load: trả về Blob hoặc mảng byte của tệp.
 export default function FilePreviewModal({ name, load, onDownload, onClose }) {
   const [view, setView] = useState(null);
@@ -53,18 +62,11 @@ export default function FilePreviewModal({ name, load, onDownload, onClose }) {
   useEffect(() => {
     let live = true;
     let url = '';
-    const read = async () => {
-      const type = name.split('.').pop().toLowerCase();
-      const buffer = await new Blob([await load()]).arrayBuffer();
-      if (type === 'pdf') {
-        url = URL.createObjectURL(new Blob([buffer], { type: 'application/pdf' }));
-        return { type, url };
-      }
-      if (type === 'docx') return { type, blocks: await readDocx(buffer) };
-      if (type === 'xlsx') return { type, rows: await readXlsx(buffer) };
-      return { type, mail: readMsg(buffer) };
-    };
-    read().then((v) => { if (live) setView(v); }).catch((e) => { if (live) setError(e.message); });
+    readView(name, load).then((v) => {
+      url = v.url || '';
+      if (live) setView(v);
+      else if (url) URL.revokeObjectURL(url);
+    }).catch((e) => { if (live) setError(e.message); });
     return () => {
       live = false;
       if (url) URL.revokeObjectURL(url);

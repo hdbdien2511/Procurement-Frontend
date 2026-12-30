@@ -32,8 +32,8 @@ const Actions = ({ busy, disabled, onClose, label }) => (
 );
 
 // Nộp bản mới (người đề xuất) hoặc tải bản góp ý (người rà soát).
-function UploadModal({ item, review, limits, onClose, onDone }) {
-  const [files, setFiles] = useState([]);
+function UploadModal({ item, review, limits, initialFiles = [], onClose, onDone }) {
+  const [files, setFiles] = useState(initialFiles);
   const [note, setNote] = useState('');
   const [basedOnRound, setRound] = useState(item.round);
   const { busy, error, submit } = useSubmit();
@@ -67,7 +67,7 @@ function UploadModal({ item, review, limits, onClose, onDone }) {
   );
 }
 
-function ReasonModal({ title, note, path, ok, onClose, onDone, children, extra, ready = true, needReason = true }) {
+function ReasonModal({ title, note, path, ok, onClose, onDone, children, extra, ready = true, needReason = true, okLabel = 'Xác nhận' }) {
   const [reason, setReason] = useState('');
   const { busy, error, submit } = useSubmit();
   const save = (e) => {
@@ -84,7 +84,7 @@ function ReasonModal({ title, note, path, ok, onClose, onDone, children, extra, 
         {children}
         {needReason && <label className="full"><span>Lý do<Req /></span><textarea required rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></label>}
         <div className="full"><Alerts error={error} /></div>
-        <Actions busy={busy} disabled={!ready || (needReason && !reason.trim())} onClose={onClose} label="Xác nhận" />
+        <Actions busy={busy} disabled={!ready || (needReason && !reason.trim())} onClose={onClose} label={okLabel} />
       </form>
     </Modal>
   );
@@ -343,7 +343,6 @@ function CaseView({ id }) {
   const isRequester = item.requesterId === user.id;
   const can = item.can || {};
   const unclassified = !item.parts.length && item.status === 'MOI_NHAN';
-  const rounds = [...new Set(item.files.map((f) => f.round))].sort((a, b) => b - a);
   const merged = item.mergedInto?.id ?? item.mergedInto;
   const info = [
     ['Người đề xuất', `${item.requesterName || '-'}${item.division ? ` (${item.division})` : ''}`],
@@ -374,10 +373,7 @@ function CaseView({ id }) {
     return {
       id: f.id,
       name: f.name,
-      round: f.round,
-      kind: f.kind,
-      warn: Boolean(f.scanStatus) && f.scanStatus !== 'CLEAN',
-      info: `${f.versionLabel} · ${fileSize(f.size)}`,
+      info: `${f.versionLabel} · ${fileSize(f.size)} · ${FILE_KINDS[f.kind] || f.kind}`,
       by: `${f.uploadedByName} (${dateTime(f.createdAt)}) · ${CHANNEL_LABEL[f.channel] || f.channel}`,
       badges: (
         <>
@@ -388,16 +384,9 @@ function CaseView({ id }) {
       ),
       load: serverFile(`/review/files/${f.id}`),
       onDownload: () => void run(() => downloadFile(f.id)),
+      onRemove: f.canRemove ? open('removeFile', { file: f }) : undefined,
     };
   });
-  const folders = rounds.map((round) => ({
-    key: `r${round}`,
-    label: round === item.round ? `Vòng ${round} - Hiện tại` : `Vòng ${round}`,
-    match: (f) => f.round === round,
-    children: Object.entries(FILE_KINDS)
-      .filter(([kind]) => item.files.some((f) => f.round === round && f.kind === kind))
-      .map(([kind, label]) => ({ key: `r${round}-${kind}`, label, match: (f) => f.round === round && f.kind === kind })),
-  }));
 
   const steps = caseSteps(item);
   const current = steps.filter((x) => x.state === 'current');
@@ -463,8 +452,8 @@ function CaseView({ id }) {
           <DocumentBox
             title={`Tài liệu và bằng chứng đính kèm (${item.files.length} tệp)`}
             files={documents}
-            folders={folders}
             onAdd={meta && addType ? open(addType) : null}
+            onDropFiles={meta && addType ? (files) => open(addType, { files })() : null}
           />
 
           <div className="card pinned action-bar">
@@ -496,10 +485,13 @@ function CaseView({ id }) {
         </DiscussionDrawer>
       )}
 
-      {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} />}
-      {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} review />}
-      {dialog?.type === 'signedFiles' && <SignedUploadModal path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} onClose={close} onDone={done} />}
+      {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} />}
+      {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} review />}
+      {dialog?.type === 'signedFiles' && <SignedUploadModal path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} initialFiles={dialog.files} onClose={close} onDone={done} />}
       {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} onClose={close} onDone={done} />}
+      {dialog?.type === 'removeFile' && (
+        <ReasonModal title="Xóa tệp" note={`Tệp "${dialog.file.name}" sẽ không còn trong hồ sơ. Hệ thống vẫn lưu vết người xóa và thời điểm.`} path={`/review/cases/${item.id}/files/${dialog.file.id}/remove`} needReason={false} okLabel="Xóa tệp" ok="Đã xóa tệp." onClose={close} onDone={done} />
+      )}
       {dialog?.type === 'classify' && <ClassifyModal {...common} meta={meta} />}
       {dialog?.type === 'addPart' && <AddPartModal {...common} />}
       {dialog?.type === 'merge' && <MergeModal {...common} />}
