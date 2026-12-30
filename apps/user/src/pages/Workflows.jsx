@@ -196,15 +196,22 @@ export default function Workflows() {
   const groups = [...new Set(catalog.divisions.map((d) => d.groupName).filter(Boolean))];
   const has = (type_, value) => (current?.templates.some((t) => t.scopeType === type_ && t.scopeValue === value) ? ' (có mẫu riêng)' : '');
 
+  // Bước rà soát chạy trước và song song nên luôn đứng đầu.
   const change = (next) => {
-    setSteps(next);
+    setSteps([...next.filter((s) => s.part), ...next.filter((s) => !s.part)]);
     setDirty(true);
     setMsg('');
     setError('');
   };
 
+  // Vai trò rà soát thì thêm thành bước rà soát, nếu phần đó chưa có bước.
+  const partOf = (role) => ['LEGAL', 'FINANCE'].find((p) => current?.reviewers?.[p].includes(role) && !steps.some((s) => s.part === p));
+  const partName = (p) => (p === 'LEGAL' ? 'Rà soát Pháp chế' : 'Rà soát Tài chính');
+  const partStep = (part) => ({ part, kind: 'CONTROL', minAmount: null, maxAmount: undefined, externalRole: undefined, optional: undefined, onFail: undefined });
+
   const add = (role, index = steps.length) => {
-    const step = newStep(role, label(role), slaDefault);
+    const part = isReview ? partOf(role) : undefined;
+    const step = { ...newStep(role, label(role), slaDefault), ...(part ? { ...partStep(part), name: partName(part) } : {}) };
     const next = [...steps];
     next.splice(index, 0, step);
     setOpenId(step.id);
@@ -294,9 +301,16 @@ export default function Workflows() {
   const choices = flowRoles(type, current?.roles || [], steps.flatMap((s) => [s.role, s.externalRole]));
   const roleGroups = groupRoles(choices.map((code) => ({ code })));
 
+  const parallel = steps.filter((s) => s.part).length;
+  const stepNo = (s, i) => (s.part ? 1 : parallel ? i - parallel + 2 : i + 1);
   const personName = (s) => people?.members?.[s.role]?.find((m) => m.id === s.userId)?.name;
   // Bước chỉ định người: người đó duyệt mọi Phòng ban, chỉ cảnh báo khi họ không còn giữ vai trò.
   const holderRows = (s) => {
+    // Rà soát không xét Phòng ban: hiện người được chỉ định, hoặc cả nhóm.
+    if (s.part) {
+      const members = people?.members?.[s.role];
+      return members && [{ division: null, names: s.userId ? [personName(s)].filter(Boolean) : members.map((m) => m.name) }];
+    }
     const rows = people?.holders[s.role];
     if (!rows || !s.userId) return rows;
     const name = personName(s);
@@ -309,8 +323,9 @@ export default function Workflows() {
       <div className={`card step ${open ? 'open' : ''} ${skipped(s) ? 'skipped' : ''}`} onDragEnd={end}>
         <div className="step-head">
           <div className="step-title">
-            <b>{`${i + 1}. `}{s.name || 'Chưa đặt tên'}</b>
+            <b>{`${stepNo(s, i)}. `}{s.name || 'Chưa đặt tên'}</b>
             <span className="tl-role"><Duty kind={s.kind} /> {label(s.role)}</span>
+            {s.part && <span className="badge PENDING">{`${partName(s.part)}, chạy song song`}</span>}
             <div>
               <span className="badge tl-sla"><Icon name="clock" size={13} /> {`Hạn ${s.slaDays ?? '-'} ngày làm việc`}</span>
               {s.minAmount !== null && <span className="badge PENDING">{`Chỉ khi trên ${money(s.minAmount)} VND`}</span>}
@@ -319,7 +334,7 @@ export default function Workflows() {
               {canExternal && s.kind === 'APPROVE' && s.externalRole && <span className="badge PENDING">{`Cho ký ngoài: ${label(s.externalRole)} ghi nhận`}</span>}
               <span className="badge TU_CHOI">{!canChooseFail || s.onFail === 'REJECT' ? 'Từ chối' : s.onFail === 'RETURN' ? 'Trả lại' : 'Trả lại hoặc Từ chối'}</span>
             </div>
-            {lacksApprove(s.role) && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng</b></p>}
+            {(s.part ? !!current?.reviewers && !current.reviewers[s.part].includes(s.role) : lacksApprove(s.role)) && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng</b></p>}
             <Holders rows={holderRows(s)} optional={s.optional} all={open} empty={s.userId ? 'Người được chỉ định không còn giữ vai trò này, hãy chọn người khác' : undefined} />
           </div>
           <span className="actions">
@@ -334,7 +349,8 @@ export default function Workflows() {
           <div className="step-body form-grid">
             <label><span>Tên bước<Req /></span><input required value={s.name} onChange={(e) => update(i, { name: e.target.value })} /></label>
             <label><span>Loại bước<Req /></span>
-              <select required value={s.kind} onChange={(e) => update(i, { kind: e.target.value, ...(e.target.value === 'APPROVE' ? {} : { externalRole: undefined }) })}>
+              <select required value={s.part || s.kind} onChange={(e) => update(i, ['FINANCE', 'LEGAL'].includes(e.target.value) ? partStep(e.target.value) : { part: undefined, kind: e.target.value, ...(e.target.value === 'APPROVE' ? {} : { externalRole: undefined }) })}>
+                {isReview && ['FINANCE', 'LEGAL'].map((p) => <option key={p} value={p} disabled={p !== s.part && steps.some((x) => x.part === p)}>{partName(p)}</option>)}
                 {['CONTROL', 'APPROVE'].map((k) => <option key={k} value={k}>{DUTY[k][0]} - {DUTY[k][1]}</option>)}
               </select>
             </label>
@@ -363,7 +379,7 @@ export default function Workflows() {
                 </select>
               </label>
             )}
-            {canChooseFail && (
+            {canChooseFail && !s.part && (
               <label>Khi không đồng ý
                 <select value={s.onFail || 'BOTH'} onChange={(e) => update(i, { onFail: e.target.value })}>
                   <option value="BOTH">Trả lại hoặc Từ chối</option>
@@ -372,7 +388,7 @@ export default function Workflows() {
                 </select>
               </label>
             )}
-            {hasAmount && (
+            {hasAmount && !s.part && (
               <label>Chỉ khi giá trị lớn hơn
                 <input type="number" min={0} value={s.minAmount ?? ''} placeholder="luôn áp dụng" onChange={(e) => update(i, { minAmount: e.target.value === '' ? null : Number(e.target.value) })} />
               </label>
@@ -398,7 +414,7 @@ export default function Workflows() {
                 </label>
               </>
             )}
-            {scoped && (
+            {scoped && !s.part && (
               <label>Phòng không có người giữ vai trò
                 <select value={s.optional ? '1' : ''} onChange={(e) => update(i, { optional: !!e.target.value })}>
                   <option value="">Chặn gửi duyệt</option>
@@ -467,10 +483,11 @@ export default function Workflows() {
                 </select>
               </label>
             </EndStep>
-          ) : <div className="card step tl-plain"><b>{isReview ? 'Gửi hồ sơ và rà soát' : 'Lập và gửi duyệt'}</b></div>}
+          ) : <div className="card step tl-plain"><b>{isReview ? 'Gửi hồ sơ' : 'Lập và gửi duyệt'}</b></div>}
           </Stop>
+          {isReview && !parallel && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Không có bước rà soát: hồ sơ gửi lên đi thẳng tới bước tiếp theo</b></p>}
           {steps.map((s, i) => (
-            <Stop key={s.id} mark={i + 1} after={dropZone(i + 1)}>{stepCard(s, i)}</Stop>
+            <Stop key={s.id} mark={stepNo(s, i)} after={dropZone(i + 1)}>{stepCard(s, i)}</Stop>
           ))}
           <Stop mark={<Icon name="check" size={16} />} tone="done">
           {isPlan ? (
@@ -487,7 +504,7 @@ export default function Workflows() {
               <label>Tên bước<input maxLength={100} value={options.approveName} placeholder="Áp dụng chính thức" onChange={(e) => setOption({ approveName: e.target.value })} /></label>
             </EndStep>
           )
-          : isReview && !steps.length
+          : isReview && steps.length === parallel
             ? <div className="card step tl-plain"><b>Đính bản ký, FAD xác nhận</b><span className="tl-role">Chưa có bước phê duyệt: rà soát đạt thì trình ký, đính bản ký, FAD xác nhận.</span></div>
             : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
           </Stop>

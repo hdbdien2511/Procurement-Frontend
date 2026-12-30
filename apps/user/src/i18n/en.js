@@ -2186,4 +2186,8 @@ export default {
   "Hạn {0}": "Due {0}",
   "Gửi ngày {0}": "Sent {0}",
   "Thiếu người: {0}": "No handler: {0}",
+  "Rà soát Pháp chế": "Legal review",
+  "Rà soát Tài chính": "Finance review",
+  "{0}, chạy song song": "{0}, runs in parallel",
+  "Không có bước rà soát: hồ sơ gửi lên đi thẳng tới bước tiếp theo": "No review step: submitted records go straight to the next step",
 };

@@ -4,24 +4,21 @@ import { PART_LABEL, dateTime, docLabel } from '../../review';
 import { ROLE_LABEL } from '../../status';
 import { Modal } from '../../ui';
 
-const PART_ROLE = {
-  FINANCE: (docType) => ROLE_LABEL[docType === 'TO_TRINH' ? 'FAD_CHECKER_1' : 'FAD_ACCOUNTANT'],
-  LEGAL: () => ROLE_LABEL.LEGAL_REVIEWER,
-};
-
 export function routeSteps(route, userName) {
   if (!route) return [];
+  // Số bước đúng theo luồng: không có bước rà soát thì bước sau đánh số 2.
+  const next = route.parts.length ? 3 : 2;
   return [
     { key: 'submit', no: 1, name: 'Lập và gửi', people: [userName], role: 'Người lập' },
-    ...route.parts.map((p) => ({ key: p.part, no: 2, name: `Rà soát ${PART_LABEL[p.part]}`, people: p.people, role: PART_ROLE[p.part]?.(route.docType), sla: route.slaHours })),
+    ...route.parts.map((p) => ({ key: p.part, no: 2, name: `Rà soát ${PART_LABEL[p.part]}`, people: p.people, role: ROLE_LABEL[p.role] || p.role, sla: p.slaHours })),
     ...(route.approval === 'SYSTEM'
       ? route.approvalSteps.map((s, i) => ({
-        key: `approval-${s.id}`, no: 3 + i, name: s.name, people: s.people,
+        key: `approval-${s.id}`, no: next + i, name: s.name, people: s.people,
         role: `${ROLE_LABEL[s.role] || s.role}${s.minAmount === null ? '' : ` · chỉ khi trên ${money(s.minAmount)} VND`}${s.maxAmount === null || s.maxAmount === undefined ? '' : ` · chỉ khi đến ${money(s.maxAmount)} VND`} · ${s.slaDays} ngày làm việc`,
       }))
       : [
-        { key: 'sign', no: 3, name: 'Ký theo thẩm quyền', people: [userName], role: 'Ký ngoài hệ thống, người lập đính bản ký' },
-        { key: 'confirm', no: 4, name: 'FAD xác nhận', people: route.confirmers, role: 'Xác nhận bản ký' },
+        { key: 'sign', no: next, name: 'Ký theo thẩm quyền', people: [userName], role: 'Ký ngoài hệ thống, người lập đính bản ký' },
+        { key: 'confirm', no: next + 1, name: 'FAD xác nhận', people: route.confirmers, role: 'Xác nhận bản ký' },
       ]),
   ];
 }
@@ -55,7 +52,7 @@ export default function AutoRoutingPreviewBar({ route, error, steps, meta }) {
               </li>
             ))}
           </ol>
-          <small>{`Hạn rà soát dự kiến: ${dateTime(route.dueAt)}. Các phần cùng số bước chạy song song.`}</small>
+          {route.dueAt && <small>{`Hạn rà soát dự kiến: ${dateTime(route.dueAt)}. Các phần cùng số bước chạy song song.`}</small>}
         </>
       )}
       {matrix && (
