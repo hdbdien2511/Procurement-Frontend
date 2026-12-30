@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { groupRoles } from '../about';
 import { api, money } from '../api';
 import { Icon } from '../icons';
+import { notify } from '../notify';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, PageHead, Req } from '../ui';
 
@@ -67,7 +68,7 @@ function Holders({ rows, optional, empty, all }) {
           ) : (
             <>
               <Icon name="alert" size={16} />
-              <b>{empty || (optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, phiếu sẽ bị chặn gửi duyệt')}</b>
+              <b>{empty || (optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, hồ sơ sẽ bị chặn gửi duyệt')}</b>
             </>
           )}
           {divisions.length > 0 && <small>{divisions.join(', ')}</small>}
@@ -182,6 +183,8 @@ export default function Workflows() {
   const needsApprove = !(type === 'budget_plan' || isReview) || systemApproval;
   // Loại có cả Trả lại và Từ chối thì chọn được theo từng bước.
   const canChooseFail = type === 'budget_plan' || isReview;
+  const lacksApprove = (role) => !!current?.approvers && !current.approvers.includes(role);
+  const nobody = (role) => people?.members?.[role]?.length === 0;
   const roleName = (list, code) => ROLE_LABEL[code] || list?.find((r) => r.code === code)?.name || code;
   const setOption = (patch) => {
     setOptions((o) => ({ ...o, ...patch }));
@@ -244,6 +247,11 @@ export default function Workflows() {
   const save = async () => {
     setError('');
     setMsg('');
+    const grant = [...new Set(steps.map((s) => s.role).filter(lacksApprove))].map(label).join(', ');
+    if (grant && !window.confirm(`Vai trò ${grant} chưa có quyền duyệt loại hồ sơ này. Lưu luồng sẽ cấp quyền cho vai trò đó. Tiếp tục?`)) {
+      notify('Chưa lưu luồng vì bạn không đồng ý cấp quyền.');
+      return;
+    }
     try {
       await api(`/admin/workflows/${type}`, { method: 'PUT', body: { scopeType, scopeValue, steps, ...(isPlan || reviewOptions ? { options } : {}) } });
       setMsg('Đã lưu. Áp dụng cho hồ sơ gửi duyệt từ bây giờ.');
@@ -309,6 +317,7 @@ export default function Workflows() {
               {conditional(s) && <span className="badge PENDING">{conditionText(s)}</span>}
               <span className="badge TU_CHOI">{!canChooseFail || s.onFail === 'REJECT' ? 'Từ chối' : s.onFail === 'RETURN' ? 'Trả lại' : 'Trả lại hoặc Từ chối'}</span>
             </div>
+            {lacksApprove(s.role) && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng</b></p>}
             <Holders rows={holderRows(s)} optional={s.optional} all={open} empty={s.userId ? 'Người được chỉ định không phụ trách, hãy chọn người khác' : undefined} />
           </div>
           <span className="actions">
@@ -512,6 +521,7 @@ export default function Workflows() {
                 {list.map(({ code }) => (
                   <button type="button" key={code} draggable onDragStart={start({ role: code })} onDragEnd={end} onClick={() => add(code)}>
                     + {label(code)}
+                    {nobody(code) && <small className="neg">Chưa có người</small>}
                   </button>
                 ))}
               </div>

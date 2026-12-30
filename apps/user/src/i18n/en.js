@@ -2095,4 +2095,9 @@ export default {
   "Phiếu đã bị từ chối": "The request was rejected",
   "Nhận xét (bắt buộc khi trả lại hoặc từ chối)": "Comment (required to return or reject)",
   "Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.": "Reject this request? It is closed and cannot be edited.",
+  "Chưa có ai, hồ sơ sẽ bị chặn gửi duyệt": "Nobody yet, submission will be blocked",
+  "Vai trò {0} chưa có quyền duyệt loại hồ sơ này. Lưu luồng sẽ cấp quyền cho vai trò đó. Tiếp tục?": "Role {0} cannot approve this record type yet. Saving the flow will grant that permission. Continue?",
+  "Chưa lưu luồng vì bạn không đồng ý cấp quyền.": "Flow not saved because the permission grant was declined.",
+  "Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng": "This role cannot approve yet; permission is granted when you save",
+  "Chưa có người": "No one yet",
 };
