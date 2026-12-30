@@ -6,13 +6,12 @@ export const ROLE_ABOUT = {
   CONTRACT_REQUESTER: 'Gửi hợp đồng, phụ lục để rà soát, đính bản đã ký.',
   SUBMISSION_CONFIRMER: 'Xác nhận bản ký tờ trình và giữ chỗ ngân sách.',
   SUBMISSION_REQUESTER: 'Gửi tờ trình để rà soát, đính bản đã ký.',
-  FAD_BUDGET_APPROVER: 'Duyệt và áp dụng ngân sách, đính bản ký, duyệt điều chỉnh.',
   REQUESTER: 'Lập và đề xuất ngân sách của Phòng, xin điều chỉnh ngân sách.',
   BUDGET_OWNER: 'Rà soát ngân sách của Phòng, duyệt điều chỉnh, theo dõi số còn lại.',
   GROUP_DIRECTOR: 'Ký duyệt ngân sách các Phòng trong Khối trên văn bản; xem phiếu và số liệu.',
   BMS_OFFICER: 'Thêm hồ sơ nhà cung cấp, mở đợt đánh giá, mời người chấm.',
   BMS_MANAGER: 'Duyệt nhà cung cấp và kết quả đánh giá, quản lý nhóm nhà cung cấp.',
-  FAD_BUDGET: 'Rà soát ngân sách mọi Phòng ban, nạp và sửa phiếu; quản lý danh mục và tỷ giá.',
+  FAD_BUDGET: 'Rà soát, nạp, áp dụng ngân sách mọi Phòng ban, đính bản ký, duyệt điều chỉnh; quản lý danh mục và tỷ giá.',
   FAD_CHECKER_1: 'Rà soát phần tài chính của tờ trình.',
   FAD_CHECKER_2: 'Kiểm soát cấp hai của Tài chính.',
   FAD_ACCOUNTANT: 'Rà soát phần tài chính của hợp đồng, phụ lục.',
@@ -60,7 +59,7 @@ export const SCREEN_ABOUT = {
 };
 
 export const ROLE_GROUPS = [
-  ['Ngân sách', ['REQUESTER', 'BUDGET_OWNER', 'GROUP_DIRECTOR', 'FAD_BUDGET', 'FAD_BUDGET_APPROVER']],
+  ['Ngân sách', ['REQUESTER', 'BUDGET_OWNER', 'GROUP_DIRECTOR', 'FAD_BUDGET']],
   ['Tờ trình', ['SUBMISSION_REQUESTER', 'FAD_CHECKER_1', 'SUBMISSION_CONFIRMER']],
   ['Hợp đồng', ['CONTRACT_REQUESTER', 'FAD_ACCOUNTANT', 'LEGAL_REVIEWER', 'CONTRACT_CONFIRMER']],
   ['Mua sắm', ['PURCHASE_REQUESTER', 'BMS_OFFICER', 'BMS_MANAGER', 'FAD_SUPPLIER']],

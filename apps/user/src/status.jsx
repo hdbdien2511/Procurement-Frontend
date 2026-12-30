@@ -46,7 +46,7 @@ export const ROLE_LABEL = {
   GROUP_DIRECTOR: 'Ngân sách - Ký duyệt Khối (GĐĐH)',
   BMS_OFFICER: 'Mua sắm - Chuyên viên (BMS)',
   BMS_MANAGER: 'Mua sắm - Phê duyệt (BMS)',
-  FAD_BUDGET: 'Ngân sách - Rà soát (FAD)',
+  FAD_BUDGET: 'Ngân sách - FAD',
   FAD_CHECKER_1: 'Tờ trình - Rà soát (FAD)',
   FAD_CHECKER_2: 'Tài chính Kế toán - Kiểm soát 2 (FAD)',
   FAD_ACCOUNTANT: 'Hợp đồng - Rà soát tài chính (FAD)',
