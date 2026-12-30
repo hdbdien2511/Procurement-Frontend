@@ -1850,4 +1850,7 @@ export default {
   "Đi qua {0}/{1} bước.": "Goes through {0}/{1} steps.",
   "Còn {0} nhóm Phòng ban, bấm Sửa để xem.": "{0} more department groups, click Edit to see them.",
   "để trống = không xét số tiền": "leave empty = ignore amount",
+  "Thông tin phiếu": "Request details",
+  "Quá trình xử lý": "Processing",
+  "Lịch sử xử lý": "Processing history",
 };

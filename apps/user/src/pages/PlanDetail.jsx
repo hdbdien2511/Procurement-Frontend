@@ -15,6 +15,8 @@ import PlanForm from './PlanForm';
 import Versions from './Versions';
 import { Modal, Skeleton } from '../ui';
 
+const TABS = [['info', 'Thông tin phiếu'], ['process', 'Quá trình xử lý']];
+
 export default function PlanDetail() {
   const { id } = useParams();
   const { user, can } = useAuth();
@@ -25,6 +27,7 @@ export default function PlanDetail() {
   const [msg, setMsg] = useState('');
   const [comment, setComment] = useState('');
   const [route, setRoute] = useState(null);
+  const [tab, setTab] = useState('info');
   const [confirming, setConfirming] = useState(false);
   const closeConfirm = useCallback(() => setConfirming(false), []);
   const [dialog, setDialog] = useState(null);
@@ -80,7 +83,15 @@ export default function PlanDetail() {
     <>
       <p><Link to="/plans">&larr; Danh sách</Link></p>
       <h2>Phiếu dự toán #{d.id} - {d.year} - {d.division} <Badge status={d.status} /></h2>
-      <FlowMap type="budget_plan" url={`/budget-plans/${d.id}/route`} reloadKey={`${d.status}-${d.stepIndex}-${total}-${d.lines.length}`} />
+      <div className="tabs" role="tablist">
+        {TABS.map(([key, name]) => (
+          <button type="button" role="tab" key={key} aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{name}</button>
+        ))}
+      </div>
+      {error && <div className="alert error">{error}</div>}
+      {msg && <div className="alert ok">{msg}</div>}
+      {/* Chỉ ẩn, không gỡ: phiếu đang sửa dở giữ nguyên khi đổi tab. */}
+      <div role="tabpanel" hidden={tab !== 'info'}>
       {can('record.cancel') && ['DRAFT', 'PENDING', 'RETURNED', 'CHO_KY'].includes(d.status) && (
         <p>
           <button
@@ -179,8 +190,6 @@ export default function PlanDetail() {
           </div>
         </Modal>
       )}
-      {error && <div className="alert error">{error}</div>}
-      {msg && <div className="alert ok">{msg}</div>}
 
       {editable && catalog ? (
         <div className="card">
@@ -267,8 +276,11 @@ export default function PlanDetail() {
       {d.blockedMessage && <p className="muted">{d.blockedMessage}</p>}
 
       {d.versions.length > 0 && <Versions versions={d.versions} lines={d.lines} />}
+      </div>
 
-      <h3>Lịch sử duyệt</h3>
+      <div role="tabpanel" hidden={tab !== 'process'}>
+      <FlowMap type="budget_plan" url={`/budget-plans/${d.id}/route`} reloadKey={`${d.status}-${d.stepIndex}-${total}-${d.lines.length}`} />
+      <h3>Lịch sử xử lý</h3>
       <table>
         <thead><tr><th>Thời điểm</th><th>Bước</th><th>Người xử lý</th><th>Quyết định</th><th>Nhận xét</th></tr></thead>
         <tbody>
@@ -281,6 +293,8 @@ export default function PlanDetail() {
           {d.approvals.length === 0 && <tr><td colSpan={5} className="muted">Chưa có.</td></tr>}
         </tbody>
       </table>
+      </div>
+
     </>
   );
 }
