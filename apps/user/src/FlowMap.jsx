@@ -10,6 +10,7 @@ const TYPES = {
   supplier: { back: 'Từ chối kèm lý do', end: 'Nhà cung cấp vào danh mục được dùng' },
   supplier_evaluation: { back: 'Từ chối kèm lý do', end: 'Ghi nhận điểm và hạng nhà cung cấp' },
 };
+const FAIL_TEXT = { BOTH: 'Trả lại hoặc từ chối kèm nhận xét', RETURN: 'Trả lại người lập kèm nhận xét', REJECT: 'Từ chối kèm lý do' };
 const KIND_ACTION = { CONTROL: 'Kiểm tra hồ sơ, đồng ý để chuyển bước sau', APPROVE: 'Phê duyệt' };
 const STATE_LABEL = { done: 'Đã xong', current: 'Đang chờ xử lý', todo: 'Chưa đến', returned: 'Đã trả lại', rejected: 'Đã từ chối', cancelled: 'Đã hủy' };
 
@@ -73,7 +74,7 @@ export default function FlowMap({ type, url, body, reloadKey }) {
                   ? `${s.actorName}${s.onBehalfName ? ` (thay ${s.onBehalfName})` : ''}`
                   : s.people.join(', ') || 'Chưa có người đủ điều kiện, liên hệ quản trị'}
               </Row>
-              <Row label="Cách xử lý">{KIND_ACTION[s.kind]}; không đạt thì {t.back.toLowerCase()}</Row>
+              <Row label="Cách xử lý">{KIND_ACTION[s.kind]}; không đạt thì {(type === 'budget_plan' ? FAIL_TEXT[s.onFail || 'BOTH'] : t.back).toLowerCase()}</Row>
               <Row label="SLA">
                 {s.slaDays} ngày làm việc
                 {s.state === 'current' && s.dueAt && <em className={overdue ? 'neg' : ''}> · hạn {date(s.dueAt)}{overdue ? ' (quá hạn)' : ''}</em>}

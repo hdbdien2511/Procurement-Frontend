@@ -6,7 +6,7 @@ import { Icon } from '../../icons';
 // Dòng chưa có trạng thái riêng nên lấy theo trạng thái phiếu.
 const LINE_STATE = {
   DRAFT: ['DRAFT', 'Nháp'], PENDING: ['PENDING', 'Chờ rà soát'], RETURNED: ['RETURNED', 'Trả lại'],
-  CHO_KY: ['DAT', 'Đã rà soát'], APPROVED: ['APPROVED', 'Đã duyệt'], ACTIVE: ['ACTIVE', 'Hiệu lực'], CANCELLED: ['CANCELLED', 'Đã hủy'],
+  CHO_KY: ['DAT', 'Đã rà soát'], APPROVED: ['APPROVED', 'Đã duyệt'], ACTIVE: ['ACTIVE', 'Hiệu lực'], CANCELLED: ['CANCELLED', 'Đã hủy'], REJECTED: ['REJECTED', 'Từ chối'],
 };
 
 export default function L8AllocationTable({ status, lines, total }) {

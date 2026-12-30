@@ -44,6 +44,7 @@ import Roles from './pages/Roles';
 import SupplierLists from './pages/SupplierLists';
 import Suppliers from './pages/Suppliers';
 import Workflows from './pages/Workflows';
+import WorkflowOverview from './pages/WorkflowOverview';
 
 const COLLAPSE_KEY = 'navCollapsed';
 
@@ -149,6 +150,7 @@ export default function App() {
       ['/quan-tri/users', 'Người dùng', 'users', can('user.manage', 'access.assign'), <AdminUsers />],
       ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
+      ['/quan-tri/workflow-overview', 'Tổng quan quy trình', 'gauge', can('workflow.configure'), <WorkflowOverview />],
       ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'review_case.approve', 'delegation.revoke'), <Delegations />],
     ]],
     ['Hệ thống', [

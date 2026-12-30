@@ -9,6 +9,7 @@ function Owner({ d, route, steps }) {
   if (d.status === 'APPROVED') return <><h4>Đã duyệt, chờ FAD áp dụng chính thức</h4><p>Thực hiện tại trang <Link to="/consolidation">Tổng hợp ngân sách</Link></p></>;
   if (d.status === 'ACTIVE') return <h4>Ngân sách đã có hiệu lực</h4>;
   if (d.status === 'CANCELLED') return <h4>Phiếu đã hủy</h4>;
+  if (d.status === 'REJECTED') return <h4>Phiếu đã bị từ chối</h4>;
   const people = d.status === 'CHO_KY' ? route?.signers?.people : current?.people;
   return (
     <>
@@ -29,7 +30,7 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
       </div>
       {d.canDecide && (
         <label className="action-comment">
-          Nhận xét (bắt buộc khi trả lại)
+          Nhận xét (bắt buộc khi trả lại hoặc từ chối)
           <textarea rows={1} value={comment} onChange={(e) => setComment(e.target.value)} />
         </label>
       )}
@@ -37,7 +38,12 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
         {d.canDecide && (
           <>
             <button type="button" onClick={() => onDecision('APPROVE', comment || null)}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
-            <button type="button" className="outline" onClick={() => onDecision('RETURN', comment)}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>
+            {(d.failActions || ['RETURN']).includes('RETURN') && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment)}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
+            {d.failActions?.includes('REJECT') && (
+              <button type="button" className="danger" onClick={() => { if (window.confirm('Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.')) onDecision('REJECT', comment); }}>
+                <Icon name="close" size={16} />Từ chối
+              </button>
+            )}
           </>
         )}
         {d.canUploadSigned && (

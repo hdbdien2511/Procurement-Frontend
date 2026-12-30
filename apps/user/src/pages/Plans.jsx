@@ -81,7 +81,7 @@ export default function Plans() {
           <>
             {filter('Mọi năm', year, setYear, years.map((y) => [y, y]))}
             {filter('Mọi Phòng ban', division, setDivision, (catalog?.divisions || []).map((d) => [d.code, d.code]))}
-            {filter('Mọi trạng thái', status, setStatus, ['DRAFT', 'PENDING', 'CHO_KY', 'APPROVED', 'ACTIVE', 'RETURNED', 'CANCELLED'].map((s) => [s, STATUS_LABEL[s]]))}
+            {filter('Mọi trạng thái', status, setStatus, ['DRAFT', 'PENDING', 'CHO_KY', 'APPROVED', 'ACTIVE', 'RETURNED', 'REJECTED', 'CANCELLED'].map((s) => [s, STATUS_LABEL[s]]))}
           </>
         )}
         actions={(p) => (
@@ -99,8 +99,8 @@ export default function Plans() {
             divisions={user.writeAll ? [] : user.divisions}
             submitLabel="Lưu nháp"
             notice={(v) => {
-              const old = rows.find((p) => p.status === 'RETURNED' && p.year === v.year && p.division === v.division);
-              return old ? `Phiếu #${old.id} bị trả lại sẽ được thay bằng phiếu mới và chuyển sang Đã hủy.` : '';
+              const old = rows.find((p) => ['RETURNED', 'REJECTED'].includes(p.status) && p.year === v.year && p.division === v.division);
+              return old ? `Phiếu #${old.id} bị trả lại hoặc từ chối sẽ được thay bằng phiếu mới và chuyển sang Đã hủy.` : '';
             }}
             initial={{
               year: new Date().getFullYear() + 1,

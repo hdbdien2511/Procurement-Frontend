@@ -66,7 +66,7 @@ function ReserveFields({ division, form, set }) {
 
 // review: hồ sơ rà soát (có giá trị ký, giữ chỗ, "Không được duyệt"); không truyền thì là phiếu ngân sách.
 // system: phê duyệt trên hệ thống, không nhập thông tin bản ký; last: bước duyệt cuối, mới giữ chỗ ngân sách.
-export function ConfirmSigningModal({ path, review, returnOnly, system, last, onClose, onDone }) {
+export function ConfirmSigningModal({ path, review, returnOnly, system, last, actions, onClose, onDone }) {
   const [form, setForm] = useState({
     decision: returnOnly ? 'RETURN' : 'APPROVE', signer: '', signedDate: '', documentNo: '', reason: '',
     amount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
@@ -111,8 +111,8 @@ export function ConfirmSigningModal({ path, review, returnOnly, system, last, on
           <label className="full">Kết quả
             <select value={form.decision} onChange={(e) => set({ decision: e.target.value })}>
               <option value="APPROVE">{system ? 'Phê duyệt' : 'Đã ký duyệt'}</option>
-              <option value="RETURN">Trả lại để sửa</option>
-              {review && <option value="REJECT">Không được duyệt</option>}
+              {(!actions || actions.includes('RETURN')) && <option value="RETURN">Trả lại để sửa</option>}
+              {review && (!actions || actions.includes('REJECT')) && <option value="REJECT">Không được duyệt</option>}
             </select>
           </label>
         )}

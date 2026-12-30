@@ -493,7 +493,7 @@ function CaseView({ id }) {
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} review />}
       {dialog?.type === 'signedFiles' && <SignedUploadModal path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} initialFiles={dialog.files} onClose={close} onDone={done} />}
       {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} onClose={close} onDone={done} />}
-      {dialog?.type === 'approve' && <ConfirmSigningModal path={`/review/cases/${item.id}/approval`} review={item} system last={item.lastApprovalStep} onClose={close} onDone={done} />}
+      {dialog?.type === 'approve' && <ConfirmSigningModal path={`/review/cases/${item.id}/approval`} review={item} system last={item.lastApprovalStep} actions={item.approvalActions} onClose={close} onDone={done} />}
       {dialog?.type === 'removeFile' && (
         <ReasonModal title="Xóa tệp" note={`Tệp "${dialog.file.name}" sẽ không còn trong hồ sơ. Hệ thống vẫn lưu vết người xóa và thời điểm.`} path={`/review/cases/${item.id}/files/${dialog.file.id}/remove`} needReason={false} okLabel="Xóa tệp" ok="Đã xóa tệp." onClose={close} onDone={done} />
       )}

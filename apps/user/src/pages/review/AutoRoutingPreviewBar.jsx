@@ -17,7 +17,7 @@ export function routeSteps(route, userName) {
     ...(route.approval === 'SYSTEM'
       ? route.approvalSteps.map((s, i) => ({
         key: `approval-${s.id}`, no: 3 + i, name: s.name, people: s.people,
-        role: `${ROLE_LABEL[s.role] || s.role}${s.minAmount === null ? '' : ` · chỉ khi trên ${money(s.minAmount)} VND`} · ${s.slaDays} ngày làm việc`,
+        role: `${ROLE_LABEL[s.role] || s.role}${s.minAmount === null ? '' : ` · chỉ khi trên ${money(s.minAmount)} VND`}${s.maxAmount === null || s.maxAmount === undefined ? '' : ` · chỉ khi đến ${money(s.maxAmount)} VND`} · ${s.slaDays} ngày làm việc`,
       }))
       : [
         { key: 'sign', no: 3, name: 'Ký theo thẩm quyền', people: [userName], role: 'Ký ngoài hệ thống, người lập đính bản ký' },
