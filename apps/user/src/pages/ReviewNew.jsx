@@ -9,7 +9,7 @@ import AutoRoutingPreviewBar, { routeSteps } from './review/AutoRoutingPreviewBa
 import DocumentPreviewHub from './review/DocumentPreviewHub';
 import SubmissionFooterBar from './review/SubmissionFooterBar';
 import SubmissionFormColumn from './review/SubmissionFormColumn';
-import { checklistState, nextKind } from './review/checklist';
+import { CHECKLIST, checklistState, isMainKind, nextKind } from './review/checklist';
 
 const EMPTY = {
   docType: '', title: '', urgent: false, urgentReason: '', neededBy: '', prCode: '', budgetCode: '',
@@ -65,13 +65,20 @@ export default function ReviewNew() {
   const change = (next) => { setForm(next); setSaved(false); };
 
   // Trùng tên tệp thì bản chọn sau thay bản trước.
-  const addFiles = (files) => setEntries((current) => {
+  const addFiles = (files, main) => setEntries((current) => {
     let next = current;
     for (const file of files) {
       const rest = next.filter((e) => e.file.name.toLowerCase() !== file.name.toLowerCase());
       const old = next.find((e) => !rest.includes(e));
       fileNo += 1;
-      next = [...rest, { id: fileNo, file, kind: old?.kind || nextKind(form.docType, rest, linked) }];
+      // Kéo vào khu nào thì tệp thuộc khu đó.
+      const mainKind = CHECKLIST[form.docType]?.[0][0];
+      const related = () => {
+        const guess = nextKind(form.docType, rest, linked);
+        return isMainKind(guess) ? 'other' : guess;
+      };
+      const kind = old && isMainKind(old.kind) === main ? old.kind : main ? mainKind || 'draft' : related();
+      next = [...rest, { id: fileNo, file, kind }];
     }
     return next;
   });
@@ -153,7 +160,7 @@ export default function ReviewNew() {
           supplierName: form.supplierName.trim(),
           sourceCaseId: linked ? linked.id : null,
           note: checklistNote(),
-          files: await encodeFiles(entries.map((x) => x.file)),
+          files: (await encodeFiles(entries.map((x) => x.file))).map((f, i) => ({ ...f, related: !isMainKind(entries[i].kind) })),
         },
       });
       localStorage.removeItem(draftKey);

@@ -14,6 +14,9 @@ export const CHECKLIST = {
   ],
 };
 
+// Loại chứng từ là văn bản cần rà soát; các loại còn lại là tệp liên quan.
+export const isMainKind = (kind) => kind === 'submission' || kind === 'draft';
+
 // Đã liên kết tờ trình trên hệ thống thì không phải đính kèm lại.
 export function checklistState(docType, entries, linked) {
   return (CHECKLIST[docType] || []).map(([key, name, min]) => {

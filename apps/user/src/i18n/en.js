@@ -2190,4 +2190,12 @@ export default {
   "Rà soát Tài chính": "Finance review",
   "{0}, chạy song song": "{0}, runs in parallel",
   "Không có bước rà soát: hồ sơ gửi lên đi thẳng tới bước tiếp theo": "No review step: submitted records go straight to the next step",
+  "3. File yêu cầu review": "3. Documents to review",
+  "4. File liên quan": "4. Related files",
+  "File yêu cầu review": "Documents to review",
+  "File liên quan": "Related files",
+  "File yêu cầu review ({0} tệp)": "Documents to review ({0} files)",
+  "File liên quan ({0} tệp)": "Related files ({0} files)",
+  "Văn bản cần rà soát: tờ trình, dự thảo hợp đồng, phụ lục.": "Documents under review: submission, draft contract, appendix.",
+  "Báo giá, hồ sơ nhà cung cấp, tờ trình đã duyệt, chứng từ khác.": "Quotations, supplier records, approved submission, other documents.",
 };

@@ -33,16 +33,18 @@ const Actions = ({ busy, disabled, onClose, label, why }) => (
 );
 
 // Nộp bản mới (người đề xuất) hoặc tải bản góp ý (người rà soát).
-function UploadModal({ item, review, limits, initialFiles = [], onClose, onDone }) {
-  const [files, setFiles] = useState(initialFiles);
+function UploadModal({ item, review, limits, initialFiles = [], related: toRelated, onClose, onDone }) {
+  const [files, setFiles] = useState(toRelated ? [] : initialFiles);
+  const [extra, setExtra] = useState(toRelated ? initialFiles : []);
   const [note, setNote] = useState('');
   const [basedOnRound, setRound] = useState(item.round);
   const { busy, error, submit } = useSubmit();
-  const ready = files.length > 0 && !checkFiles(files, limits);
+  const all = [...files, ...extra];
+  const ready = all.length > 0 && !checkFiles(all, limits);
   const save = (e) => {
     e.preventDefault();
     void submit(async () => {
-      const encoded = await encodeFiles(files);
+      const encoded = (await encodeFiles(all)).map((f, i) => (review ? f : { ...f, related: i >= files.length }));
       await api(`/review/cases/${item.id}/${review ? 'review-files' : 'versions'}`, {
         method: 'POST',
         body: review ? { files: encoded, basedOnRound } : { files: encoded, note: note.trim() || null },
@@ -53,7 +55,14 @@ function UploadModal({ item, review, limits, initialFiles = [], onClose, onDone 
   return (
     <Modal title={review ? 'Tải bản góp ý' : 'Nộp bản mới'} onClose={onClose}>
       <form className="form-grid" onSubmit={save}>
-        <FilePicker limits={limits} files={files} onChange={setFiles} />
+        {review ? <FilePicker limits={limits} files={files} onChange={setFiles} /> : (
+          <>
+            <div className="full"><b>File yêu cầu review</b></div>
+            <FilePicker limits={limits} files={files} onChange={setFiles} />
+            <div className="full"><b>File liên quan</b></div>
+            <FilePicker limits={limits} files={extra} onChange={setExtra} />
+          </>
+        )}
         {review ? (
           <label className="full">Góp ý dựa trên bộ tệp của vòng
             <select value={basedOnRound} onChange={(e) => setRound(Number(e.target.value))}>
@@ -373,6 +382,7 @@ function CaseView({ id }) {
     const scan = SCAN_LABEL[f.scanStatus] || (f.scanStatus && ['PENDING', f.scanStatus]);
     return {
       id: f.id,
+      related: f.related && f.kind === 'REQUESTER',
       name: f.name,
       info: `${f.versionLabel} · ${fileSize(f.size)} · ${FILE_KINDS[f.kind] || f.kind}`,
       by: `${f.uploadedByName} (${dateTime(f.createdAt)}) · ${CHANNEL_LABEL[f.channel] || f.channel}`,
@@ -453,12 +463,20 @@ function CaseView({ id }) {
             ))}
           </section>
 
-          <DocumentBox
-            title={`Tài liệu và bằng chứng đính kèm (${item.files.length} tệp)`}
-            files={documents}
-            onAdd={meta && addType ? open(addType) : null}
-            onDropFiles={meta && addType ? (files) => open(addType, { files })() : null}
-          />
+          {[false, true].map((related) => {
+            const list = documents.filter((f) => Boolean(f.related) === related);
+            // Tệp liên quan chỉ người đề xuất thêm được, khi nộp bản mới.
+            const type = related ? (addType === 'version' ? 'version' : null) : addType;
+            return (
+              <DocumentBox
+                key={String(related)}
+                title={related ? `File liên quan (${list.length} tệp)` : `File yêu cầu review (${list.length} tệp)`}
+                files={list}
+                onAdd={meta && type ? open(type, { related }) : null}
+                onDropFiles={meta && type ? (files) => open(type, { files, related })() : null}
+              />
+            );
+          })}
 
           {item.external && (
             <ExternalApproval info={item.external} path={`/review/cases/${item.id}`} limits={meta?.limits} review={item} last={item.lastApprovalStep}
@@ -495,7 +513,7 @@ function CaseView({ id }) {
         </DiscussionDrawer>
       )}
 
-      {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} />}
+      {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} related={dialog.related} />}
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} review />}
       {dialog?.type === 'signedFiles' && <SignedUploadModal path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} initialFiles={dialog.files} onClose={close} onDone={done} />}
       {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} onClose={close} onDone={done} />}
