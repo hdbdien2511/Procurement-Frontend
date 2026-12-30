@@ -846,3 +846,8 @@ button.more:hover:not(:disabled) { background: var(--accent-soft-bg); }
 .wfd-node.current { border-color: var(--accent-primary); border-top-color: var(--accent-primary); background: var(--accent-soft-bg); }
 .wfd-node.late { border-color: var(--bad-ink); background: var(--bad-bg); }
 .wfd-node.todo { color: var(--text-muted); }
+
+/* So sánh hai bản Word */
+.diff .diff-row { padding: 4px 8px; border-left: 3px solid var(--accent-primary); background: var(--bg-surface-subtle); white-space: pre-wrap; }
+.diff ins { background: var(--ok-bg); color: var(--ok-ink); text-decoration: none; }
+.diff del { background: var(--bad-bg); color: var(--bad-ink); }

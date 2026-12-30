@@ -7,7 +7,7 @@ import { openPreviewTab } from './openPreview';
 const extension = (name) => name.split('.').pop().toLowerCase();
 const hasFiles = (e) => e.dataTransfer.types.includes('Files');
 
-// files: { id, name, info, by, badges, load, onDownload, onRemove }.
+// files: { id, name, info, by, badges, load, onDownload, onRemove, onEditWord, onCompare }.
 // onDropFiles: bỏ trống khi người dùng không được thêm tệp.
 export default function DocumentBox({ title, files, onAdd, onDropFiles }) {
   const [query, setQuery] = useState('');
@@ -69,6 +69,10 @@ export default function DocumentBox({ title, files, onAdd, onDropFiles }) {
               <span className="doc-actions">
                 {viewable && <button type="button" className="outline" onClick={() => setViewing(f)}><Icon name="eye" size={16} />Xem nhanh</button>}
                 {viewable && <button type="button" className="outline" onClick={() => openPreviewTab(f.name, f.load).catch((e) => setError(e.message))}><Icon name="external" size={16} />Mở tab mới</button>}
+                {f.onEditWord && (
+                  <button type="button" className="outline" onClick={f.onEditWord}><Icon name="pencil" size={16} />{ext === 'xlsx' ? 'Sửa bằng Excel' : 'Sửa bằng Word'}</button>
+                )}
+                {f.onCompare && <button type="button" className="outline" onClick={f.onCompare}><Icon name="swap" size={16} />So sánh</button>}
                 <button type="button" className="outline" onClick={f.onDownload}><Icon name="download" size={16} />Tải về</button>
                 {f.onRemove && <button type="button" className="danger" onClick={f.onRemove}><Icon name="trash" size={16} />Xóa</button>}
               </span>

@@ -12,6 +12,9 @@ import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, Modal, Req, Skeleton } from '../ui';
 import { CaseAuditDrawer, DiscussionDrawer } from './review/CaseDrawers';
 import DocumentBox from './plan/DocumentBox';
+import { notify } from '../notify';
+import CompareModal from './review/CompareModal';
+import { baseOf } from './review/docDiff';
 import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
@@ -324,6 +327,14 @@ function CaseView({ id }) {
     api(`/review/cases/${id}`).then(setItem).catch((e) => setError(e.message));
   }, [id]);
   useEffect(load, [load]);
+  const [comparing, setComparing] = useState(null);
+  // Lưu trong Word rồi quay lại trang thì thấy ngay bản mới.
+  const [inWord, setInWord] = useState(false);
+  useEffect(() => {
+    if (!inWord) return undefined;
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, [inWord, load]);
 
   const done = (ok) => {
     setError('');
@@ -377,6 +388,16 @@ function CaseView({ id }) {
   ];
   const open = (type, extra) => () => { setMsg(''); setError(''); setDialog({ type, ...extra }); };
   const common = { item, onClose: close, onDone: done };
+  const editInWord = async (f) => {
+    const link = await api(`/review/files/${f.id}/word-link`, { method: 'POST', body: {} });
+    if (link.lockedBy) notify(`${link.lockedBy} đang sửa tệp này, bạn sẽ mở ở chế độ chỉ đọc.`);
+    else notify('Đang mở bằng Office trên máy. Bấm Lưu trong đó, bản góp ý sẽ hiện ở hồ sơ này.', 'ok');
+    setInWord(true);
+    const app = /\.xlsx$/i.test(f.name) ? 'ms-excel' : 'ms-word';
+    window.location.href = `${app}:ofe|u|${window.location.origin}${link.path}`;
+  };
+  const version = (f) => ({ label: `${f.versionLabel} (${f.uploadedByName})`, load: serverFile(`/review/files/${f.id}`) });
+
   const addType = (can.uploadSigned && 'signedFiles') || (can.supplement && 'version') || (can.uploadReview && 'reviewFiles');
   const documents = [...item.files].sort((a, b) => b.round - a.round || a.name.localeCompare(b.name) || a.seq - b.seq).map((f) => {
     const scan = SCAN_LABEL[f.scanStatus] || (f.scanStatus && ['PENDING', f.scanStatus]);
@@ -396,6 +417,8 @@ function CaseView({ id }) {
       load: serverFile(`/review/files/${f.id}`),
       onDownload: () => void run(() => downloadFile(f.id)),
       onRemove: f.canRemove ? open('removeFile', { file: f }) : undefined,
+      onEditWord: f.canEditWord ? () => void run(() => editInWord(f)) : undefined,
+      onCompare: baseOf(item.files, f) ? () => setComparing({ file: f, base: baseOf(item.files, f) }) : undefined,
     };
   });
 
@@ -477,6 +500,10 @@ function CaseView({ id }) {
               />
             );
           })}
+
+          {comparing && (
+            <CompareModal name={comparing.file.name} before={version(comparing.base)} after={version(comparing.file)} onClose={() => setComparing(null)} />
+          )}
 
           {item.external && (
             <ExternalApproval info={item.external} path={`/review/cases/${item.id}`} limits={meta?.limits} review={item} last={item.lastApprovalStep}
