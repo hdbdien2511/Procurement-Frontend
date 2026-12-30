@@ -823,3 +823,25 @@ button.more:hover:not(:disabled) { background: var(--accent-soft-bg); }
 .drawer-sum { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .modal-body .checks { margin-bottom: 10px; }
 @media (max-width: 1100px) { .users-table { min-width: 960px; } }
+
+/* Sơ đồ node quy trình: chạy ngang, hết chỗ thì xuống dòng, không cuộn ngang. */
+.wfd-group > h4 { margin: 0 0 8px; }
+.wfd-card { padding: 12px 16px; }
+.wfd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.wfd-head small { font-variant-numeric: tabular-nums; }
+.wfd-head .btn { min-height: 32px; margin-left: auto; padding: 3px 10px; font-size: 12.5px; }
+.wfd-head .neg { margin-left: auto; }
+.wfd { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px 30px; margin: 0; padding: 0; list-style: none; }
+.wfd-node { position: relative; flex: 0 1 220px; min-width: 170px; padding: 8px 12px; border: 1px solid var(--border-strong); border-top: 3px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface); }
+.wfd-node:not(:first-child)::before { content: ''; position: absolute; left: -30px; top: 24px; width: 23px; height: 2px; background: var(--border-strong); }
+.wfd-node:not(:first-child)::after { content: ''; position: absolute; left: -9px; top: 20px; border-left: 8px solid var(--border-strong); border-block: 5px solid transparent; }
+.wfd-node b { display: block; font-size: 13px; }
+.wfd-node small { color: var(--text-secondary); }
+.wfd-node.KS { border-top-color: var(--warn-ink); }
+.wfd-node.PD { border-top-color: var(--ok-ink); }
+.wfd-node.edge { flex-basis: 170px; background: var(--bg-surface-subtle); border-style: dashed; border-top-width: 1px; }
+.wfd-node.vacant { border-color: var(--bad-line); border-top-color: var(--bad-ink); background: var(--bad-bg); }
+.wfd-node.done { border-color: var(--ok-line); border-top-color: var(--ok-ink); background: var(--ok-bg); }
+.wfd-node.current { border-color: var(--accent-primary); border-top-color: var(--accent-primary); background: var(--accent-soft-bg); }
+.wfd-node.late { border-color: var(--bad-ink); background: var(--bad-bg); }
+.wfd-node.todo { color: var(--text-muted); }

@@ -4,10 +4,13 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { Badge, Duty, ROLE_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
+import { RunningDiagram, TemplateDiagram } from './overview/FlowDiagram';
 import { TYPES } from './Workflows';
 
 const date = (v) => (v ? new Date(v).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-');
 const scopeText = (t) => (t.scopeType === 'DEFAULT' ? 'Mặc định toàn công ty' : `${t.scopeType === 'GROUP' ? 'Khối' : 'Phòng'} ${t.scopeValue}`);
+const VIEW_KEY = 'flowOverviewView';
+const templateLink = (t) => `/quan-tri/workflows?type=${t.type}&scope=${encodeURIComponent(`${t.scopeType}:${t.scopeValue}`)}`;
 const stageText = (r) => (r.stepName ? `${r.stepNo}/${r.stepCount}. ${r.stepName}` : 'Ngoài bước duyệt');
 
 export default function WorkflowOverview() {
@@ -15,6 +18,8 @@ export default function WorkflowOverview() {
   const [error, setError] = useState('');
   const [type, setType] = useState('');
   const [lateOnly, setLateOnly] = useState(false);
+  const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) || 'diagram');
+  const pickView = (next) => { localStorage.setItem(VIEW_KEY, next); setView(next); };
 
   const load = useCallback(() => {
     setError('');
@@ -59,8 +64,14 @@ export default function WorkflowOverview() {
         </div>
       </div>
 
+      <div className="tabs" role="tablist">
+        {[['diagram', 'Sơ đồ'], ['table', 'Bảng']].map(([key, label]) => (
+          <button type="button" role="tab" key={key} aria-selected={view === key} className={view === key ? 'on' : ''} onClick={() => pickView(key)}>{label}</button>
+        ))}
+      </div>
+
       <h3>Quy trình đã khởi tạo</h3>
-      <DataTable
+      {view === 'diagram' ? <TemplateDiagram templates={templates} scopeText={scopeText} date={date} linkTo={templateLink} /> : <DataTable
           rows={templates}
           empty="Chưa có quy trình."
           columns={[
@@ -73,12 +84,12 @@ export default function WorkflowOverview() {
             },
             { key: 'vacant', label: 'Tình trạng', render: (t) => (t.vacant.length ? <span className="badge TU_CHOI">{`Thiếu người: ${t.vacant.join(', ')}`}</span> : <span className="badge ACTIVE">Đủ người</span>) },
             { key: 'updatedAt', label: 'Cập nhật', render: (t) => (t.updatedAt ? `${date(t.updatedAt)} · ${t.updatedByName || '-'}` : 'Mặc định hệ thống') },
-            { key: 'open', label: '', render: (t) => <Link className="btn outline" to={`/quan-tri/workflows?type=${t.type}&scope=${encodeURIComponent(`${t.scopeType}:${t.scopeValue}`)}`}>Cấu hình</Link> },
+            { key: 'open', label: '', render: (t) => <Link className="btn outline" to={templateLink(t)}>Cấu hình</Link> },
           ]}
-      />
+      />}
 
       <h3>{`Hồ sơ đang chạy (${running.length})`}</h3>
-      <DataTable
+      {view === 'diagram' ? <RunningDiagram running={running} date={date} /> : <DataTable
           rows={running.map((r) => ({ ...r, key: `${r.type}-${r.id}` }))}
           rowKey="key"
           empty="Không có hồ sơ đang chạy."
@@ -92,7 +103,7 @@ export default function WorkflowOverview() {
             { key: 'since', label: 'Ngày gửi', render: (r) => date(r.since) },
             { key: 'dueAt', label: 'Hạn', render: (r) => <span className={r.overdue ? 'neg' : ''}>{date(r.dueAt)}{r.overdue ? ' (quá hạn)' : ''}</span> },
           ]}
-      />
+      />}
     </>
   );
 }
