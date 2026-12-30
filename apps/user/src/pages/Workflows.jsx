@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { groupRoles } from '../about';
+import { flowRoles, groupRoles } from '../about';
 import { api, money } from '../api';
 import { Icon } from '../icons';
 import { notify } from '../notify';
@@ -291,7 +291,8 @@ export default function Workflows() {
     setDirty(false);
     setError('');
   };
-  const roleGroups = groupRoles((current?.roles || []).map((code) => ({ code })));
+  const choices = flowRoles(type, current?.roles || [], steps.flatMap((s) => [s.role, s.externalRole]));
+  const roleGroups = groupRoles(choices.map((code) => ({ code })));
 
   const personName = (s) => people?.members?.[s.role]?.find((m) => m.id === s.userId)?.name;
   // Bước chỉ định người: chỉ hiện người đó, theo những Phòng ban họ phụ trách.
@@ -339,7 +340,7 @@ export default function Workflows() {
             </label>
             <label><span>Vai trò<Req /></span>
               <select required value={s.role} onChange={(e) => update(i, { role: e.target.value, userId: null })}>
-                {current?.roles.map((r) => <option key={r} value={r}>{label(r)}</option>)}
+                {choices.map((r) => <option key={r} value={r}>{label(r)}</option>)}
               </select>
             </label>
             {scoped && (
@@ -358,7 +359,7 @@ export default function Workflows() {
               <label>Ký ngoài hệ thống
                 <select value={s.externalRole || ''} onChange={(e) => update(i, { externalRole: e.target.value || undefined })}>
                   <option value="">Không cho phép</option>
-                  {current?.roles.map((r) => <option key={r} value={r}>{`Cho phép, ${label(r)} ghi nhận`}</option>)}
+                  {choices.map((r) => <option key={r} value={r}>{`Cho phép, ${label(r)} ghi nhận`}</option>)}
                 </select>
               </label>
             )}

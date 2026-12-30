@@ -68,6 +68,21 @@ export const ROLE_GROUPS = [
   ['Bên ngoài công ty', ['SUPPLIER_USER']],
 ];
 
+// Nhóm vai trò của từng luồng duyệt; cấp phê duyệt chung có ở mọi luồng.
+const FLOW_GROUP = {
+  budget_plan: 'Ngân sách', budget_adjustment: 'Ngân sách', supplier: 'Mua sắm', supplier_evaluation: 'Mua sắm',
+  to_trinh: 'Tờ trình', hop_dong: 'Hợp đồng', phu_luc: 'Hợp đồng',
+};
+const COMMON_APPROVERS = ['APPROVER', 'EXECUTIVE'];
+
+// Vai trò chọn được khi cấu hình một luồng: đúng nhóm, cấp phê duyệt chung, vai trò tự tạo, và vai trò đang dùng trong luồng.
+export function flowRoles(type, codes, used = []) {
+  const known = ROLE_GROUPS.flatMap(([, list]) => list);
+  const own = ROLE_GROUPS.find(([name]) => name === FLOW_GROUP[type])?.[1] || [];
+  const extra = type === 'budget_plan' || type === 'budget_adjustment' ? ['DOMAIN_EXPERT'] : [];
+  return codes.filter((c) => own.includes(c) || COMMON_APPROVERS.includes(c) || extra.includes(c) || !known.includes(c) || used.includes(c));
+}
+
 // Trả về [[tên nhóm, vai trò[]]], bỏ nhóm rỗng. Vai trò tự tạo vào nhóm "Vai trò khác".
 export function groupRoles(roles) {
   const known = ROLE_GROUPS.flatMap(([, codes]) => codes);
