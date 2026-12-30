@@ -416,6 +416,9 @@ function CaseView({ id }) {
           {item.sourceBlocksSigning && !['DA_HUY', 'DA_GOP', 'TU_CHOI', 'KHONG_DUYET'].includes(item.status) && (
             <div className="alert warn">Tờ trình liên quan chưa được ký duyệt. Vẫn rà soát được, nhưng chưa xác nhận ký hồ sơ này được.</div>
           )}
+          {item.status === 'CHO_DUYET' && (
+            <div className="notice"><b>Chờ phê duyệt:</b><span>Hồ sơ đã đạt rà soát, đang phê duyệt trên hệ thống.</span></div>
+          )}
           {item.status === 'DAT_YEU_CAU' && (
             <div className="notice">
               <b>Chờ ký:</b>
@@ -465,6 +468,7 @@ function CaseView({ id }) {
               {can.supplement && <button disabled={!meta} data-why="Đang tải cấu hình tệp, vui lòng thử lại sau giây lát." onClick={open('version')}><Icon name="upload" size={16} />Nộp bản mới</button>}
               {can.uploadSigned && <button disabled={!meta} data-why="Đang tải cấu hình tệp, vui lòng thử lại sau giây lát." onClick={open('signedFiles')}><Icon name="clip" size={16} />Đính bản đã ký</button>}
               {can.confirmSigning && <button onClick={open('signing')}><Icon name="pencil" size={16} />Xác nhận bản ký</button>}
+              {can.approve && <button onClick={open('approve')}><Icon name="check" size={16} />Phê duyệt</button>}
               {can.uploadReview && <button className="outline" disabled={!meta} data-why="Đang tải cấu hình tệp, vui lòng thử lại sau giây lát." onClick={open('reviewFiles')}>Tải bản góp ý</button>}
               {/* Contract không có cờ riêng cho phân loại: theo quyền điều phối, máy chủ vẫn kiểm tra. */}
               {unclassified && hasPermission('review.coordinate') && <button onClick={open('classify')}>Phân loại</button>}
@@ -489,6 +493,7 @@ function CaseView({ id }) {
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} review />}
       {dialog?.type === 'signedFiles' && <SignedUploadModal path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} initialFiles={dialog.files} onClose={close} onDone={done} />}
       {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} onClose={close} onDone={done} />}
+      {dialog?.type === 'approve' && <ConfirmSigningModal path={`/review/cases/${item.id}/approval`} review={item} system last={item.lastApprovalStep} onClose={close} onDone={done} />}
       {dialog?.type === 'removeFile' && (
         <ReasonModal title="Xóa tệp" note={`Tệp "${dialog.file.name}" sẽ không còn trong hồ sơ. Hệ thống vẫn lưu vết người xóa và thời điểm.`} path={`/review/cases/${item.id}/files/${dialog.file.id}/remove`} needReason={false} okLabel="Xóa tệp" ok="Đã xóa tệp." onClose={close} onDone={done} />
       )}

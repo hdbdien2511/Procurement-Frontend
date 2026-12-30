@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { money } from '../../api';
 import { PART_LABEL, dateTime, docLabel } from '../../review';
 import { ROLE_LABEL } from '../../status';
 import { Modal } from '../../ui';
@@ -13,8 +14,15 @@ export function routeSteps(route, userName) {
   return [
     { key: 'submit', no: 1, name: 'Lập và gửi', people: [userName], role: 'Người lập' },
     ...route.parts.map((p) => ({ key: p.part, no: 2, name: `Rà soát ${PART_LABEL[p.part]}`, people: p.people, role: PART_ROLE[p.part]?.(route.docType), sla: route.slaHours })),
-    { key: 'sign', no: 3, name: 'Ký theo thẩm quyền', people: [userName], role: 'Ký ngoài hệ thống, người lập đính bản ký' },
-    { key: 'confirm', no: 4, name: 'FAD xác nhận', people: route.confirmers, role: 'Xác nhận bản ký' },
+    ...(route.approval === 'SYSTEM'
+      ? route.approvalSteps.map((s, i) => ({
+        key: `approval-${s.id}`, no: 3 + i, name: s.name, people: s.people,
+        role: `${ROLE_LABEL[s.role] || s.role}${s.minAmount === null ? '' : ` · chỉ khi trên ${money(s.minAmount)} VND`} · ${s.slaDays} ngày làm việc`,
+      }))
+      : [
+        { key: 'sign', no: 3, name: 'Ký theo thẩm quyền', people: [userName], role: 'Ký ngoài hệ thống, người lập đính bản ký' },
+        { key: 'confirm', no: 4, name: 'FAD xác nhận', people: route.confirmers, role: 'Xác nhận bản ký' },
+      ]),
   ];
 }
 

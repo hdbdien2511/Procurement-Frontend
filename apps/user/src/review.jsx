@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { api } from './api';
 import { Badge, STATUS_LABEL } from './status';
 
-export const CASE_STATUSES = ['MOI_NHAN', 'DANG_REVIEW', 'CHO_BO_SUNG', 'DAT_YEU_CAU', 'TU_CHOI', 'DA_HUY', 'DA_GOP', 'DA_KY_DUYET', 'KHONG_DUYET'];
-export const ENDED_STATUSES = ['DAT_YEU_CAU', 'TU_CHOI', 'DA_HUY', 'DA_GOP', 'DA_KY_DUYET', 'KHONG_DUYET'];
+export const CASE_STATUSES = ['MOI_NHAN', 'DANG_REVIEW', 'CHO_BO_SUNG', 'DAT_YEU_CAU', 'CHO_DUYET', 'TU_CHOI', 'DA_HUY', 'DA_GOP', 'DA_KY_DUYET', 'KHONG_DUYET'];
+export const ENDED_STATUSES = ['DAT_YEU_CAU', 'CHO_DUYET', 'TU_CHOI', 'DA_HUY', 'DA_GOP', 'DA_KY_DUYET', 'KHONG_DUYET'];
 export const PART_LABEL = { FINANCE: 'Tài chính', LEGAL: 'Pháp chế' };
 export const CHANNEL_LABEL = { PORTAL: 'Portal', EMAIL: 'Email' };
 export const RESULT_LABEL = { DAT: 'Đạt', BO_SUNG: 'Yêu cầu bổ sung', TU_CHOI: 'Từ chối' };

@@ -19,6 +19,15 @@ export function CaseAuditDrawer({ item, steps, onClose }) {
             <Row label="Hạn SLA">{s.dueAt ? dateTime(s.dueAt) : null}</Row>
           </li>
         ))}
+        {[...(item.approvalHistory || [])].reverse().map((a) => (
+          <li key={`approval-${a.id}`} className={a.decision === 'APPROVE' ? 'is-done' : 'is-returned'}>
+            <h4>Phê duyệt</h4>
+            <Row label="Kết quả">{a.decision === 'APPROVE' ? 'Phê duyệt' : a.decision === 'RETURN' ? 'Trả lại để sửa' : 'Không được duyệt'}</Row>
+            <Row label="Người xử lý">{a.actorName}</Row>
+            <Row label="Hoàn thành">{dateTime(a.createdAt)}</Row>
+            <Row label="Nhận xét">{a.comment}</Row>
+          </li>
+        ))}
         {decisions.map((d, i) => (
           <li key={i} className={d.result === 'DAT' ? 'is-done' : 'is-returned'}>
             <h4>{`Rà soát ${PART_LABEL[d.part] || d.part}`}</h4>

@@ -14,10 +14,23 @@ export function caseSteps(item) {
     people: p.assigneeName ? [p.assigneeName] : [],
   }));
   if (!parts.length) parts.push({ key: 'classify', name: 'Phân loại hồ sơ', state: ended ? 'cancelled' : 'current', people: [] });
+  const sign = [
+    { key: 'sign', name: 'Ký theo thẩm quyền', state: signed || item.status === 'KHONG_DUYET' || (passed && attached) ? 'done' : passed ? 'current' : 'todo', people: [] },
+    { key: 'confirm', name: 'FAD xác nhận', state: signed ? 'done' : item.status === 'KHONG_DUYET' ? 'rejected' : passed && attached ? 'current' : 'todo', at: item.signing?.confirmedAt, people: item.signing ? [item.signing.confirmedByName] : [] },
+  ];
+  // Duyệt trên hệ thống: hiện từng bước của luồng thay cho phần ký.
+  let approval = sign;
+  if (item.approvalSteps?.length) {
+    approval = item.approvalSteps.map((s) => ({
+      key: `approval-${s.id}`, name: s.name, state: s.state, at: s.actedAt, dueAt: s.dueAt,
+      people: s.actorName ? [s.actorName] : s.people,
+    }));
+  } else if (item.approvalMode === 'SYSTEM') {
+    approval = [{ key: 'approval', name: 'Phê duyệt trên hệ thống', state: ended ? 'cancelled' : 'todo', people: [] }];
+  }
   return [
     { key: 'submit', name: 'Lập và gửi hồ sơ', state: 'done', at: item.createdAt, people: item.requesterName ? [item.requesterName] : [] },
     ...parts,
-    { key: 'sign', name: 'Ký theo thẩm quyền', state: signed || item.status === 'KHONG_DUYET' || (passed && attached) ? 'done' : passed ? 'current' : 'todo', people: [] },
-    { key: 'confirm', name: 'FAD xác nhận', state: signed ? 'done' : item.status === 'KHONG_DUYET' ? 'rejected' : passed && attached ? 'current' : 'todo', at: item.signing?.confirmedAt, people: item.signing ? [item.signing.confirmedByName] : [] },
+    ...approval,
   ];
 }

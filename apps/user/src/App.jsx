@@ -107,7 +107,7 @@ export default function App() {
 
   const canBudget = can('budget_plan.view');
   const canControl = can('budget_control.view');
-  const canQueue = can('review.finance', 'review.legal', 'review.coordinate', 'review.audit', 'review.confirm', 'review.confirm_contract');
+  const canQueue = can('review.finance', 'review.legal', 'review.coordinate', 'review.audit', 'review.confirm', 'review.confirm_contract', 'review_case.approve');
   const canReview = canQueue || can('review.submit', 'review.submit_contract');
   const todo = [
     ['/plans', 'Phiếu dự toán chờ bạn duyệt', tasks.plans],
@@ -149,7 +149,7 @@ export default function App() {
       ['/quan-tri/users', 'Người dùng', 'users', can('user.manage', 'access.assign'), <AdminUsers />],
       ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
-      ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'delegation.revoke'), <Delegations />],
+      ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'review_case.approve', 'delegation.revoke'), <Delegations />],
     ]],
     ['Hệ thống', [
       ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],

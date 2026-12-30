@@ -10,7 +10,11 @@ const TYPES = {
   budget_adjustment: 'Điều chỉnh ngân sách',
   supplier: 'Hồ sơ nhà cung cấp',
   supplier_evaluation: 'Đánh giá nhà cung cấp',
+  to_trinh: 'Tờ trình',
+  hop_dong: 'Hợp đồng',
+  phu_luc: 'Phụ lục hợp đồng',
 };
+const REVIEW_TYPES = ['to_trinh', 'hop_dong', 'phu_luc'];
 
 let seq = 0;
 const newStep = (role, label, slaDays) => ({ id: `n${Date.now()}-${(seq += 1)}`, name: `${label} kiểm soát`, role, kind: 'CONTROL', minAmount: null, slaDays });
@@ -165,8 +169,12 @@ export default function Workflows() {
     setSim(null);
   }, [saved, savedOptions, scope, slaDefault]);
   const isPlan = type === 'budget_plan' && !!options;
-  const systemApproval = isPlan && options.approval === 'SYSTEM';
-  const needsApprove = type !== 'budget_plan' || systemApproval;
+  const isReview = REVIEW_TYPES.includes(type);
+  const reviewOptions = isReview && !!options;
+  // Điều kiện theo dòng ngân sách chỉ có ở hồ sơ ngân sách.
+  const budgetScoped = scoped && !isReview;
+  const systemApproval = (isPlan || reviewOptions) && options.approval === 'SYSTEM';
+  const needsApprove = !(type === 'budget_plan' || isReview) || systemApproval;
   const roleName = (list, code) => ROLE_LABEL[code] || list?.find((r) => r.code === code)?.name || code;
   const setOption = (patch) => {
     setOptions((o) => ({ ...o, ...patch }));
@@ -230,7 +238,7 @@ export default function Workflows() {
     setError('');
     setMsg('');
     try {
-      await api(`/admin/workflows/${type}`, { method: 'PUT', body: { scopeType, scopeValue, steps, ...(isPlan ? { options } : {}) } });
+      await api(`/admin/workflows/${type}`, { method: 'PUT', body: { scopeType, scopeValue, steps, ...(isPlan || reviewOptions ? { options } : {}) } });
       setMsg('Đã lưu. Áp dụng cho hồ sơ gửi duyệt từ bây giờ.');
       load();
     } catch (e) {
@@ -331,7 +339,7 @@ export default function Workflows() {
                 <input type="number" min={0} value={s.minAmount ?? ''} placeholder="luôn áp dụng" onChange={(e) => update(i, { minAmount: e.target.value === '' ? null : Number(e.target.value) })} />
               </label>
             )}
-            {scoped && (
+            {budgetScoped && (
               <>
                 <label>Chỉ khi có dòng NEW
                   <select value={s.onlyNew ? '1' : ''} onChange={(e) => update(i, { onlyNew: !!e.target.value })}>
@@ -345,13 +353,15 @@ export default function Workflows() {
                     {catalog.consultGroups.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}
                   </select>
                 </label>
-                <label>Phòng không có người giữ vai trò
-                  <select value={s.optional ? '1' : ''} onChange={(e) => update(i, { optional: !!e.target.value })}>
-                    <option value="">Chặn gửi duyệt</option>
-                    <option value="1">Bỏ qua bước</option>
-                  </select>
-                </label>
               </>
+            )}
+            {scoped && (
+              <label>Phòng không có người giữ vai trò
+                <select value={s.optional ? '1' : ''} onChange={(e) => update(i, { optional: !!e.target.value })}>
+                  <option value="">Chặn gửi duyệt</option>
+                  <option value="1">Bỏ qua bước</option>
+                </select>
+              </label>
             )}
           </div>
         )}
@@ -373,6 +383,9 @@ export default function Workflows() {
         ))}
       </div>
       <Alerts error={error} msg={msg} />
+      {reviewOptions && !systemApproval && (
+        <div className="alert warn">Đang phê duyệt bằng bản ký, các bước bên dưới chưa áp dụng. Muốn dùng, bấm Sửa ở thẻ cuối và chọn Duyệt trên hệ thống.</div>
+      )}
       {scoped && (
         <div className="card">
           <div className="row">
@@ -414,7 +427,7 @@ export default function Workflows() {
                 </select>
               </label>
             </EndStep>
-          ) : <div className="card step tl-plain"><b>Lập và gửi duyệt</b></div>}
+          ) : <div className="card step tl-plain"><b>{isReview ? 'Gửi hồ sơ và rà soát' : 'Lập và gửi duyệt'}</b></div>}
           </Stop>
           {steps.map((s, i) => (
             <Stop key={s.id} mark={i + 1} after={dropZone(i + 1)}>{stepCard(s, i)}</Stop>
@@ -454,6 +467,23 @@ export default function Workflows() {
                 </label>
               )}
             </EndStep>
+          ) : reviewOptions ? (
+            <EndStep
+              title={systemApproval ? 'Phê duyệt trên hệ thống' : 'Đính bản ký, FAD xác nhận'}
+              role={systemApproval ? 'Đi qua các bước ở trên' : 'Ký ngoài hệ thống'}
+              open={openId === 'approve'}
+              onToggle={() => setOpenId(openId === 'approve' ? null : 'approve')}
+              note={systemApproval
+                ? 'Rà soát đạt thì hồ sơ tự chuyển sang các bước phê duyệt. Bước cuối duyệt xong là hồ sơ được duyệt.'
+                : 'Người đề xuất đính bản đã ký, FAD kiểm tra và xác nhận.'}
+            >
+              <label>Cách phê duyệt
+                <select value={options.approval} onChange={(e) => setOption({ approval: e.target.value })}>
+                  <option value="SIGNED">Đính kèm bản ký</option>
+                  <option value="SYSTEM">Duyệt trên hệ thống</option>
+                </select>
+              </label>
+            </EndStep>
           ) : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
           </Stop>
           <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
@@ -479,7 +509,7 @@ export default function Workflows() {
             <div className="card sim">
               <h3>Chạy thử luồng</h3>
               <label>Giá trị hồ sơ (VND)<input type="number" min={0} value={amount} onChange={(e) => { setAmount(e.target.value); setSim(null); }} placeholder="để trống = không xét số tiền" /></label>
-              {scoped && (
+              {budgetScoped && (
                 <>
                   <label>Hồ sơ có dòng NEW
                     <select value={simNew ? '1' : ''} onChange={(e) => { setSimNew(!!e.target.value); setSim(null); }}>

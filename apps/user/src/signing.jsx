@@ -65,7 +65,8 @@ function ReserveFields({ division, form, set }) {
 }
 
 // review: hồ sơ rà soát (có giá trị ký, giữ chỗ, "Không được duyệt"); không truyền thì là phiếu ngân sách.
-export function ConfirmSigningModal({ path, review, returnOnly, onClose, onDone }) {
+// system: phê duyệt trên hệ thống, không nhập thông tin bản ký; last: bước duyệt cuối, mới giữ chỗ ngân sách.
+export function ConfirmSigningModal({ path, review, returnOnly, system, last, onClose, onDone }) {
   const [form, setForm] = useState({
     decision: returnOnly ? 'RETURN' : 'APPROVE', signer: '', signedDate: '', documentNo: '', reason: '',
     amount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
@@ -75,11 +76,12 @@ export function ConfirmSigningModal({ path, review, returnOnly, onClose, onDone 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const { busy, error, submit } = useSubmit();
   const approving = form.decision === 'APPROVE';
-  const needsReserve = approving && review?.docType === 'TO_TRINH';
-  const needsSourceReason = approving && review && review.docType !== 'TO_TRINH' && !review.source;
+  const final = approving && (!system || last);
+  const needsReserve = final && review?.docType === 'TO_TRINH';
+  const needsSourceReason = final && review && review.docType !== 'TO_TRINH' && !review.source;
   const long = (text) => text.trim().length >= 10;
   const ready = approving
-    ? form.signer.trim() && form.signedDate && form.documentNo.trim()
+    ? (system || (form.signer.trim() && form.signedDate && form.documentNo.trim()))
       && (!needsReserve || (form.lineId ? Number(form.reserveAmount) > 0 : long(form.noReserveReason)))
       && (!needsSourceReason || long(form.noSourceReason))
     : long(form.reason);
@@ -87,9 +89,11 @@ export function ConfirmSigningModal({ path, review, returnOnly, onClose, onDone 
     e.preventDefault();
     if (!ready) return;
     const body = approving ? {
-      decision: form.decision, signer: form.signer.trim(), signedDate: form.signedDate, documentNo: form.documentNo.trim(),
-      reason: form.reason.trim() || null,
-      ...(review ? { amount: form.amount === '' ? null : Number(form.amount) } : {}),
+      decision: form.decision, reason: form.reason.trim() || null,
+      ...(system ? {} : {
+        signer: form.signer.trim(), signedDate: form.signedDate, documentNo: form.documentNo.trim(),
+        ...(review ? { amount: form.amount === '' ? null : Number(form.amount) } : {}),
+      }),
       ...(needsReserve ? (form.lineId
         ? { lineId: Number(form.lineId), reserveAmount: Number(form.reserveAmount) }
         : { noReserveReason: form.noReserveReason.trim() }) : {}),
@@ -101,18 +105,18 @@ export function ConfirmSigningModal({ path, review, returnOnly, onClose, onDone 
     });
   };
   return (
-    <Modal title={returnOnly ? 'Trả lại để sửa' : 'Xác nhận bản ký'} onClose={onClose}>
+    <Modal title={returnOnly ? 'Trả lại để sửa' : system ? 'Phê duyệt hồ sơ' : 'Xác nhận bản ký'} onClose={onClose}>
       <form className="form-grid" onSubmit={save}>
         {!returnOnly && (
           <label className="full">Kết quả
             <select value={form.decision} onChange={(e) => set({ decision: e.target.value })}>
-              <option value="APPROVE">Đã ký duyệt</option>
+              <option value="APPROVE">{system ? 'Phê duyệt' : 'Đã ký duyệt'}</option>
               <option value="RETURN">Trả lại để sửa</option>
               {review && <option value="REJECT">Không được duyệt</option>}
             </select>
           </label>
         )}
-        {approving && (
+        {approving && !system && (
           <>
             <label><span>Người ký<Req /></span><input value={form.signer} maxLength={200} onChange={(e) => set({ signer: e.target.value })} /></label>
             <label><span>Ngày ký<Req /></span><input type="date" value={form.signedDate} onChange={(e) => set({ signedDate: e.target.value })} /></label>
