@@ -66,7 +66,7 @@ export function ReserveFields({ division, form, set }) {
 
 // review: hồ sơ rà soát (có giá trị ký, giữ chỗ, "Không được duyệt"); không truyền thì là phiếu ngân sách.
 // system: phê duyệt trên hệ thống, không nhập thông tin bản ký; last: bước duyệt cuối, mới giữ chỗ ngân sách.
-export function ConfirmSigningModal({ path, review, returnOnly, system, last, actions, onClose, onDone }) {
+export function ConfirmSigningModal({ path, review, returnOnly, system, last, actions, finalCopy, onClose, onDone }) {
   const [form, setForm] = useState({
     decision: returnOnly ? 'RETURN' : 'APPROVE', signer: '', signedDate: '', documentNo: '', reason: '',
     amount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
@@ -76,7 +76,8 @@ export function ConfirmSigningModal({ path, review, returnOnly, system, last, ac
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const { busy, error, submit } = useSubmit();
   const approving = form.decision === 'APPROVE';
-  const final = approving && (!system || last);
+  // Bản ký cuối sau khi đã duyệt: không xét lại ngân sách và tờ trình nguồn.
+  const final = approving && !finalCopy && (!system || last);
   const needsReserve = final && review?.docType === 'TO_TRINH';
   const needsSourceReason = final && review && review.docType !== 'TO_TRINH' && !review.source;
   const long = (text) => text.trim().length >= 10;

@@ -114,7 +114,7 @@ button:disabled { opacity: .5; cursor: default; }
 .type-picks input[type=checkbox] { width: auto; min-height: 0; }
 fieldset { border: 1px solid var(--border-default); border-radius: 8px; display: grid; gap: 8px; justify-items: start; }
 .badge { display: inline-block; margin: 1px 4px 1px 0; padding: 2px 10px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--accent-soft-bg); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.badge.DEPLOYED, .badge.ACTIVE, .badge.APPROVED, .badge.RESOLVED, .badge.DAT, .badge.DA_KY_DUYET, .badge.RM_DONE { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
+.badge.DEPLOYED, .badge.ACTIVE, .badge.APPROVED, .badge.RESOLVED, .badge.DAT, .badge.DA_KY_DUYET, .badge.HOAN_TAT, .badge.RM_DONE { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
 .badge.ROLLED_BACK, .badge.PENDING, .badge.RETURNED, .badge.CHO_NHAN, .badge.CHO_BO_SUNG, .badge.BO_SUNG, .badge.NEED_INFO, .badge.DAT_YEU_CAU, .badge.CHO_KY, .badge.CHO_DUYET, .badge.RM_WAITING, .badge.RM_UNPROVEN { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
 .badge.DEPLOY_FAILED, .badge.REJECTED, .badge.TU_CHOI, .badge.KHONG_DUYET, .badge.RM_BLOCKED { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-line); }
 .badge.RUNNING, .badge.NEW, .badge.OPEN, .badge.IN_PROGRESS, .badge.MOI_NHAN, .badge.DANG_REVIEW, .badge.DANG_XEM, .badge.RM_DOING { background: var(--info-bg); color: var(--info-ink); border-color: var(--info-line); }
@@ -395,6 +395,11 @@ tbody tr.bad, tbody tr.bad:hover { background: var(--bad-bg); }
 .timeline li { margin-bottom: 8px; padding: 6px 10px; border-left: 3px solid var(--border-strong); overflow-wrap: anywhere; }
 .timeline li.internal { border-left-color: var(--warn-ink); background: var(--warn-bg); }
 .timeline li.shared { border-left-color: var(--accent-primary); background: var(--accent-soft-bg); }
+.timeline .reply { margin: 6px 0 0 14px; padding-left: 8px; border-left: 2px solid var(--border-default); }
+.bell-menu .news { display: block; }
+.bell-menu .news small { display: block; color: var(--text-secondary); }
+.bell-menu .news.unread b { color: var(--link); }
+.bell-menu { max-height: 70vh; overflow-y: auto; }
 
 /* Biểu mẫu chia nhóm */
 .form-section { margin: 0; padding: 10px 14px 4px; border: 1px solid var(--border-default); border-radius: var(--radius-md); min-width: 0; }

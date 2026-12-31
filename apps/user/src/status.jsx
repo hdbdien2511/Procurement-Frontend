@@ -23,6 +23,7 @@ export const STATUS_LABEL = {
   CHO_BO_SUNG: 'Chờ bổ sung',
   DAT_YEU_CAU: 'Đạt, chờ ký',
   DA_KY_DUYET: 'Đã duyệt',
+  HOAN_TAT: 'Hoàn tất',
   CHO_DUYET: 'Chờ phê duyệt',
   KHONG_DUYET: 'Không được duyệt',
   CHO_KY: 'Chờ ký',

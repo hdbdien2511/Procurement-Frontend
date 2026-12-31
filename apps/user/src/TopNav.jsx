@@ -34,7 +34,7 @@ function useMenu() {
 }
 
 // tabs: [{ name, groups: [[tiêu đề, [[đường dẫn, nhãn, icon]]]] }]
-export default function TopNav({ tabs, active, crumb, todo, theme, onTheme, onReport, user, roles, account, pending, version, onLogout }) {
+export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme, onTheme, onReport, user, roles, account, pending, version, onLogout }) {
   const [open, toggle, ref, close] = useMenu();
 
   const links = (list) => list.map(([path, label, icon]) => (
@@ -88,7 +88,7 @@ export default function TopNav({ tabs, active, crumb, todo, theme, onTheme, onRe
         <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
       </button>
       <LangSwitch />
-      <Bell items={todo} />
+      <Bell items={todo} news={news} onRead={onRead} />
       <div className="menu-wrap" data-open={open === 'user' || undefined}>
         <button type="button" className="user" aria-expanded={open === 'user'} title="Tài khoản của tôi" onClick={() => toggle('user')}>
           <span className="avatar">{user.fullName.trim().charAt(0)}</span>

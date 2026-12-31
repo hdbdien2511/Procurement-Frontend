@@ -56,6 +56,7 @@ export default function App() {
   const [tasks, setTasks] = useState({ plans: 0, adjustments: 0, suppliers: 0, evaluations: 0 });
   const [reviewPending, setReviewPending] = useState(0);
   const [feedbackPending, setFeedbackPending] = useState(0);
+  const [news, setNews] = useState(null);
   const [reporting, setReporting] = useState(false);
   const [stuck, setStuck] = useState(0);
   const { pathname } = useLocation();
@@ -93,6 +94,14 @@ export default function App() {
       .then((lists) => setReviewPending(new Set(lists.flat().filter((c) => c.needsMyAction).map((c) => c.id)).size))
       .catch(() => setReviewPending(0));
   }, [user, pathname]);
+
+  const loadNews = useCallback(() => {
+    const reviews = user && can('review.submit', 'review.submit_contract', 'review.finance', 'review.legal', 'review.coordinate', 'review.audit', 'review.confirm', 'review.confirm_contract', 'review_case.approve');
+    if (!reviews) return setNews(null);
+    return api('/review/notifications').then(setNews).catch(() => setNews(null));
+  }, [user]);
+  useEffect(() => { loadNews(); }, [loadNews, pathname]);
+  const readNews = (id) => api('/review/notifications/read', { method: 'POST', body: { id } }).then(loadNews).catch(() => {});
 
   useEffect(() => {
     if (!user) {
@@ -221,7 +230,7 @@ export default function App() {
         tabs={tabs}
         active={match?.[0]}
         crumb={crumb}
-        todo={todo}
+        todo={todo} news={news} onRead={readNews}
         theme={theme}
         onTheme={toggleTheme}
         onReport={() => setReporting(true)}

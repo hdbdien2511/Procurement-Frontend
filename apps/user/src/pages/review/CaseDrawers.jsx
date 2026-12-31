@@ -49,23 +49,3 @@ export function CaseAuditDrawer({ item, steps, onClose }) {
     </Modal>
   );
 }
-
-export function DiscussionDrawer({ item, onClose, children }) {
-  return (
-    <Modal title="Trao đổi" drawer onClose={onClose}>
-      <div className="talk">
-        {!item.messages.length && <p className="muted">Chưa có trao đổi.</p>}
-        <ol className="timeline">
-          {item.messages.map((m) => (
-            <li key={m.id} className={m.visibility === 'SHARED' ? 'shared' : 'internal'}>
-              <b>{m.authorName}</b> <span className={`badge ${m.visibility === 'SHARED' ? 'NEW' : 'PENDING'}`}>{m.visibility === 'SHARED' ? 'Đã chia sẻ' : 'Nội bộ'}</span>
-              <small>{CHANNEL_LABEL[m.channel] || m.channel} · {dateTime(m.createdAt)}</small>
-              <div className="pre">{m.body}</div>
-            </li>
-          ))}
-        </ol>
-        {children}
-      </div>
-    </Modal>
-  );
-}

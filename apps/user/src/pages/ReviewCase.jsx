@@ -10,7 +10,8 @@ import { ConfirmSigningModal, SignedUploadModal } from '../signing';
 import ExternalApproval from '../external';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, Modal, Req, Skeleton } from '../ui';
-import { CaseAuditDrawer, DiscussionDrawer } from './review/CaseDrawers';
+import { CaseAuditDrawer } from './review/CaseDrawers';
+import Discussion from './review/Discussion';
 import DocumentBox from './plan/DocumentBox';
 import { notify } from '../notify';
 import CompareModal from './review/CompareModal';
@@ -44,16 +45,19 @@ function UploadModal({ item, review, limits, initialFiles = [], related: toRelat
   const [extra, setExtra] = useState(toRelated ? initialFiles : []);
   const [note, setNote] = useState('');
   const [basedOnRound, setRound] = useState(item.round);
+  const [closing, setClosing] = useState([]);
   const { busy, error, submit } = useSubmit();
+  // Chuỗi còn mở do mình mở: đóng luôn khi nộp bản đã sửa.
+  const mine = item.messages.filter((m) => m.canResolve && m.status === 'OPEN');
   const all = [...files, ...extra];
-  const ready = all.length > 0 && !checkFiles(all, limits);
+  const ready = all.length > 0 && !checkFiles(all, limits) && note.trim().length >= 5;
   const save = (e) => {
     e.preventDefault();
     void submit(async () => {
       const encoded = (await encodeFiles(all)).map((f, i) => (review ? f : { ...f, related: i >= files.length }));
       await api(`/review/cases/${item.id}/${review ? 'review-files' : 'versions'}`, {
         method: 'POST',
-        body: review ? { files: encoded, basedOnRound } : { files: encoded, note: note.trim() || null },
+        body: { files: encoded, note: note.trim(), resolveIds: closing, ...(review ? { basedOnRound } : {}) },
       });
       onDone(review ? 'Đã tải bản góp ý (nội bộ).' : 'Đã nộp bản mới. Các kết luận của vòng trước hết hiệu lực.');
     });
@@ -69,15 +73,29 @@ function UploadModal({ item, review, limits, initialFiles = [], related: toRelat
             <FilePicker limits={limits} files={extra} onChange={setExtra} />
           </>
         )}
-        {review ? (
+        {review && (
           <label className="full">Góp ý dựa trên bộ tệp của vòng
             <select value={basedOnRound} onChange={(e) => setRound(Number(e.target.value))}>
               {Array.from({ length: item.round }, (_, i) => item.round - i).map((r) => <option key={r} value={r}>Vòng {r}</option>)}
             </select>
           </label>
-        ) : <label className="full">Ghi chú<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>}
+        )}
+        <label className="full"><span>Đã sửa gì, còn lưu ý gì<Req /></span><textarea rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        {mine.length > 0 && (
+          <div className="full">
+            <h4>Góp ý còn mở đã xử lý xong trong bản này</h4>
+            <div className="checks">
+              {mine.map((m) => (
+                <button type="button" key={m.id} className={`check ${closing.includes(m.id) ? 'on' : ''}`} aria-pressed={closing.includes(m.id)}
+                  onClick={() => setClosing(closing.includes(m.id) ? closing.filter((x) => x !== m.id) : [...closing, m.id])}>
+                  {m.body.slice(0, 80)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="full"><Alerts error={error} /></div>
-        <Actions busy={busy} disabled={!ready} why="Chọn tệp hợp lệ trước khi tải lên." onClose={onClose} label="Tải lên" />
+        <Actions busy={busy} disabled={!ready} why="Chọn tệp hợp lệ và ghi một dòng đã sửa gì trước khi tải lên." onClose={onClose} label="Tải lên" />
       </form>
     </Modal>
   );
@@ -205,7 +223,7 @@ function AssignModal({ part, onClose, onDone }) {
 
 // round được chốt lúc mở hộp thoại: máy chủ trả 409 nếu hồ sơ đã sang vòng mới.
 function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
-  const [form, setForm] = useState({ result: '', templateId: '', reason: '', fileIds: [] });
+  const [form, setForm] = useState({ result: '', templateId: '', reason: '', fileIds: [], summary: '' });
   const [templates, setTemplates] = useState([]);
   const [preview, setPreview] = useState(null);
   const { busy, error, submit } = useSubmit();
@@ -216,7 +234,7 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
 
   const matching = templates.filter((t) => t.active && t.result === form.result && (!t.docType || t.docType === item.docType));
   const returnable = item.files.filter((f) => f.kind === 'REVIEWER');
-  const ready = form.result && (form.result === 'DAT' || form.reason.trim().length >= 10);
+  const ready = form.result && (form.result === 'DAT' || form.reason.trim().length >= 10) && (!item.needsSummary || form.summary.trim().length >= 5);
   // Đổi nội dung thì phải xem trước lại.
   const change = (patch) => { setForm({ ...form, ...patch }); setPreview(null); };
   const body = () => ({
@@ -224,6 +242,7 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
     reason: form.reason.trim(),
     templateId: matching.find((t) => String(t.id) === form.templateId)?.id ?? null,
     fileIds: form.fileIds,
+    summary: form.summary.trim() || null,
   });
   const call = (action, payload, then) => submit(async () => {
     try {
@@ -260,6 +279,9 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
           <span>{form.result === 'DAT' ? 'Nhận xét' : <>Lý do / yêu cầu (tối thiểu 10 ký tự)<Req /></>}</span>
           <textarea rows={4} value={form.reason} onChange={(e) => change({ reason: e.target.value })} />
         </label>
+        {item.needsSummary && (
+          <label className="full"><span>Bạn đã lưu tệp sửa: ghi một dòng đã sửa gì, còn lưu ý gì<Req /></span><input value={form.summary} maxLength={2000} onChange={(e) => change({ summary: e.target.value })} /></label>
+        )}
         {returnable.length > 0 && (
           <div className="full">
             <h4>Tệp trả về cho người đề xuất (sẽ được chia sẻ)</h4>
@@ -282,36 +304,6 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
         <Actions busy={busy} disabled={!ready} why="Chọn kết quả; nếu không đạt thì ghi lý do tối thiểu 10 ký tự." onClose={onClose} label={preview ? 'Xác nhận kết luận' : 'Xem trước'} />
       </form>
     </Modal>
-  );
-}
-
-function CommentBox({ item, isRequester, onDone, onError }) {
-  const [body, setBody] = useState('');
-  const [visibility, setVisibility] = useState('INTERNAL');
-  const { busy, error, submit } = useSubmit();
-  const send = (e) => {
-    e.preventDefault();
-    onError('');
-    void submit(async () => {
-      await api(`/review/cases/${item.id}/comments`, { method: 'POST', body: { body: body.trim(), visibility: isRequester ? 'SHARED' : visibility } });
-      setBody('');
-      onDone('Đã gửi góp ý.');
-    });
-  };
-  return (
-    <form className="form-grid" onSubmit={send}>
-      <label className="full">Góp ý mới<textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} /></label>
-      {!isRequester && (
-        <label>Người được xem
-          <select value={visibility} onChange={(e) => setVisibility(e.target.value)}>
-            <option value="INTERNAL">Nội bộ (người đề xuất không thấy)</option>
-            <option value="SHARED">Chia sẻ với người đề xuất</option>
-          </select>
-        </label>
-      )}
-      <div className="full"><Alerts error={error} /></div>
-      <div className="full form-actions"><button type="submit" disabled={busy || !body.trim()} data-why="Nhập nội dung góp ý.">Gửi góp ý</button></div>
-    </form>
   );
 }
 
@@ -399,6 +391,12 @@ function CaseView({ id }) {
     const app = /\.xlsx$/i.test(f.name) ? 'ms-excel' : 'ms-word';
     window.location.href = `${app}:ofe|u|${window.location.origin}${link.path}`;
   };
+  // Nhận việc rồi mở luôn tệp Word cần rà soát; người khác đang giữ tệp thì được báo.
+  const claimAndOpen = (p) => run(async () => {
+    await api(`/review/parts/${p.id}/claim`, { method: 'POST' });
+    const doc = item.files.filter((f) => f.kind === 'REQUESTER' && !f.related && f.canEditWord).sort((a, b) => b.round - a.round || b.id - a.id)[0];
+    if (doc) await editInWord(doc);
+  }, 'Đã nhận việc.');
   const version = (f) => ({ id: f.id, label: `${f.versionLabel} · ${f.name} (${f.uploadedByName})`, load: serverFile(`/review/files/${f.id}`) });
   const words = item.files.filter((f) => /\.docx$/i.test(f.name));
   const move = (f) => run(() => api(`/review/cases/${item.id}/files/${f.id}/related`, { method: 'POST', body: { related: !f.related } }), 'Đã chuyển tệp.');
@@ -462,6 +460,9 @@ function CaseView({ id }) {
           {item.status === 'CHO_DUYET' && (
             <div className="notice"><b>Chờ phê duyệt:</b><span>Hồ sơ đã đạt rà soát, đang phê duyệt trên hệ thống.</span></div>
           )}
+          {item.finalCopy && (
+            <div className="notice"><b>Chờ bản ký cuối:</b><span>{item.signedFiles ? 'Đã đính bản ký, chờ FAD xác nhận.' : 'Hợp đồng đã được duyệt. Đính bản đã ký với nhà cung cấp để hoàn tất.'}</span></div>
+          )}
           {item.status === 'DAT_YEU_CAU' && (
             <div className="notice">
               <b>Chờ ký:</b>
@@ -487,7 +488,7 @@ function CaseView({ id }) {
                   <small>Người phụ trách: {p.assigneeName || 'chưa phân công'} · Hạn: {dateTime(p.dueAt)}</small>
                 </div>
                 <span className="row-actions">
-                  {p.canClaim && <button className="outline" onClick={() => void run(() => api(`/review/parts/${p.id}/claim`, { method: 'POST' }), 'Đã nhận việc.')}>Nhận việc</button>}
+                  {p.canClaim && <button className="outline" onClick={() => void claimAndOpen(p)}>Nhận & Mở</button>}
                   {p.canAssign && <button className="outline" onClick={open('assign', { part: p })}>Phân công</button>}
                   {p.canDecide && <button onClick={open('decide', { part: p, round: item.round })}>Kết luận</button>}
                 </span>
@@ -552,23 +553,19 @@ function CaseView({ id }) {
               {can.merge && <button className="outline" onClick={open('merge')}>Gộp hồ sơ</button>}
               {can.reopen && <button className="outline" onClick={open('reopen')}>Mở lại</button>}
               {can.withdraw && <button className="danger" onClick={open('withdraw')}><Icon name="undo" size={16} />Rút hồ sơ</button>}
-              <button type="button" className="outline" onClick={() => setDrawer('talk')}><Icon name="message" size={16} />{`Trao đổi (${item.messages.length})`}</button>
+              <button type="button" className="outline" onClick={() => setDrawer('talk')}><Icon name="message" size={16} />{`Trao đổi (${item.messages.length})`}{item.messages.some((m) => m.status === 'OPEN') && <span className="badge PENDING">{`${item.messages.filter((m) => m.status === 'OPEN').length} còn mở`}</span>}</button>
             </div>
           </div>
         </div>
       </div>
 
       {drawer === 'audit' && <CaseAuditDrawer item={item} steps={steps} onClose={closeDrawer} />}
-      {drawer === 'talk' && (
-        <DiscussionDrawer item={item} onClose={closeDrawer}>
-          {can.comment && <CommentBox item={item} isRequester={isRequester} onDone={(ok) => { setMsg(ok); load(); }} onError={setError} />}
-        </DiscussionDrawer>
-      )}
+      {drawer === 'talk' && <Discussion item={item} isRequester={isRequester} onClose={closeDrawer} onChanged={(ok) => { setMsg(ok); load(); }} />}
 
       {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} related={dialog.related} />}
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} review />}
-      {dialog?.type === 'signedFiles' && <SignedUploadModal path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} initialFiles={dialog.files} onClose={close} onDone={done} />}
-      {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} onClose={close} onDone={done} />}
+      {dialog?.type === 'signedFiles' && <SignedUploadModal done={item.finalCopy ? 'Đã đính bản ký cuối, chờ FAD xác nhận.' : undefined} path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} initialFiles={dialog.files} onClose={close} onDone={done} />}
+      {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} finalCopy={item.finalCopy} actions={item.finalCopy ? ['APPROVE'] : undefined} onClose={close} onDone={done} />}
       {dialog?.type === 'approve' && <ConfirmSigningModal path={`/review/cases/${item.id}/approval`} review={item} system last={item.lastApprovalStep} actions={item.approvalActions} onClose={close} onDone={done} />}
       {dialog?.type === 'removeFile' && (
         <ReasonModal title="Xóa tệp" note={`Tệp "${dialog.file.name}" sẽ không còn trong hồ sơ. Hệ thống vẫn lưu vết người xóa và thời điểm.`} path={`/review/cases/${item.id}/files/${dialog.file.id}/remove`} needReason={false} okLabel="Xóa tệp" ok="Đã xóa tệp." onClose={close} onDone={done} />

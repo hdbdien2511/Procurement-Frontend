@@ -39,7 +39,7 @@ export default function SubmissionFormColumn({ form, setForm, docTypes, contract
               </select>
             </label>
           )}
-          {linked && linked.status !== 'DA_KY_DUYET' && (
+          {linked && linked.status !== 'DA_KY_DUYET' && linked.status !== 'HOAN_TAT' && (
             <div className="full alert warn">Tờ trình chưa được ký duyệt. Hợp đồng vẫn rà soát song song được, nhưng chỉ ký sau khi tờ trình được duyệt.</div>
           )}
           <label className="full"><span>Tiêu đề hồ sơ (5 đến 250 ký tự)<Req /></span>
