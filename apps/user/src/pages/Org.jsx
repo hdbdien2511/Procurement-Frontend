@@ -31,7 +31,7 @@ export default function Org() {
   };
 
   const open = (row) => { setError(''); setMsg(''); setForm(row); };
-  const payload = (row) => ({ name: row.name, active: row.active, groupName: row.groupName || null, costCodes: row.costCodes || [] });
+  const payload = (row) => ({ name: row.name, active: row.active, groupName: row.groupName || null, costCodes: row.costCodes || [], budgetControl: row.budgetControl ?? true });
 
   const save = (e) => {
     e.preventDefault();
@@ -79,6 +79,7 @@ export default function Org() {
             { key: 'code', label: 'Mã' },
             { key: 'name', label: 'Tên Phòng ban' },
             { key: 'groupName', label: 'Khối', value: (r) => r.groupName || '' },
+            { key: 'budgetControl', label: 'Lập ngân sách', value: (r) => (r.budgetControl ? 'Có' : 'Không') },
             { key: 'costCodes', label: 'Mã chi phí', value: (r) => (r.costCodes?.length ? r.costCodes.join(', ') : 'Mọi mã') },
             {
               key: 'active',
@@ -115,6 +116,11 @@ export default function Org() {
                     {(data?.groups || []).map((g) => <option key={g} value={g}>{g}</option>)}
                   </select>
                 </label>
+                <div className="checks">
+                  <button type="button" className={`check ${form.budgetControl ?? true ? 'on' : ''}`} aria-pressed={form.budgetControl ?? true} onClick={() => setForm({ ...form, budgetControl: !(form.budgetControl ?? true) })}>
+                    Thuộc phạm vi lập ngân sách
+                  </button>
+                </div>
                 <div className="full">
                   <h4>Mã chi phí của Phòng ban</h4>
                   <small>Không chọn mã nào thì Phòng ban dùng được mọi mã.</small>

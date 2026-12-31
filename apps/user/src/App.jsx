@@ -14,6 +14,7 @@ import Adjustments from './pages/Adjustments';
 import AdminUsers from './pages/AdminUsers';
 import Announcements from './pages/Announcements';
 import AuditLog from './pages/AuditLog';
+import BudgetCycles from './pages/BudgetCycles';
 import Catalog from './pages/Catalog';
 import Delegations from './pages/Delegations';
 import Deploy from './pages/Deploy';
@@ -118,6 +119,7 @@ export default function App() {
   const sections = [
     ['Ngân sách', [
       ['/dashboard', 'Tổng quan ngân sách', 'grid', canControl, <Dashboard />],
+      ['/budget-cycles', 'Kỳ ngân sách', 'history', can('budget_cycle.manage'), <BudgetCycles />],
       ['/import', 'Nạp từ Excel', 'upload', can('budget_plan.import'), <Import />],
       ['/plans', 'Lập và duyệt phiếu', 'file', canBudget, <Plans />],
       ['/consolidation', 'Tổng hợp và áp dụng', 'list', canBudget, <Consolidation />],

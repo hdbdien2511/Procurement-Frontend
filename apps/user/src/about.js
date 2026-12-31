@@ -31,6 +31,7 @@ export const SCREEN_ABOUT = {
   '/dashboard': 'Xem nhanh cả công ty đã dùng bao nhiêu ngân sách.',
   '/import': 'Đưa ngân sách từ file Excel theo mẫu vào hệ thống.',
   '/plans': 'Danh sách phiếu dự toán của từng Phòng ban theo năm.',
+  '/budget-cycles': 'Đặt hạn, ngưỡng giải trình cho từng năm và nạp thực chi làm số so sánh.',
   '/consolidation': 'Cộng dự toán mọi Phòng ban, biết đơn vị nào chưa nộp.',
   '/control': 'Mỗi dòng ngân sách còn lại bao nhiêu.',
   '/adjustments': 'Xin bổ sung, chuyển tiền giữa hai dòng, hoặc giảm ngân sách.',
