@@ -42,6 +42,7 @@ import ReviewNew from './pages/ReviewNew';
 import ReviewQueue from './pages/ReviewQueue';
 import ReviewTemplates from './pages/ReviewTemplates';
 import ReviewRules from './pages/ReviewRules';
+import ReviewValue from './pages/ReviewValue';
 import Roles from './pages/Roles';
 import SupplierLists from './pages/SupplierLists';
 import Suppliers from './pages/Suppliers';
@@ -152,6 +153,7 @@ export default function App() {
     ['Rà soát hồ sơ', [
       ['/review', 'Hồ sơ của tôi', 'file', can('review.submit', 'review.submit_contract'), <ReviewMine />],
       ['/review/queue', 'Hàng chờ rà soát', 'check', canQueue, <ReviewQueue />],
+      ['/review/value', 'Giá trị rà soát', 'list', can('review.coordinate', 'review.audit'), <ReviewValue />],
       ['/review/rules', 'Quy tắc rà soát', 'list', can('review.coordinate'), <ReviewRules />],
       ['/review/templates', 'Cấu hình mẫu thư', 'list', can('review.coordinate'), <ReviewTemplates />],
       ['/review/mail', 'Thư (giả lập)', 'mail', can('review.coordinate'), <ReviewMail />],

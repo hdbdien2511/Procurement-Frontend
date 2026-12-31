@@ -3,6 +3,7 @@ import { api } from '../api';
 import { ask } from '../dialog';
 import { docLabel, useMeta, useSubmit } from '../review';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import RuleSuggestions from './review/RuleSuggestions';
 
 export const LEVELS = { BLOCK: ['Chặn', 'REJECTED'], WARN: ['Cảnh báo', 'PENDING'], SUGGEST: ['Gợi ý', 'DRAFT'] };
 const CHECKS = {
@@ -90,6 +91,7 @@ export default function ReviewRules() {
   const [item, setItem] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [saved, setSaved] = useState(0);
   const meta = useMeta(setError);
   const close = useCallback(() => setItem(null), []);
 
@@ -106,10 +108,25 @@ export default function ReviewRules() {
     try {
       await api(`/review/rules/${rule.id}`, { method: 'DELETE' });
       setMsg('Đã xóa quy tắc.');
+      setSaved((n) => n + 1);
       load();
     } catch (e) {
       setError(e.message);
     }
+  };
+
+  // Đề xuất mở sẵn biểu mẫu, người điều phối đọc lại rồi mới lưu.
+  const use = (s) => {
+    if (s.type === 'NOISY') {
+      const rule = rows.find((r) => r.code === s.code);
+      if (rule) open(rule);
+      return;
+    }
+    const next = rows.filter((r) => /^S\d+$/.test(r.code)).reduce((n, r) => Math.max(n, Number(r.code.slice(1))), 0) + 1;
+    open({
+      ...EMPTY, code: `S${next}`, area: 'Đề xuất từ rà soát', docTypes: ['HOP_DONG', 'PHU_LUC'], checkType: s.type, keywords: s.phrase,
+      title: s.type === 'FORBID' ? `Có nội dung "${s.phrase}"` : `Thiếu nội dung "${s.phrase}"`,
+    });
   };
 
   const types = (r) => (r.docTypes.length ? r.docTypes.map((c) => docLabel(meta, c)).join(', ') : 'Mọi loại');
@@ -136,6 +153,7 @@ export default function ReviewRules() {
         <button type="button" onClick={() => open(EMPTY)}>Thêm quy tắc</button>
       </PageHead>
       <Alerts error={error} msg={msg} />
+      <RuleSuggestions version={saved} onUse={use} />
       <DataTable columns={columns} rows={rows} exportName="quy-tac-ra-soat" actions={(r) => (
         <>
           <button className="outline" onClick={() => open(r)}>Sửa</button>
@@ -148,7 +166,7 @@ export default function ReviewRules() {
           areas={[...new Set(rows.map((r) => r.area))]}
           meta={meta}
           onClose={close}
-          onDone={() => { setItem(null); setMsg('Đã lưu quy tắc.'); load(); }}
+          onDone={() => { setItem(null); setMsg('Đã lưu quy tắc.'); setSaved((n) => n + 1); load(); }}
         />
       )}
     </>
