@@ -1105,7 +1105,6 @@ export default {
   "Chuyển xuống": "Move down",
   "Xóa bước": "Delete step",
   "Hoàn tất phê duyệt": "Complete approval",
-  "Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.": "Always applies: the creator cannot control or approve; one person cannot perform two steps on the same record.",
   "Sơ đồ theo số tiền (VND)": "Diagram by amount (VND)",
   "Thiếu bước Phê duyệt": "Missing an Approval step",
   "Tài chính": "Finance",
@@ -2517,4 +2516,5 @@ export default {
   "Được": "Allowed",
   "Không có bước Phê duyệt nào luôn áp dụng: có hồ sơ chỉ qua bước Kiểm soát, hoặc không gửi duyệt được vì không còn bước nào.": "No approval step always applies: some records only pass control steps, or cannot be submitted because no step is left.",
   "Bước \"{0}\": người được chỉ định đã ở bước trước mà chưa bật duyệt tiếp, hồ sơ sẽ kẹt ở bước này.": "Step \"{0}\": the named person is on an earlier step and may not approve again, records will get stuck here.",
+  "Mặc định người lập không tự xử lý bước duyệt và một người không làm hai bước của cùng hồ sơ. Đổi được trong từng bước.": "By default the preparer cannot act on approval steps and one person cannot handle two steps of a record. Change this on each step.",
 };

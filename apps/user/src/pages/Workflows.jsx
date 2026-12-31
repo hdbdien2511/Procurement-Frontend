@@ -583,7 +583,7 @@ export default function Workflows() {
             ? <div className="card step tl-plain"><b>Đính bản ký, FAD xác nhận</b><span className="tl-role">Chưa có bước phê duyệt: rà soát đạt thì trình ký, đính bản ký, FAD xác nhận.</span></div>
             : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
           </Stop>
-          <p className="muted">Luôn áp dụng: người lập không kiểm soát, không phê duyệt; một người không làm hai bước của cùng hồ sơ.</p>
+          <p className="muted">Mặc định người lập không tự xử lý bước duyệt và một người không làm hai bước của cùng hồ sơ. Đổi được trong từng bước.</p>
         </div>
 
         <aside className="builder-side">
