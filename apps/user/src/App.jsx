@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SCREEN_ABOUT } from './about';
 import { api } from './api';
-import logo from './assets/hsc-logo.png';
 import { useAuth } from './auth';
-import LangSwitch from './LangSwitch';
 import { Icon } from './icons';
 import { ROLE_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
-import Bell from './Bell';
+import TopNav from './TopNav';
 import BudgetGuide, { canBudgetGuide } from './pages/BudgetGuide';
 import MyAccess from './pages/MyAccess';
 import { COMMIT } from './version';
@@ -46,11 +44,8 @@ import Suppliers from './pages/Suppliers';
 import Workflows from './pages/Workflows';
 import WorkflowOverview from './pages/WorkflowOverview';
 
-const COLLAPSE_KEY = 'navCollapsed';
-
 export default function App() {
   const { user, loading, logout, can } = useAuth();
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const [theme, toggleTheme] = useTheme();
   const [notices, setNotices] = useState([]);
   const [tasks, setTasks] = useState({ plans: 0, adjustments: 0, suppliers: 0, evaluations: 0 });
@@ -171,78 +166,70 @@ export default function App() {
   const myAccess = ['/my-access', 'Tài khoản của tôi', 'lock', true, <MyAccess sections={sections} />];
   const items = [...sections.flatMap(([, list]) => list), myAccess];
   // Lấy đường dẫn khớp dài nhất vì '/review' là tiền tố của '/review/queue'.
+  const match = items.filter(([path]) => pathname.startsWith(path)).sort((a, b) => b[0].length - a[0].length)[0];
+  const isDetail = pathname.startsWith('/review/cases/') || /^\/plans\/./.test(pathname);
   const title = pathname.startsWith('/review/cases/')
     ? 'Chi tiết hồ sơ rà soát'
-    : pathname === '/review/new' ? 'Gửi hồ sơ rà soát' : items.filter(([path]) => pathname.startsWith(path)).sort((a, b) => b[0].length - a[0].length)[0]?.[1] || 'eProcurement';
+    : pathname === '/review/new' ? 'Gửi hồ sơ rà soát' : match?.[1] || 'eProcurement';
 
-  const toggle = () => {
-    localStorage.setItem(COLLAPSE_KEY, collapsed ? '0' : '1');
-    setCollapsed(!collapsed);
-  };
+  // Tab trên cùng gom các nhóm ở trên; "Tổng quan" đứng riêng, "Hỗ trợ" nằm trong menu tài khoản.
+  const all = Object.fromEntries(sections);
+  const dashboard = all['Ngân sách']?.filter(([path]) => path === '/dashboard') || [];
+  const tabs = [
+    ['Tổng quan', [['Tổng quan', dashboard]]],
+    ['Ngân sách', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')], ['Theo dõi chi tiêu', all['Theo dõi chi tiêu']]]],
+    ['Nhà cung cấp', [['Nhà cung cấp', all['Nhà cung cấp']]]],
+    ['Rà soát hồ sơ', [['Rà soát hồ sơ', all['Rà soát hồ sơ']]]],
+    ['Cấu hình', [['Cấu hình nghiệp vụ', all['Cấu hình nghiệp vụ']]]],
+    ['Hệ thống', [['Hệ thống', all['Hệ thống']]]],
+  ]
+    .map(([name, groups]) => ({ name, groups: groups.filter(([, list]) => list?.length) }))
+    .filter((t) => t.groups.length);
+
+  const tab = tabs.find((t) => t.groups.some(([, list]) => list.some(([path]) => path === match?.[0])));
+  const crumb = !isDetail && (
+    <>
+      {tab && tab.name !== title && <><span>{tab.name}</span><span aria-hidden="true">/</span></>}
+      <b>{title}</b>
+    </>
+  );
 
   return (
-    <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
-      <aside className="sidebar">
-        <div className="brand">
-          <img src={logo} alt="HSC" />
-          <span>eProcurement<small>Mua sắm HSC</small></span>
+    <div className="shell">
+      <TopNav
+        tabs={tabs}
+        active={match?.[0]}
+        crumb={crumb}
+        todo={todo}
+        theme={theme}
+        onTheme={toggleTheme}
+        onReport={() => setReporting(true)}
+        user={user}
+        roles={user.roles.map((r) => ROLE_LABEL[r] || r).join(', ')}
+        account={[myAccess, ...(all['Hỗ trợ'] || [])]}
+        pending={feedbackPending}
+        version={!isBusiness && <small className="version">Bản {COMMIT}<br />Build {__BUILD_DATE__}</small>}
+        onLogout={() => void logout()}
+      />
+      <main>
+        {crumb && <div className="crumbs page-crumbs">{crumb}</div>}
+        {notices.map((n) => (
+          <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
+        ))}
+        <BudgetGuide path={pathname} allowed={items.map(([path]) => path)} />
+        {/* Trang ngân sách đã có thanh hướng dẫn riêng ở trên. */}
+        {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
+        <div className="page" key={pathname}>
+          <Routes>
+            {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
+            {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
+            {can('review.submit', 'review.submit_contract') && <Route path="/review/new" element={<ReviewNew />} />}
+            {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
+            <Route path="/password" element={<Navigate to="/my-access" replace />} />
+            <Route path="*" element={<Navigate to={items[0][0]} replace />} />
+          </Routes>
         </div>
-        <nav>
-          {sections.map(([name, all]) => [name, name === 'Hỗ trợ' ? [...all, myAccess] : all]).map(([name, list]) => (
-            <div key={name} className="nav-group">
-              <h4>{name}</h4>
-              {list.map(([path, label, icon]) => (
-                <NavLink key={path} to={path} end={path === '/review'} className="nav-item" title={label}>
-                  <Icon name={icon} size={18} /><span>{label}</span>
-                  {path === '/feedback' && feedbackPending > 0 && <span className="count">{feedbackPending}</span>}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
-        {!isBusiness && <small className="version">Bản {COMMIT}<br />Build {__BUILD_DATE__}</small>}
-        <button className="nav-item toggle" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}>
-          <Icon name="panel" size={18} /><span>Thu gọn menu</span>
-        </button>
-      </aside>
-
-      <div className="content">
-        <header className="topbar">
-          <strong className="title">{title}</strong>
-          <button type="button" className="outline" onClick={() => setReporting(true)}><Icon name="bug" size={16} /> Báo lỗi</button>
-          <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}>
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-          </button>
-          <LangSwitch />
-          <Bell items={todo} />
-          <Link className="user" to="/my-access" title="Tài khoản của tôi">
-            <span className="avatar">{user.fullName.trim().charAt(0)}</span>
-            <span>
-              {user.fullName.replace(/\s*\(.*\)$/, '')}
-              <small>{user.roles.map((r) => ROLE_LABEL[r] || r).join(', ')}</small>
-            </span>
-          </Link>
-          <button type="button" className="icon-btn" onClick={() => void logout()} title="Đăng xuất" aria-label="Đăng xuất"><Icon name="logout" /></button>
-        </header>
-        <main>
-          {notices.map((n) => (
-            <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
-          ))}
-          <BudgetGuide path={pathname} allowed={items.map(([path]) => path)} />
-          {/* Trang ngân sách đã có thanh hướng dẫn riêng ở trên. */}
-          {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
-          <div className="page" key={pathname}>
-            <Routes>
-              {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
-              {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
-              {can('review.submit', 'review.submit_contract') && <Route path="/review/new" element={<ReviewNew />} />}
-              {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
-              <Route path="/password" element={<Navigate to="/my-access" replace />} />
-              <Route path="*" element={<Navigate to={items[0][0]} replace />} />
-            </Routes>
-          </div>
-        </main>
-      </div>
+      </main>
       {reporting && <ReportBug page={pathname} onClose={closeReport} />}
     </div>
   );

@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import logo from './assets/hsc-logo.png';
+import Bell from './Bell';
+import { Icon } from './icons';
+import LangSwitch from './LangSwitch';
+
+// Một menu thả xuống mở tại một thời điểm; đóng khi bấm ngoài, Esc hoặc đổi trang.
+function useMenu() {
+  const [open, setOpen] = useState(null);
+  const ref = useRef(null);
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(null), [pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => { if (!ref.current.contains(e.target)) setOpen(null); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(null); };
+    document.addEventListener('mousedown', outside);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', outside);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return [open, (name) => setOpen(open === name ? null : name), ref, () => setOpen(null)];
+}
+
+// tabs: [{ name, groups: [[tiêu đề, [[đường dẫn, nhãn, icon]]]] }]
+export default function TopNav({ tabs, active, crumb, todo, theme, onTheme, onReport, user, roles, account, pending, version, onLogout }) {
+  const [open, toggle, ref, close] = useMenu();
+
+  const links = (list) => list.map(([path, label, icon]) => (
+    <Link key={path} to={path} onClick={close} className={path === active ? 'on' : ''} aria-current={path === active ? 'page' : undefined}>
+      <Icon name={icon} size={16} /><span>{label}</span>
+    </Link>
+  ));
+  const group = ([title, list]) => (
+    <div key={title} className="menu-group">
+      <h4>{title}</h4>
+      {links(list)}
+    </div>
+  );
+  const isOn = (groups) => groups.some(([, list]) => list.some(([path]) => path === active));
+
+  return (
+    <header className="topbar" ref={ref}>
+      <Link className="brand" to="/" aria-label="HSC eProcurement">
+        <img src={logo} alt="HSC" />
+        <span>eProcurement</span>
+      </Link>
+      <span className="bar-crumbs">{crumb}</span>
+
+      <nav className="top-tabs" aria-label="Điều hướng chính">
+        {tabs.map(({ name, groups }) => {
+          const list = groups.flatMap(([, items]) => items);
+          if (list.length === 1) {
+            return <Link key={name} to={list[0][0]} className={`top-tab ${isOn(groups) ? 'on' : ''}`}>{name}</Link>;
+          }
+          return (
+            <div key={name} className="menu-wrap">
+              <button type="button" className={`top-tab ${isOn(groups) ? 'on' : ''}`} aria-expanded={open === name} onClick={() => toggle(name)}>
+                {name}<Icon name="down" size={12} />
+              </button>
+              {open === name && <div className="menu">{groups.length > 1 ? groups.map(group) : links(list)}</div>}
+            </div>
+          );
+        })}
+      </nav>
+
+      <div className="menu-wrap nav-burger">
+        <button type="button" className="icon-btn" aria-expanded={open === '*'} aria-label="Mở menu" title="Mở menu" onClick={() => toggle('*')}>
+          <Icon name="list" />
+        </button>
+        {open === '*' && <div className="menu">{tabs.flatMap((t) => t.groups).map(group)}</div>}
+      </div>
+
+      <span className="spacer" />
+      <button type="button" className="icon-btn" onClick={onReport} aria-label="Báo lỗi" title="Báo lỗi"><Icon name="bug" /></button>
+      <button type="button" className="icon-btn" onClick={onTheme} aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}>
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+      </button>
+      <LangSwitch />
+      <Bell items={todo} />
+      <div className="menu-wrap">
+        <button type="button" className="user" aria-expanded={open === 'user'} title="Tài khoản của tôi" onClick={() => toggle('user')}>
+          <span className="avatar">{user.fullName.trim().charAt(0)}</span>
+          <span className="who-text">
+            {user.fullName.replace(/\s*\(.*\)$/, '')}
+            <small>{roles}</small>
+          </span>
+          {pending > 0 && <span className="count">{pending}</span>}
+        </button>
+        {open === 'user' && (
+          <div className="menu right">
+            <div className="menu-head"><b>{user.fullName}</b><small>{roles}</small></div>
+            {links(account)}
+            <button type="button" onClick={() => { close(); onLogout(); }}><Icon name="logout" size={16} /><span>Đăng xuất</span></button>
+            {version}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

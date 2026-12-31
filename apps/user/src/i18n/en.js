@@ -2222,4 +2222,6 @@ export default {
   "Đã chuyển tệp.": "File moved.",
   "Bản góp ý của người rà soát ({0} tệp)": "Reviewer copies ({0} files)",
   "Chỉ chuyển được tệp đề xuất của hồ sơ đang rà soát.": "Only request files of records under review can be moved.",
+  "Mở menu": "Open menu",
+  "Điều hướng chính": "Main navigation",
 };
