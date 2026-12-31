@@ -2555,6 +2555,7 @@ export default {
   "Áp cho (không chọn là mọi loại):": "Applies to (none selected means all types):",
   "Nhập đủ các ô bắt buộc.": "Fill in all required fields.",
   "Rà soát theo quy tắc": "Rule check",
+  "Chưa kiểm": "Not checked",
   "Cần người đánh giá": "Needs reviewer judgement",
   "Không phát hiện vấn đề": "No issue found",
   "Máy không phát hiện điểm cần chú ý.": "The system found nothing to flag.",

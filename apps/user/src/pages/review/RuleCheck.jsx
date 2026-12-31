@@ -32,6 +32,7 @@ export default function RuleCheck({ caseId, files }) {
       {data && (
         <>
           <p className="muted">{data.files.length ? `Đã đọc: ${data.files.join(', ')}. Máy chỉ tìm từ khóa và tỷ lệ %, người rà soát quyết định.` : 'Chưa có tệp Word (.docx) đọc được nên máy không kiểm được.'}</p>
+          {data.unread.length > 0 && <p><span className="badge PENDING">Chưa kiểm</span> {data.unread.join(', ')}</p>}
           {data.files.length > 0 && (flagged.length
             ? <ul className="rule-list">{flagged.map((r) => <Item key={r.code} r={r} />)}</ul>
             : <p>Máy không phát hiện điểm cần chú ý.</p>)}
