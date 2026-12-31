@@ -17,6 +17,7 @@ import CompareModal from './review/CompareModal';
 import { baseOf } from './review/docDiff';
 import AutoCompare from './review/AutoCompare';
 import RuleCheck from './review/RuleCheck';
+import Negotiation from './review/Negotiation';
 import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
@@ -520,6 +521,8 @@ function CaseView({ id }) {
           })}
 
           {hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit') && <RuleCheck caseId={item.id} files={item.files} />}
+
+          {(item.docType === 'HOP_DONG' || item.docType === 'PHU_LUC') && hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit') && <Negotiation caseId={item.id} />}
 
           <AutoCompare caseId={item.id} files={item.files} version={version} onFull={setComparing} />
 

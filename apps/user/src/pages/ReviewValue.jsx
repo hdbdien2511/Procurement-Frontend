@@ -19,6 +19,7 @@ export default function ReviewValue() {
   }, []);
   const kind = (code) => meta?.contractKinds.find((k) => k.code === code)?.label || '-';
   const stat = (label, value, note) => <div className="card"><small>{label}</small><h2>{value}</h2>{note && <small className="muted">{note}</small>}</div>;
+  const deal = (pick) => data.totals.deals.map((d) => `${number(d[pick])} ${d.currency}`).join(' · ') || '-';
   const columns = [
     { key: 'code', label: 'Hồ sơ', value: (r) => r.code, render: (r) => <><Link to={`/review/cases/${r.caseId}`}>{r.code}</Link><br /><small className="muted">{r.title}</small></> },
     { key: 'contractKind', label: 'Loại hợp đồng', value: (r) => kind(r.contractKind) },
@@ -27,6 +28,7 @@ export default function ReviewValue() {
     { key: 'total', label: 'Đoạn thay đổi', value: (r) => (r.total === null ? r.note : r.total), render: (r) => (r.total === null ? <small className="muted">{r.note}</small> : <>{r.total}{r.note && <><br /><small className="muted">{r.note}</small></>}</>) },
     { key: 'resolved', label: 'Rủi ro đã xử lý', value: (r) => titles(r.resolved) },
     { key: 'remaining', label: 'Còn lại khi duyệt', value: (r) => titles(r.remaining) },
+    { key: 'benefit', label: 'Lợi ích đàm phán', value: (r) => (r.benefit ? `${number(r.benefit.total)} ${r.currency || 'VND'}` : '-') },
     { key: 'saving', label: 'Giảm so đề nghị', value: (r) => (saving(r) === null ? '-' : `${number(saving(r))} ${r.currency}`) },
   ];
   return (
@@ -42,6 +44,12 @@ export default function ReviewValue() {
             {stat('Đoạn thay đổi', data.totals.changes, `Số tiền ${data.totals.money} · Tỷ lệ % ${data.totals.percent} · Thời hạn ${data.totals.time}`)}
             {stat('Rủi ro đã xử lý', data.totals.resolved, `Còn lại khi duyệt: ${data.totals.remaining}`)}
             {stat('Giảm so đề nghị', data.totals.amounts.length ? data.totals.amounts.map((a) => `${number(a.proposed - a.signed)} ${a.currency}`).join(' · ') : '-', 'Chỉ hợp đồng có ghi số tiền ký')}
+          </div>
+          <div className="stats">
+            {stat('Lợi ích chi phí vốn', deal('capital'), 'Kéo dài hạn thanh toán, giảm tạm ứng, giữ lại')}
+            {stat('Bảo hành và giữ giá thêm', data.totals.deals.map((d) => `${number(d.warranty + d.priceHold)} ${d.currency}`).join(' · ') || '-', 'Giá trị ước tính')}
+            {stat('Tổng lợi ích đàm phán', deal('total'), `${data.totals.deals.reduce((n, d) => n + d.contracts, 0)} hợp đồng đã nhập số liệu`)}
+            {stat('Rủi ro tạm ứng giảm', deal('riskReduced'), 'Không tính là tiết kiệm')}
           </div>
           <section className="card">
             {data.parts.map((p) => <p key={p.part}><b>{PART_LABEL[p.part] || p.part}</b>: {`rà soát ${p.contracts} hợp đồng, ${p.supplements} lần yêu cầu bổ sung`}</p>)}
