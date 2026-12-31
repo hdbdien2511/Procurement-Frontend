@@ -168,7 +168,7 @@ export default function PlanDetail() {
                 comparison={d.comparison}
                 allowed={restricted ? (c) => mine(c.code) : null}
                 extra={d.reference ? (lines, addLine) => (
-                  <BudgetReference reference={d.reference} year={d.year} division={d.division}
+                  <BudgetReference planId={d.id} reference={d.reference} year={d.year} division={d.division}
                     lines={restricted ? [...d.lines.filter((l) => !mine(l.costCode)), ...lines] : lines}
                     onAdd={addLine} canAdd={restricted ? mine : null} />
                 ) : null}
@@ -241,7 +241,7 @@ export default function PlanDetail() {
           )}
 
           {d.reference && !(editable && catalog && (!restricted || myOpen.length > 0)) && (
-            <BudgetReference reference={d.reference} year={d.year} division={d.division} lines={d.lines} />
+            <BudgetReference planId={d.id} reference={d.reference} year={d.year} division={d.division} lines={d.lines} />
           )}
 
           {catalog && <BudgetFiles d={d} editable={open} codes={[...new Set(formLines.map((l) => l.costCode))]} onError={setError} />}

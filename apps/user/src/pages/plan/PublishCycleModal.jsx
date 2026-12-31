@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
-import { ask } from '../../dialog';
+import { useAuth } from '../../auth';
+import { ask, askText } from '../../dialog';
 import { Badge } from '../../status';
 import { Alerts, Modal, Skeleton } from '../../ui';
 
 const released = (d) => d.planId && !d.fadDraft;
 
-// Chọn Khối, Phòng ban rồi tạo bản nháp cho FAD hoặc phát hành cho đơn vị.
+// Chọn Khối, Phòng ban rồi tạo bản nháp hoặc trình phát hành. Một người FAD khác duyệt thì mới phát hành.
 export default function PublishCycleModal({ cycle, onClose, onDone }) {
+  const { user } = useAuth();
+  const request = cycle.publishRequest;
+  const mine = request?.by === user.id;
   const [list, setList] = useState(null);
   const [picked, setPicked] = useState([]);
   const [error, setError] = useState('');
@@ -25,16 +29,15 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
   const toggle = (codes, on) => setPicked(on ? [...new Set([...picked, ...codes])] : picked.filter((c) => !codes.includes(c)));
   const allOn = (items) => items.length > 0 && items.every((d) => picked.includes(d.code));
 
-  const run = async (action) => {
-    if (action === 'publish' && !await ask(`Phát hành ngân sách năm ${cycle.year} cho ${picked.length} Phòng ban?`)) return;
+  const run = async (path, body, message) => {
     setBusy(true);
     setError('');
     setMsg('');
     try {
-      const r = await api(`/budget-cycles/${cycle.id}/${action}`, { method: 'POST', body: { divisions: picked } });
+      const r = await api(`/budget-cycles/${cycle.id}/${path}`, { method: 'POST', body });
       setPicked([]);
       load();
-      const text = action === 'publish' ? `Đã phát hành ${r.created} phiếu.` : `Đã tạo ${r.created} bản nháp.`;
+      const text = message(r);
       setMsg(text);
       onDone(text);
     } catch (e) {
@@ -44,14 +47,39 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
     }
   };
 
+  const draft = () => run('draft', { divisions: picked }, (r) => `Đã tạo ${r.created} bản nháp.`);
+  const submit = async () => {
+    if (!await ask(`Trình phát hành ngân sách năm ${cycle.year} cho ${picked.length} Phòng ban?`)) return;
+    await run('publish', { divisions: picked }, (r) => `Đã trình phát hành ${r.requested} Phòng ban, chờ người FAD khác duyệt.`);
+  };
+  const approve = async () => {
+    if (!await ask(`Phát hành ngân sách năm ${cycle.year} cho ${request.divisions.length} Phòng ban?`)) return;
+    await run('publish/approve', {}, (r) => `Đã phát hành ${r.created} phiếu.`);
+  };
+  const sendBack = async () => {
+    const reason = await askText('Lý do trả lại');
+    if (reason === null) return;
+    await run('publish/reject', { reason }, () => 'Đã trả lại yêu cầu phát hành.');
+  };
+  const withdraw = async () => {
+    if (!await ask('Rút lại yêu cầu phát hành?')) return;
+    await run('publish/reject', {}, () => 'Đã rút lại yêu cầu phát hành.');
+  };
+
   return (
     <Modal title={`Phát hành ngân sách năm ${cycle.year}`} wide onClose={onClose}>
       <p className="muted">Chọn Khối hoặc Phòng ban. Bản nháp chỉ FAD thấy: mở phiếu để điền số trước, sau đó phát hành.</p>
       <Alerts error={error} msg={msg} />
+      {request && (
+        <div className="alert warn">
+          {`Chờ duyệt phát hành ${request.divisions.length} Phòng ban, do ${request.byName} trình lúc ${new Date(request.at).toLocaleString('vi-VN')}.`}
+          {' '}{mine ? 'Cần một người FAD khác duyệt.' : 'Mở phiếu xem số rồi duyệt hoặc trả lại.'}
+        </div>
+      )}
       {!list ? <Skeleton /> : (
         <>
           <label className="inline">
-            <input type="checkbox" checked={allOn(open)} disabled={!open.length} onChange={(e) => toggle(open.map((d) => d.code), e.target.checked)} /> Chọn tất cả
+            <input type="checkbox" checked={allOn(open)} disabled={Boolean(request) || !open.length} onChange={(e) => toggle(open.map((d) => d.code), e.target.checked)} /> Chọn tất cả
           </label>
           <div className="table-scroll tall">
             <table>
@@ -64,7 +92,7 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
                     <tr>
                       <td colSpan={4}>
                         <label className="inline">
-                          <input type="checkbox" checked={allOn(free)} disabled={!free.length} onChange={(e) => toggle(free.map((d) => d.code), e.target.checked)} />
+                          <input type="checkbox" checked={allOn(free)} disabled={Boolean(request) || !free.length} onChange={(e) => toggle(free.map((d) => d.code), e.target.checked)} />
                           <strong>{group || 'Chưa gán Khối'}</strong>
                         </label>
                       </td>
@@ -73,7 +101,7 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
                       <tr key={d.code}>
                         <td>
                           <label className="inline">
-                            <input type="checkbox" checked={picked.includes(d.code)} disabled={released(d)} onChange={(e) => toggle([d.code], e.target.checked)} />
+                            <input type="checkbox" checked={request ? request.divisions.includes(d.code) : picked.includes(d.code)} disabled={Boolean(request) || released(d)} onChange={(e) => toggle([d.code], e.target.checked)} />
                             {d.code} - {d.name}
                           </label>
                         </td>
@@ -92,8 +120,19 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
       )}
       <div className="form-actions">
         <button type="button" className="outline" onClick={onClose}>Đóng</button>
-        <button type="button" className="outline" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void run('draft')}>Tạo bản nháp</button>
-        <button type="button" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void run('publish')}>Phát hành</button>
+        {!request && (
+          <>
+            <button type="button" className="outline" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void draft()}>Tạo bản nháp</button>
+            <button type="button" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void submit()}>Trình phát hành</button>
+          </>
+        )}
+        {request && mine && <button type="button" className="outline" disabled={busy} data-why="Đang xử lý." onClick={() => void withdraw()}>Rút lại</button>}
+        {request && !mine && (
+          <>
+            <button type="button" className="danger" disabled={busy} data-why="Đang xử lý." onClick={() => void sendBack()}>Trả lại</button>
+            <button type="button" disabled={busy} data-why="Đang xử lý." onClick={() => void approve()}>Duyệt phát hành</button>
+          </>
+        )}
       </div>
     </Modal>
   );

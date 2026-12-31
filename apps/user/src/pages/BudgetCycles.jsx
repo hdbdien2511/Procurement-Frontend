@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACTUAL_HEADERS, buildActuals } from '../actualsTemplate';
 import { api, money } from '../api';
 import { parseText } from '../budgetTemplate';
+import { ask } from '../dialog';
 import { Icon } from '../icons';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
 import { readXlsx } from '../xlsx';
@@ -175,6 +176,7 @@ export default function BudgetCycles() {
 
   const [publishing, setPublishing] = useState(null);
   const closePublish = useCallback(() => setPublishing(null), []);
+  const publishCycle = cycles.find((c) => c.id === publishing);
 
   const load = useCallback(() => {
     api('/budget-cycles').then(setCycles).catch((e) => setError(e.message));
@@ -214,14 +216,14 @@ export default function BudgetCycles() {
         empty="Chưa có kỳ ngân sách."
         actions={(r) => r.status !== 'CLOSED' && (
           <>
-            <button type="button" onClick={() => { setMsg(''); setPublishing(r); }}>Phát hành</button>
+            <button type="button" onClick={() => { setMsg(''); setPublishing(r.id); }}>{r.publishRequest ? 'Chờ duyệt phát hành' : 'Phát hành'}</button>
             <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>
             {r.status === 'DRAFT' && <button type="button" className="danger" onClick={() => void remove(r)}>Xóa</button>}
           </>
         )}
       />
       <Actuals />
-      {publishing && <PublishCycleModal cycle={publishing} onClose={closePublish} onDone={(text) => { setMsg(text); load(); }} />}
+      {publishCycle && <PublishCycleModal cycle={publishCycle} onClose={closePublish} onDone={(text) => { setMsg(text); load(); }} />}
       {editing && <CycleForm cycle={editing.cycle} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </>
   );

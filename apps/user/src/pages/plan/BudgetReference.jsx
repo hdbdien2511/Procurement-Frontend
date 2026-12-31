@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { money } from '../../api';
 import { tr } from '../../i18n';
 import { Icon } from '../../icons';
+import { notify } from '../../notify';
+import { saveFile } from '../../review';
 import { downloadCsv } from '../../ui';
 
 const sum = (rows, key) => rows.reduce((s, r) => s + r[key], 0);
 const AMOUNTS = ['actual', 'adjust', 'original', 'total', 'next', 'diff'];
 
 // lines: [{costCode, expenseType, amount VND}] đang có trong phiếu. onAdd: chỉ có khi đang sửa phiếu.
-export default function BudgetReference({ reference, year, division, lines, onAdd, canAdd }) {
+export default function BudgetReference({ planId, reference, year, division, lines, onAdd, canAdd }) {
   const [search, setSearch] = useState('');
   const [onlyUsed, setOnlyUsed] = useState(false);
   const planned = new Map();
@@ -43,6 +45,9 @@ export default function BudgetReference({ reference, year, division, lines, onAd
         </div>
         <label className="inline"><input type="checkbox" checked={onlyUsed} onChange={(e) => setOnlyUsed(e.target.checked)} /> Chỉ mã có số liệu</label>
         <span className="spacer" />
+        <button type="button" className="outline" onClick={() => saveFile(`/budget-plans/${planId}/worksheet`).catch((e) => notify(e.message))}>
+          <Icon name="download" size={16} /> Tải file tổng hợp (Excel)
+        </button>
         <button type="button" className="outline" onClick={() => downloadCsv(`ngan-sach-${division}-${year}`, head, rows.map(cells))}>
           <Icon name="download" size={16} /> Xuất CSV
         </button>
