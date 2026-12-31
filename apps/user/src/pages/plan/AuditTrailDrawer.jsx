@@ -2,7 +2,7 @@ import { Duty, ROLE_LABEL } from '../../status';
 import { Modal } from '../../ui';
 import { dayTime } from './flow';
 
-const ACTION = { APPROVE: 'Duyệt', RETURN: 'Trả lại', REJECT: 'Từ chối', CANCEL: 'Hủy', EXTERNAL_RECORD: 'Ghi nhận ký ngoài', EXTERNAL_CONFIRM: 'Xác nhận bằng chứng', EXTERNAL_REJECT: 'Từ chối bằng chứng' };
+const ACTION = { APPROVE: 'Duyệt', RETURN: 'Trả lại', REJECT: 'Từ chối', CANCEL: 'Hủy', EXTERNAL_RECORD: 'Ghi nhận ký ngoài', EXTERNAL_CONFIRM: 'Xác nhận bằng chứng', EXTERNAL_REJECT: 'Từ chối bằng chứng', ADJUST: 'FAD điều chỉnh số' };
 
 const Row = ({ label, children }) => (children ? <p><span>{label}</span><span>{children}</span></p> : null);
 

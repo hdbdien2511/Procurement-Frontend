@@ -4,40 +4,38 @@ import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
-import { notify } from '../notify';
+import PackagePanel from './plan/PackagePanel';
 
 export default function Consolidation() {
   const { can } = useAuth();
   const [year, setYear] = useState(new Date().getFullYear() + 1);
   const [data, setData] = useState(null);
+  const [packs, setPacks] = useState(null);
+  const packaging = can('budget_package.manage', 'budget_package.decide');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
 
   const load = useCallback(() => {
     setError('');
     setData(null);
+    setPacks(null);
     api(`/budget-plans/consolidated?year=${year}`).then(setData).catch((e) => setError(e.message));
-  }, [year]);
+    if (packaging) api(`/budget-packages?year=${year}`).then(setPacks).catch((e) => setError(e.message));
+  }, [year, packaging]);
   useEffect(load, [load]);
 
   const waiting = data?.byDivision.filter((d) => d.status === 'APPROVED') || [];
   const unfinished = data?.byDivision.filter((d) => d.status && !['APPROVED', 'ACTIVE'].includes(d.status)) || [];
 
+  // Chỉ áp dụng được sau khi ĐHĐCĐ duyệt gói trình; máy chủ kiểm lại.
+  const approvedByAgm = !packs || packs.packages.some((p) => p.status === 'APPROVED');
+
   const apply = async () => {
-    const notReady = [...unfinished.map((d) => d.division), ...(data.missing)];
-    const reference = window.prompt(
-      `Áp dụng chính thức ${waiting.length} phiếu năm ${year} vào Budget Control.\n`
-      + (notReady.length ? `Chưa sẵn sàng, chưa được áp dụng: ${notReady.join(', ')}.\n` : '')
-      + 'Nhập số nghị quyết hoặc văn bản phê duyệt:',
-    );
-    if (!reference?.trim()) {
-      if (reference !== null) notify('Cần nhập số nghị quyết hoặc văn bản phê duyệt.');
-      return;
-    }
+    if (!window.confirm(`Áp dụng chính thức ngân sách năm ${year} đã được ĐHĐCĐ duyệt vào Budget Control? Sau đó kỳ bị khóa, chỉ thay đổi qua đề nghị điều chỉnh.`)) return;
     setError('');
     setMsg('');
     try {
-      const r = await api('/budget-plans/apply', { method: 'POST', body: { year, reference: reference.trim() } });
+      const r = await api('/budget-plans/apply', { method: 'POST', body: { year } });
       setMsg(`Đã áp dụng ${r.count} phiếu.`);
       load();
     } catch (e) {
@@ -58,11 +56,17 @@ export default function Consolidation() {
 
   return (
     <>
-      <PageHead title="Tổng hợp ngân sách" note="TGĐ và ĐHĐCĐ phê duyệt ngoài hệ thống. Phiếu đã duyệt chỉ vào Budget Control sau khi áp dụng chính thức.">
+      <PageHead title="Tổng hợp ngân sách" note="CEO, HĐQT và ĐHĐCĐ phê duyệt ngoài hệ thống, ghi nhận bằng gói trình. Ngân sách chỉ vào Budget Control sau khi áp dụng chính thức.">
         <select aria-label="Năm" value={year} onChange={(e) => setYear(Number(e.target.value))}>
           {[-2, -1, 0, 1, 2].map((n) => new Date().getFullYear() + n).map((y) => <option key={y} value={y}>Năm {y}</option>)}
         </select>
-        {can('budget_plan.apply') && <button disabled={!waiting.length} data-why="Chưa có phiếu nào chờ áp dụng." onClick={() => void apply()}>Áp dụng chính thức ({waiting.length})</button>}
+        {can('budget_plan.apply') && (
+          <button
+            disabled={!waiting.length || !approvedByAgm}
+            data-why={waiting.length ? 'Chưa có gói trình được ĐHĐCĐ duyệt.' : 'Chưa có phiếu nào chờ áp dụng.'}
+            onClick={() => void apply()}
+          >Áp dụng chính thức ({waiting.length})</button>
+        )}
       </PageHead>
       <Alerts error={error} msg={msg} />
       {!data ? !error && <Skeleton /> : (
@@ -73,6 +77,7 @@ export default function Consolidation() {
             <div className="card stat"><div><small>Đã áp dụng</small><strong>{money(data.totals.ACTIVE)}</strong></div></div>
             <div className="card stat"><div><small>Phòng ban chưa nộp</small><strong>{data.missing.length}</strong></div></div>
           </div>
+          {packs && <PackagePanel year={year} info={packs} onChange={load} onError={setError} />}
           <DataTable columns={columns} rows={data.byDivision} rowKey="division" exportName={`tong-hop-${year}`} empty="Chưa có Phòng ban." />
           <div className="grid-2">
             <div className="card">

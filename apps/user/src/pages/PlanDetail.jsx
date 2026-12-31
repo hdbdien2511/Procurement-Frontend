@@ -43,6 +43,7 @@ export default function PlanDetail() {
   const closeDialog = useCallback(() => { setDialog(null); setDropped([]); }, []);
   const [preview, setPreview] = useState(null);
   const closePreview = useCallback(() => setPreview(null), []);
+  const [adjusting, setAdjusting] = useState(false);
   const [audit, setAudit] = useState(false);
   const closeAudit = useCallback(() => setAudit(false), []);
 
@@ -81,6 +82,14 @@ export default function PlanDetail() {
   };
   const formLines = restricted ? d.lines.filter((l) => mine(l.costCode)) : d.lines;
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
+  // FAD được chỉnh số khi phiếu đang chờ mình rà soát hoặc đã duyệt, chưa áp dụng.
+  const canAdjust = can('budget_plan.apply')
+    && (d.status === 'APPROVED' || (d.status === 'PENDING' && d.flow[d.stepIndex]?.role === 'FAD_BUDGET'));
+  const toForm = (l) => ({
+    costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '', expenseType: l.expenseType,
+    justification: l.justification || '',
+    currency: l.currency, amount: l.originalAmount, months: l.months, attributes: l.attributes, costName: l.costName,
+  });
   const steps = progress(d, route);
   const title = `#${d.id} - ${d.year} - ${d.division}`;
   const signedPath = (f) => `/budget-plans/${d.id}/signed-files/${f.id}`;
@@ -132,6 +141,7 @@ export default function PlanDetail() {
               <input type="file" accept=".xlsx,.csv,.txt" hidden onChange={(e) => { void importFile(e.target.files[0]); e.target.value = ''; }} />
             </label>
           )}
+          {canAdjust && <button type="button" className="outline" onClick={() => setAdjusting(!adjusting)}>{adjusting ? 'Đóng điều chỉnh' : 'Điều chỉnh số (FAD)'}</button>}
           <button type="button" className="outline" onClick={() => exportPlan(d)}>Xuất Excel</button>
         </div>
       </div>
@@ -162,11 +172,7 @@ export default function PlanDetail() {
                   year: d.year,
                   division: d.division,
                   note: d.note || '',
-                  lines: formLines.map((l) => ({
-                    costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '', expenseType: l.expenseType,
-                    justification: l.justification || '',
-                    currency: l.currency, amount: l.originalAmount, months: l.months, attributes: l.attributes, costName: l.costName,
-                  })),
+                  lines: formLines.map(toForm),
                 }}
                 onSubmit={async (v) => {
                   await api(`/budget-plans/${id}`, {
@@ -193,6 +199,33 @@ export default function PlanDetail() {
                     >Xóa phiếu</button>
                   </>
                 )}
+              />
+            </div>
+          ) : adjusting && canAdjust && catalog ? (
+            <div className="card">
+              <div className="alert warn">Số trước khi điều chỉnh được giữ ở lịch sử phiên bản. Khi lưu cần nhập lý do.</div>
+              <PlanForm
+                key={d.revision}
+                comparison={d.comparison}
+                catalog={catalog}
+                divisions={[]}
+                lockHeader
+                submitLabel="Lưu điều chỉnh"
+                initial={{ year: d.year, division: d.division, note: d.note || '', lines: d.lines.map(toForm) }}
+                onSubmit={async (v) => {
+                  const note = window.prompt('Lý do FAD điều chỉnh số?')?.trim();
+                  if (!note) {
+                    notify('Cần nhập lý do điều chỉnh.');
+                    return;
+                  }
+                  await api(`/budget-plans/${id}/fad-adjust`, {
+                    method: 'POST',
+                    body: { note, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
+                  });
+                  setAdjusting(false);
+                  setMsg('Đã lưu điều chỉnh.');
+                  load();
+                }}
               />
             </div>
           ) : (

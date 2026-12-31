@@ -29,7 +29,12 @@ export default function Control() {
     { key: 'costCenter', label: 'Cost Center' },
     { key: 'projectCode', label: 'Dự án (L10)', value: (r) => r.projectCode || '-' },
     { key: 'expenseType', label: 'BAU/NEW' },
-    num('budget', 'Dự toán'),
+    // Số gốc đặt cạnh các thay đổi trong năm và số hiện hành.
+    num('original', 'Ngân sách gốc'),
+    num('supplement', 'Bổ sung'),
+    num('transfer', 'Điều chuyển'),
+    num('adjust', 'Điều chỉnh'),
+    num('budget', 'Hiện hành'),
     num('reserved', 'Tạm giữ'),
     num('actual', 'Thực chi'),
     num('remaining', 'Còn lại'),
@@ -43,7 +48,7 @@ export default function Control() {
 
   return (
     <>
-      <PageHead title="Theo dõi chi tiêu (Budget Control)" note={`Dự toán ${sum('budget')} · Tạm giữ ${sum('reserved')} · Thực chi ${sum('actual')} · Còn lại ${sum('remaining')} (VND)`}>
+      <PageHead title="Theo dõi chi tiêu (Budget Control)" note={`Gốc ${sum('original')} · Hiện hành ${sum('budget')} · Tạm giữ ${sum('reserved')} · Thực chi ${sum('actual')} · Còn lại ${sum('remaining')} (VND)`}>
         {can('budget_adjustment.create') && <Link className="btn outline" to="/adjustments?new=1">Điều chỉnh, bổ sung</Link>}
         {can('budget_plan.import') && <Link className="btn outline" to="/import">Nạp từ file</Link>}
         {can('budget_plan.edit') && <Link className="btn" to="/plans?new=1">+ Thêm mới ngân sách</Link>}
