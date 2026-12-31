@@ -6,7 +6,7 @@ const CURRENCIES = ['VND', 'USD', 'HKD'];
 
 export const daysLeft = (date) => Math.round((new Date(`${date}T00:00:00`) - new Date(new Date().toDateString())) / 86400000);
 
-export default function SubmissionFormColumn({ form, setForm, docTypes, suppliers, sources, source, linked, onSource, onDocType }) {
+export default function SubmissionFormColumn({ form, setForm, docTypes, contractKinds, suppliers, sources, source, linked, onSource, onDocType }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const isContract = form.docType === 'HOP_DONG' || form.docType === 'PHU_LUC';
   const name = form.supplierName.trim().toLowerCase();
@@ -23,6 +23,14 @@ export default function SubmissionFormColumn({ form, setForm, docTypes, supplier
               {docTypes.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
             </select>
           </label>
+          {isContract && (
+            <label>Loại hợp đồng
+              <select value={form.contractKind} onChange={set('contractKind')}>
+                <option value="">Chưa rõ (kiểm mọi quy tắc)</option>
+                {contractKinds.map((k) => <option key={k.code} value={k.code}>{k.label}</option>)}
+              </select>
+            </label>
+          )}
           {isContract && (
             <label>Tờ trình liên quan
               <select value={source} onChange={(e) => void onSource(e.target.value)}>

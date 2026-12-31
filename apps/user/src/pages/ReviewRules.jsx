@@ -16,7 +16,7 @@ const CHECKS = {
   CHANGE_TIME: 'Báo khi đổi thời hạn, ngày tháng',
 };
 const NEEDS_KEYWORDS = ['REQUIRE', 'FORBID', 'MAX_PERCENT', 'CHANGE_TEXT'];
-const EMPTY = { code: '', area: '', title: '', benefit: '', level: 'WARN', docTypes: [], checkType: 'MANUAL', keywords: '', threshold: null, active: true };
+const EMPTY = { code: '', area: '', title: '', benefit: '', level: 'WARN', docTypes: [], contractKinds: [], checkType: 'MANUAL', keywords: '', threshold: null, active: true };
 
 export const LevelBadge = ({ level }) => <span className={`badge ${LEVELS[level][1]}`}>{LEVELS[level][0]}</span>;
 
@@ -36,7 +36,7 @@ function EditModal({ rule, areas, meta, onClose, onDone }) {
       onDone();
     });
   };
-  const toggleType = (code) => setForm({ ...form, docTypes: form.docTypes.includes(code) ? form.docTypes.filter((c) => c !== code) : [...form.docTypes, code] });
+  const toggle = (key, code) => setForm({ ...form, [key]: form[key].includes(code) ? form[key].filter((c) => c !== code) : [...form[key], code] });
   return (
     <Modal title={rule.id ? 'Sửa quy tắc' : 'Thêm quy tắc'} wide onClose={onClose}>
       <form className="form-grid" onSubmit={save}>
@@ -66,7 +66,13 @@ function EditModal({ rule, areas, meta, onClose, onDone }) {
         {!changing && (
           <div className="full type-picks">
             <span>Áp cho (không chọn là mọi loại):</span>
-            {meta?.docTypes.map((t) => <label key={t.code}><input type="checkbox" checked={form.docTypes.includes(t.code)} onChange={() => toggleType(t.code)} /> {t.label}</label>)}
+            {meta?.docTypes.map((t) => <label key={t.code}><input type="checkbox" checked={form.docTypes.includes(t.code)} onChange={() => toggle('docTypes', t.code)} /> {t.label}</label>)}
+          </div>
+        )}
+        {!changing && (
+          <div className="full type-picks">
+            <span>Loại hợp đồng (không chọn là mọi loại):</span>
+            {meta?.contractKinds.map((k) => <label key={k.code}><input type="checkbox" checked={form.contractKinds.includes(k.code)} onChange={() => toggle('contractKinds', k.code)} /> {k.label}</label>)}
           </div>
         )}
         <div className="full"><Alerts error={error} /></div>
@@ -107,12 +113,14 @@ export default function ReviewRules() {
   };
 
   const types = (r) => (r.docTypes.length ? r.docTypes.map((c) => docLabel(meta, c)).join(', ') : 'Mọi loại');
+  const kindLabel = (code) => meta?.contractKinds.find((k) => k.code === code)?.label || code;
+  const scope = (r) => [types(r), r.contractKinds.map(kindLabel).join(', ')].filter(Boolean).join(' · ');
   const check = (r) => [CHECKS[r.checkType], r.checkType === 'MAX_PERCENT' ? `${r.threshold}%` : '', r.keywords].filter(Boolean).join(' · ');
   const columns = [
     { key: 'code', label: 'Mã' },
     { key: 'title', label: 'Quy tắc', value: (r) => r.title, render: (r) => <><b>{r.title}</b><br /><small className="muted">{[r.area, r.benefit].filter(Boolean).join(' · ')}</small></> },
     { key: 'level', label: 'Mức độ', value: (r) => LEVELS[r.level][0], render: (r) => <LevelBadge level={r.level} /> },
-    { key: 'docTypes', label: 'Áp cho', value: types },
+    { key: 'docTypes', label: 'Áp cho', value: scope },
     { key: 'checkType', label: 'Cách kiểm', value: check },
     {
       key: 'active',

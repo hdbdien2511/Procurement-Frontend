@@ -13,7 +13,7 @@ import { CHECKLIST, checklistState, isMainKind, nextKind } from './review/checkl
 
 const EMPTY = {
   docType: '', title: '', urgent: false, urgentReason: '', neededBy: '', prCode: '', budgetCode: '',
-  amount: '', currency: 'VND', supplierName: '',
+  amount: '', currency: 'VND', supplierName: '', contractKind: '',
 };
 let fileNo = 0;
 
@@ -149,6 +149,7 @@ export default function ReviewNew() {
         method: 'POST',
         body: {
           docType: form.docType,
+          contractKind: (isContract && form.contractKind) || null,
           title,
           urgent: form.urgent,
           urgentReason: form.urgent ? form.urgentReason.trim() : null,
@@ -180,7 +181,7 @@ export default function ReviewNew() {
       <Alerts error={error} />
       <div className="split">
         <SubmissionFormColumn
-          form={form} setForm={change} docTypes={docTypes} suppliers={suppliers}
+          form={form} setForm={change} docTypes={docTypes} contractKinds={meta.contractKinds || []} suppliers={suppliers}
           sources={sources} source={source} linked={linked} onSource={inherit} onDocType={changeType}
         />
         <DocumentPreviewHub
