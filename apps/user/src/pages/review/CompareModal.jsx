@@ -6,7 +6,7 @@ import { compareLines, toLines } from './docDiff';
 const bytes = async (load) => new Blob([await load()]).arrayBuffer();
 
 // side: 'before' chỉ hiện phần bị xóa, 'after' chỉ hiện phần được thêm.
-const Cell = ({ row, side }) => {
+export const Cell = ({ row, side }) => {
   const Mark = side === 'before' ? 'del' : 'ins';
   const own = side === 'before' ? 'del' : 'ins';
   if (row.type === 'same') return <div className="diff-cell">{row.text}</div>;
@@ -23,15 +23,13 @@ const Cell = ({ row, side }) => {
   return row.type === own ? <div className="diff-cell changed"><Mark>{row.text}</Mark></div> : <div className="diff-cell empty" />;
 };
 
-// versions: [{ id, label, load }]. baseId, targetId: hai bản chọn sẵn.
-export default function CompareModal({ versions, baseId, targetId, onClose }) {
-  const [ids, setIds] = useState([baseId, targetId]);
+// Đọc và so hai bản. before, after: { id, load }. Chỉ tải tệp khi enabled.
+export function useCompare(before, after, enabled = true) {
   const [result, setResult] = useState(null);
-  const [onlyChanges, setOnlyChanges] = useState(true);
   const [error, setError] = useState('');
-  const [before, after] = ids.map((id) => versions.find((v) => v.id === id));
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let live = true;
     setResult(null);
     setError('');
@@ -42,22 +40,16 @@ export default function CompareModal({ versions, baseId, targetId, onClose }) {
       })
       .catch((e) => { if (live) setError(e.message); });
     return () => { live = false; };
-  }, [ids[0], ids[1]]);
+  }, [before.id, after.id, enabled]);
 
+  return { result, error };
+}
+
+export function DiffResult({ before, after, result, error }) {
+  const [onlyChanges, setOnlyChanges] = useState(true);
   const changed = result?.rows.filter((r) => r.type !== 'same') || [];
-  const pick = (index, label) => (
-    <label>
-      {label}
-      <select value={ids[index]} onChange={(e) => setIds(ids.map((id, i) => (i === index ? Number(e.target.value) : id)))}>
-        {versions.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-      </select>
-    </label>
-  );
-
   return (
-    <Modal title="So sánh hai bản Word" wide onClose={onClose}>
-      <div className="diff-pick">{pick(0, 'Bản gốc')}{pick(1, 'Bản so sánh')}</div>
-      <p className="muted">So chữ trong thân văn bản; không so định dạng, đầu trang và chân trang.</p>
+    <>
       <Alerts error={error} />
       {!result && !error && <Skeleton />}
       {result && (
@@ -91,6 +83,30 @@ export default function CompareModal({ versions, baseId, targetId, onClose }) {
           </div>
         </>
       )}
+    </>
+  );
+}
+
+// versions: [{ id, label, load }]. baseId, targetId: hai bản chọn sẵn.
+export default function CompareModal({ versions, baseId, targetId, onClose }) {
+  const [ids, setIds] = useState([baseId, targetId]);
+  const [before, after] = ids.map((id) => versions.find((v) => v.id === id));
+  const compared = useCompare(before, after);
+
+  const pick = (index, label) => (
+    <label>
+      {label}
+      <select value={ids[index]} onChange={(e) => setIds(ids.map((id, i) => (i === index ? Number(e.target.value) : id)))}>
+        {versions.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+      </select>
+    </label>
+  );
+
+  return (
+    <Modal title="So sánh hai bản Word" wide onClose={onClose}>
+      <div className="diff-pick">{pick(0, 'Bản gốc')}{pick(1, 'Bản so sánh')}</div>
+      <p className="muted">So chữ trong thân văn bản; không so định dạng, đầu trang và chân trang.</p>
+      <DiffResult before={before} after={after} {...compared} />
     </Modal>
   );
 }

@@ -15,6 +15,7 @@ import DocumentBox from './plan/DocumentBox';
 import { notify } from '../notify';
 import CompareModal from './review/CompareModal';
 import { baseOf } from './review/docDiff';
+import AutoCompare from './review/AutoCompare';
 import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
@@ -516,6 +517,8 @@ function CaseView({ id }) {
               />
             );
           })}
+
+          <AutoCompare caseId={item.id} files={item.files} version={version} onFull={setComparing} />
 
           {comparing && (
             <CompareModal versions={words.map(version)} {...comparing} onClose={() => setComparing(null)} />

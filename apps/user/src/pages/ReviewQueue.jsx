@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { CASE_STATUSES, CHANNEL_LABEL, PART_LABEL, caseColumns, useMeta } from '../review';
 import { STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead } from '../ui';
+import { useChangeColumn } from './review/Changes';
 
 const NO_FILTER = { status: '', docType: '', channel: '', assignee: '', overdue: false };
 
@@ -64,12 +65,14 @@ export default function ReviewQueue() {
     && (!filter.assignee || r.parts?.some((p) => p.assigneeName === filter.assignee))
     && (!filter.overdue || r.overdue));
 
+  const changes = useChangeColumn(rows);
   const columns = caseColumns(meta);
   columns.splice(2, 0, {
     key: 'requesterName',
     label: 'Người đề xuất',
     render: (r) => <>{r.requesterName}<small>{r.division}</small></>,
   });
+  columns.splice(4, 0, changes.column);
   const select = (key, label, all, options) => (
     <select aria-label={label} value={filter[key]} onChange={set(key)}>
       <option value="">{all}</option>
@@ -89,6 +92,7 @@ export default function ReviewQueue() {
         )}
       </PageHead>
       {canAll && <Report />}
+      {changes.modal}
       <Alerts error={error} />
       <DataTable
         columns={columns}

@@ -4,6 +4,7 @@ import { api } from '../api';
 import { CASE_STATUSES, caseColumns, useMeta } from '../review';
 import { STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead } from '../ui';
+import { useChangeColumn } from './review/Changes';
 
 export default function ReviewMine() {
   const [rows, setRows] = useState([]);
@@ -11,6 +12,10 @@ export default function ReviewMine() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const meta = useMeta(setError);
+
+  const changes = useChangeColumn(rows);
+  const columns = caseColumns(meta);
+  columns.splice(3, 0, changes.column);
 
   useEffect(() => {
     api('/review/cases?scope=mine').then(setRows).catch((e) => setError(e.message));
@@ -22,8 +27,9 @@ export default function ReviewMine() {
         <button onClick={() => navigate('/review/new')}>+ Gửi hồ sơ</button>
       </PageHead>
       <Alerts error={error} />
+      {changes.modal}
       <DataTable
-        columns={caseColumns(meta)}
+        columns={columns}
         rows={rows.filter((r) => !status || r.status === status)}
         rowClass={(r) => (r.overdue ? 'bad' : '')}
         exportName="ho-so-cua-toi"
