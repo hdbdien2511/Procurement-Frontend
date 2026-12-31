@@ -26,6 +26,11 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
   // '' là trả về người lập; số là vị trí bước trước.
   const [returnTo, setReturnTo] = useState('');
   const canReturn = (d.failActions || ['RETURN']).includes('RETURN');
+  // Luồng đặt sẵn nơi trả về thì không cho chọn.
+  const fixed = d.flow[d.stepIndex]?.returnTo;
+  const fixedAt = d.flow.findIndex((s) => s.id === fixed);
+  const stepText = (s, i) => `${i + 1}. ${ROLE_LABEL[s.role] || s.name}`;
+  const fixedText = fixedAt >= 0 && fixedAt < d.stepIndex ? stepText(d.flow[fixedAt], fixedAt) : 'Người lập (sửa lại phiếu)';
   const kind = d.flow[d.stepIndex]?.kind;
   return (
     <div className="card pinned action-bar">
@@ -39,12 +44,13 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
           <textarea rows={1} value={comment} onChange={(e) => setComment(e.target.value)} />
         </label>
       )}
-      {d.canDecide && canReturn && d.stepIndex > 0 && (
+      {d.canDecide && canReturn && fixed && <p className="action-return">{`Khi trả lại, chuyển về: ${fixedText}`}</p>}
+      {d.canDecide && canReturn && !fixed && d.stepIndex > 0 && (
         <label className="action-return">
           Khi trả lại, chuyển về
           <select value={returnTo} onChange={(e) => setReturnTo(e.target.value)}>
             <option value="">Người lập (sửa lại phiếu)</option>
-            {d.flow.slice(0, d.stepIndex).map((s, i) => <option key={s.id} value={i}>{`${i + 1}. ${ROLE_LABEL[s.role] || s.name}`}</option>)}
+            {d.flow.slice(0, d.stepIndex).map((s, i) => <option key={s.id} value={i}>{stepText(s, i)}</option>)}
           </select>
         </label>
       )}
@@ -52,7 +58,7 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
         {d.canDecide && (
           <>
             <button type="button" onClick={() => onDecision('APPROVE', comment || null)}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
-            {canReturn && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment, returnTo === '' ? null : Number(returnTo))}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
+            {canReturn && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment, fixed || returnTo === '' ? null : Number(returnTo))}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
             {d.failActions?.includes('REJECT') && (
               <button type="button" className="danger" onClick={async () => { if (await ask('Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.')) onDecision('REJECT', comment); }}>
                 <Icon name="close" size={16} />Từ chối

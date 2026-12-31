@@ -7,6 +7,7 @@ import { notify } from '../notify';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, PageHead, Req } from '../ui';
 import { ask } from '../dialog';
+import FlowClone from './FlowClone';
 
 export const TYPES = {
   budget_plan: 'Phiếu dự toán ngân sách',
@@ -137,6 +138,8 @@ export default function Workflows() {
   const [openId, setOpenId] = useState(null);
   const [sim, setSim] = useState(null);
   const [people, setPeople] = useState(null);
+  const [cloning, setCloning] = useState(false);
+  const closeClone = useCallback(() => setCloning(false), []);
 
   useEffect(() => {
     api('/catalog').then(setCatalog).catch((e) => setError(e.message));
@@ -199,7 +202,10 @@ export default function Workflows() {
 
   // Bước rà soát chạy trước và song song nên luôn đứng đầu.
   const change = (next) => {
-    setSteps([...next.filter((s) => s.part), ...next.filter((s) => !s.part)]);
+    const ordered = [...next.filter((s) => s.part), ...next.filter((s) => !s.part)];
+    // Đổi thứ tự hay xóa bước thì bỏ nơi trả về không còn đứng trước.
+    setSteps(ordered.map((s, i) => (!s.returnTo || s.returnTo === 'CREATOR' || ordered.slice(0, i).some((x) => x.id === s.returnTo)
+      ? s : { ...s, returnTo: undefined })));
     setDirty(true);
     setMsg('');
     setError('');
@@ -334,6 +340,7 @@ export default function Workflows() {
               {conditional(s) && <span className="badge PENDING">{conditionText(s)}</span>}
               {canExternal && s.kind === 'APPROVE' && s.externalRole && <span className="badge PENDING">{`Cho ký ngoài: ${label(s.externalRole)} ghi nhận`}</span>}
               <span className="badge TU_CHOI">{!canChooseFail || s.onFail === 'REJECT' ? 'Từ chối' : s.onFail === 'RETURN' ? 'Trả lại' : 'Trả lại hoặc Từ chối'}</span>
+              {s.returnTo && <span className="badge">{s.returnTo === 'CREATOR' ? 'Trả về người lập' : `Trả về bước ${steps.findIndex((x) => x.id === s.returnTo) + 1}`}</span>}
             </div>
             {(s.part ? !!current?.reviewers && !current.reviewers[s.part].includes(s.role) : lacksApprove(s.role)) && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng</b></p>}
             <Holders rows={holderRows(s)} optional={s.optional} all={open} empty={s.userId ? 'Người được chỉ định không còn giữ vai trò này, hãy chọn người khác' : undefined} />
@@ -389,6 +396,15 @@ export default function Workflows() {
                 </select>
               </label>
             )}
+            {type === 'budget_plan' && s.onFail !== 'REJECT' && (
+              <label>Khi trả lại thì về
+                <select value={s.returnTo || ''} onChange={(e) => update(i, { returnTo: e.target.value || undefined })}>
+                  <option value="">Người duyệt tự chọn</option>
+                  <option value="CREATOR">Người lập (sửa lại phiếu)</option>
+                  {steps.slice(0, i).map((x, n) => <option key={x.id} value={x.id}>{`${n + 1}. ${x.name || label(x.role)}`}</option>)}
+                </select>
+              </label>
+            )}
             {hasAmount && !s.part && (
               <label>Chỉ khi giá trị lớn hơn
                 <input type="number" min={0} value={s.minAmount ?? ''} placeholder="luôn áp dụng" onChange={(e) => update(i, { minAmount: e.target.value === '' ? null : Number(e.target.value) })} />
@@ -433,6 +449,7 @@ export default function Workflows() {
     <>
       <PageHead title="Cấu hình luồng phê duyệt">
         {(dirty || isNew) && <span className="badge PENDING">Chưa lưu</span>}
+        {scoped && <button type="button" className="outline" disabled={dirty || !steps.length} data-why="Lưu hoặc hoàn tác thay đổi trước khi nhân bản." onClick={() => setCloning(true)}>Nhân bản luồng</button>}
         {template && <button type="button" className="danger" onClick={() => void removeTemplate()}>Bỏ mẫu riêng</button>}
         <button type="button" className="outline" disabled={!dirty} data-why="Chưa có thay đổi để hoàn tác." onClick={undo}>Hoàn tác</button>
         <button type="button" disabled={!dirty && !isNew} data-why="Chưa có thay đổi để lưu." onClick={() => void save()}><Icon name="check" size={16} /> Lưu luồng</button>
@@ -443,6 +460,10 @@ export default function Workflows() {
         ))}
       </div>
       <Alerts error={error} msg={msg} />
+      {cloning && (
+        <FlowClone type={type} scope={scope} steps={steps} options={isPlan || reviewOptions ? options : null} templates={current?.templates || []}
+          divisions={catalog.divisions} groups={groups} onDone={load} onClose={closeClone} />
+      )}
       {scoped && (
         <div className="card">
           <div className="row">
