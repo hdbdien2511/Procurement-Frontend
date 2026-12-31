@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { SCREEN_ABOUT } from './about';
 import { tr } from './i18n';
@@ -23,21 +24,45 @@ export function useTheme() {
 }
 
 export function Modal({ title, wide, drawer, onClose, children }) {
+  const box = useRef(null);
+  // Đưa bàn phím vào cửa sổ khi mở, trả về chỗ cũ khi đóng.
+  useEffect(() => {
+    const before = document.activeElement;
+    if (!box.current.contains(before)) box.current.focus();
+    return () => before?.focus?.();
+  }, []);
+  // Tab chỉ đi vòng trong cửa sổ.
+  const trapTab = (e) => {
+    if (e.key !== 'Tab') return;
+    const list = [...box.current.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary')];
+    if (!list.length) return;
+    const first = list[0];
+    const last = list[list.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box.current)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // Gắn thẳng vào body để luôn nằm giữa màn hình, không bị tiêu đề trang đứng yên che.
+  return createPortal(
     <div className={`overlay ${drawer ? 'side' : ''}`}>
-      <div className={`modal ${wide ? 'wide' : ''} ${drawer ? 'drawer' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={box} tabIndex={-1} onKeyDown={trapTab} className={`modal ${wide ? 'wide' : ''} ${drawer ? 'drawer' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
           <h3>{title}</h3>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Đóng"><Icon name="close" /></button>
         </div>
         <div className="modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

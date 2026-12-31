@@ -123,9 +123,25 @@ button:disabled { opacity: .5; cursor: default; }
 .overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: var(--overlay); }
 .modal { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); }
 .modal.wide { max-width: 1040px; }
-.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border-default); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border-default); }
 .modal-head h3 { margin: 0; }
-.modal-body { padding: 14px; overflow-y: auto; }
+.modal-body { padding: 16px 20px; overflow-y: auto; }
+.modal:focus { outline: none; }
+/* Hộp xác nhận, nhập lý do: nằm trên mọi cửa sổ khác */
+.overlay.top { z-index: 25; }
+.modal.dialog { max-width: 440px; }
+.dialog-message { margin: 0 0 12px; font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.dialog-message:last-child { margin-bottom: 0; }
+.dialog .modal-body { padding: 20px; }
+.dialog textarea, .dialog input { width: 100%; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border-default); }
+.dialog-actions button { min-width: 96px; }
+@media (max-width: 600px) { .dialog-actions button { flex: 1; min-height: 44px; } }
+.holders { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13px; font-weight: 400; color: var(--text-primary); }
+.holders .link-btn { margin-bottom: 0; }
+.holder-table { width: 100%; }
+.holder-table th, .holder-table td { text-align: left; }
+.holder-table small { display: block; color: var(--text-secondary); }
 .dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 18px; text-align: center; border: 1.5px dashed var(--border-dropzone); border-radius: var(--radius-md); background: var(--bg-surface-subtle); color: var(--text-secondary); cursor: pointer; }
 .dropzone.over { background: var(--accent-soft-bg); border-color: var(--accent-primary); }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -567,7 +583,7 @@ table.edit td.num input { min-width: 150px; }
 .form-actions > .alert { flex: 1 1 100%; margin: 0; }
 .card:has(> .form-actions.pinned) { overflow: visible; }
 .form-actions.pinned { position: sticky; bottom: 0; z-index: 3; margin: 10px -20px -16px; padding: 10px 20px; background: var(--bg-surface); border-top: 1px solid var(--border-default); }
-.modal-body .form-actions { position: sticky; bottom: -14px; z-index: 3; margin: 10px -14px -14px; padding: 10px 14px; background: var(--bg-surface); border-top: 1px solid var(--border-default); }
+.modal-body .form-actions { position: sticky; bottom: -16px; z-index: 3; margin: 10px -20px -16px; padding: 12px 20px; background: var(--bg-surface); border-top: 1px solid var(--border-default); }
 .card.pinned { position: sticky; bottom: 0; z-index: 3; box-shadow: var(--shadow-popover); }
 .page-head:has(.head-actions > *) { position: sticky; top: 60px; z-index: 3; padding: 8px 0; background: var(--bg-canvas); }
 main:has(.page-head .head-actions > *) .builder-side { top: 132px; max-height: calc(100vh - 148px); }

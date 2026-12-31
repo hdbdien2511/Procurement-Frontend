@@ -13,6 +13,21 @@ const VIEWS = [['tree', 'Theo nhóm'], ['matrix', 'Ma trận quyền'], ['list',
 const nameOf = (r) => ROLE_LABEL[r.code] || r.name;
 const limitText = (r) => Object.entries(r.limits).map(([t, v]) => `${TYPE_LABEL[t]}: ${money(v)}`).join('; ');
 const stateText = (r) => (r.isSystem ? 'Hệ thống' : r.active ? 'Hoạt động' : 'Ngừng dùng');
+const holderNames = (r) => r.holders.map((u) => u.fullName).join(', ');
+
+// Hai tên đầu, phần còn lại bấm để xem đủ.
+function Holders({ role, onOpen }) {
+  if (!role.holders.length) return <span className="muted">Chưa có ai giữ</span>;
+  const more = role.holders.length - 2;
+  return (
+    <span className="holders">
+      <span>{role.holders.slice(0, 2).map((u) => u.fullName).join(', ')}</span>
+      <button type="button" className="link-btn" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen(role); }}>
+        {more > 0 ? `+${more} người khác` : 'Xem chi tiết'}
+      </button>
+    </span>
+  );
+}
 
 export default function Roles() {
   const [data, setData] = useState(null);
@@ -20,8 +35,10 @@ export default function Roles() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [view, setView] = useState('tree');
-  const [group, setGroup] = useState('');
+  const [group, setGroup] = useState('Ngân sách');
+  const [holding, setHolding] = useState(null);
   const close = useCallback(() => { setForm(null); setError(''); }, []);
+  const closeHolding = useCallback(() => setHolding(null), []);
 
   const load = useCallback(() => {
     api('/admin/roles').then(setData).catch((e) => setError(e.message));
@@ -51,6 +68,8 @@ export default function Roles() {
     .filter(([name]) => !group || name === group)
     .flatMap(([, list]) => list)
     .filter((r) => !r.isSystem && r.active);
+  // Chỉ hiện quyền mà ít nhất một vai trò của nhóm đang chọn có.
+  const rowsInMatrix = grantable.filter((p) => columnsInMatrix.some((r) => r.permissions.includes(p.code)));
 
   // Tick duyệt thì tự tick xem; bỏ xem thì bỏ luôn duyệt.
   const apply = (set, code, on) => {
@@ -101,7 +120,7 @@ export default function Roles() {
     { key: 'name', label: 'Tên vai trò', value: nameOf, render: (r) => <><b>{nameOf(r)}</b><small>{r.code}</small></> },
     { key: 'about', label: 'Mô tả', wrap: true, value: (r) => ROLE_ABOUT[r.code] || '-' },
     { key: 'count', label: 'Số quyền', num: true, value: (r) => r.permissions.length },
-    { key: 'userCount', label: 'Người giữ', num: true },
+    { key: 'holders', label: 'Người giữ', wrap: true, value: holderNames, render: (r) => <Holders role={r} onOpen={setHolding} /> },
     { key: 'limits', label: 'Hạn mức', value: limitText },
     { key: 'active', label: 'Trạng thái', value: stateText },
   ];
@@ -115,6 +134,7 @@ export default function Roles() {
             <div>
               <b>{nameOf(r)}</b>
               <small>{ROLE_ABOUT[r.code] || r.code}</small>
+              <Holders role={r} onOpen={setHolding} />
             </div>
             <span className="badge">{`${r.permissions.length} quyền`}</span>
             <span className="badge">{`${r.userCount} người giữ`}</span>
@@ -134,10 +154,11 @@ export default function Roles() {
   const matrix = (
     <>
       <div className="checks row">
-        {['', ...groups.map(([name]) => name).filter((n) => n !== 'Quản trị hệ thống')].map((n) => (
+        {[...groups.map(([name]) => name).filter((n) => n !== 'Quản trị hệ thống'), ''].map((n) => (
           <button type="button" key={n || 'all'} className={`check ${group === n ? 'on' : ''}`} aria-pressed={group === n} onClick={() => setGroup(n)}>{n || 'Tất cả nhóm'}</button>
         ))}
       </div>
+      <p className="muted">Chỉ hiện các quyền mà vai trò trong nhóm đang chọn có. Muốn cấp thêm quyền, mở tab Theo nhóm và bấm Phân quyền.</p>
       <div className="card table-card">
         <div className="table-scroll">
           <table className="matrix">
@@ -145,9 +166,9 @@ export default function Roles() {
               <tr><th>Quyền</th>{columnsInMatrix.map((r) => <th key={r.code}>{nameOf(r)}</th>)}</tr>
             </thead>
             <tbody>
-              {modules.flatMap((m) => [
+              {modules.filter((m) => rowsInMatrix.some((p) => p.module === m)).flatMap((m) => [
                 <tr className="group" key={m}><td>{m}</td>{columnsInMatrix.map((r) => <td key={r.code} />)}</tr>,
-                ...grantable.filter((p) => p.module === m).map((p) => (
+                ...rowsInMatrix.filter((p) => p.module === m).map((p) => (
                   <tr key={p.code}>
                     <td>{p.label}</td>
                     {columnsInMatrix.map((r) => <td key={r.code}>{r.permissions.includes(p.code) ? <b>✓</b> : ''}</td>)}
@@ -179,6 +200,23 @@ export default function Roles() {
       {view === 'tree' && tree}
       {view === 'matrix' && matrix}
       {view === 'list' && <DataTable columns={columns} rows={data.roles} rowKey="code" exportName="vai-tro" actions={actions} />}
+
+      {holding && (
+        <Modal title={`Người giữ vai trò ${nameOf(holding)}`} onClose={closeHolding}>
+          <table className="holder-table">
+            <thead><tr><th>Họ tên</th><th>Phòng ban</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              {holding.holders.map((u) => (
+                <tr key={u.id}>
+                  <td><b>{u.fullName}</b><small>{u.username}</small></td>
+                  <td>{u.department || '-'}</td>
+                  <td><span className={`badge ${u.active ? 'ACTIVE' : 'DRAFT'}`}>{u.active ? 'Hoạt động' : 'Ngừng dùng'}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Modal>
+      )}
 
       {form && (
         <Modal title={form.isNew ? 'Vai trò mới' : `Vai trò ${form.code}`} wide onClose={close}>

@@ -13,9 +13,3 @@ export function setLang(next) {
 }
 
 document.documentElement.lang = lang;
-if (lang === 'en') {
-  for (const name of ['confirm', 'alert', 'prompt']) {
-    const native = window[name].bind(window);
-    window[name] = (message, ...rest) => native(tr(message), ...rest);
-  }
-}
