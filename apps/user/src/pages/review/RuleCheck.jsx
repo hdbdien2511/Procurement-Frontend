@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../api';
+import { Alerts, Skeleton } from '../../ui';
+import { LevelBadge } from '../ReviewRules';
+
+const ORDER = { BLOCK: 0, WARN: 1, SUGGEST: 2 };
+
+const Item = ({ r }) => (
+  <li>
+    <LevelBadge level={r.level} /> <b>{r.code}</b> {r.title}
+    {r.evidence && <div className="muted">“{r.evidence}”</div>}
+  </li>
+);
+
+// Kết quả áp quy tắc lên các tệp Word của vòng hiện tại; chỉ để tham khảo.
+export default function RuleCheck({ caseId, files }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const newest = Math.max(0, ...files.map((f) => f.id));
+  useEffect(() => {
+    api(`/review/cases/${caseId}/rules`).then((r) => { setData(r); setError(''); }).catch((e) => setError(e.message));
+  }, [caseId, newest]);
+  if (data && !data.results.length) return null;
+  const by = (status) => (data?.results || []).filter((r) => r.status === status).sort((a, b) => ORDER[a.level] - ORDER[b.level]);
+  const flagged = by('FLAG');
+  const groups = [['Cần người đánh giá', by('MANUAL')], ['Không phát hiện vấn đề', by('OK')]];
+  return (
+    <section className="card">
+      <h3>Rà soát theo quy tắc</h3>
+      <Alerts error={error} />
+      {!data && !error && <Skeleton />}
+      {data && (
+        <>
+          <p className="muted">{data.files.length ? `Đã đọc: ${data.files.join(', ')}. Máy chỉ tìm từ khóa và tỷ lệ %, người rà soát quyết định.` : 'Chưa có tệp Word (.docx) đọc được nên máy không kiểm được.'}</p>
+          {data.files.length > 0 && (flagged.length
+            ? <ul className="rule-list">{flagged.map((r) => <Item key={r.code} r={r} />)}</ul>
+            : <p>Máy không phát hiện điểm cần chú ý.</p>)}
+          {groups.filter(([, list]) => list.length).map(([title, list]) => (
+            <details key={title}>
+              <summary>{`${title} (${list.length})`}</summary>
+              <ul className="rule-list">{list.map((r) => <Item key={r.code} r={r} />)}</ul>
+            </details>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}

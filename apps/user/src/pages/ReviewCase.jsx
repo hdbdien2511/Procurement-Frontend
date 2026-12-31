@@ -16,6 +16,7 @@ import { notify } from '../notify';
 import CompareModal from './review/CompareModal';
 import { baseOf } from './review/docDiff';
 import AutoCompare from './review/AutoCompare';
+import RuleCheck from './review/RuleCheck';
 import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
@@ -517,6 +518,8 @@ function CaseView({ id }) {
               />
             );
           })}
+
+          {hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit') && <RuleCheck caseId={item.id} files={item.files} />}
 
           <AutoCompare caseId={item.id} files={item.files} version={version} onFull={setComparing} />
 

@@ -108,6 +108,9 @@ button:disabled { opacity: .5; cursor: default; }
 .notice.WARNING { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
 .neg { color: var(--bad-ink); font-weight: 600; }
 .muted { color: var(--text-secondary); font-size: 12.5px; }
+.rule-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 8px; }
+.type-picks { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.type-picks label { display: flex; gap: 4px; align-items: center; }
 .badge { display: inline-block; margin: 1px 4px 1px 0; padding: 2px 10px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--accent-soft-bg); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .badge.DEPLOYED, .badge.ACTIVE, .badge.APPROVED, .badge.RESOLVED, .badge.DAT, .badge.DA_KY_DUYET, .badge.RM_DONE { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
 .badge.ROLLED_BACK, .badge.PENDING, .badge.RETURNED, .badge.CHO_NHAN, .badge.CHO_BO_SUNG, .badge.BO_SUNG, .badge.NEED_INFO, .badge.DAT_YEU_CAU, .badge.CHO_KY, .badge.CHO_DUYET, .badge.RM_WAITING, .badge.RM_UNPROVEN { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }

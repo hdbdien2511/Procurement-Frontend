@@ -45,6 +45,7 @@ export const SCREEN_ABOUT = {
   '/evaluations': 'Chấm điểm và xếp hạng nhà cung cấp theo đợt.',
   '/review': 'Gửi hồ sơ nhờ Tài chính, Pháp chế rà soát và theo dõi kết quả.',
   '/review/queue': 'Các hồ sơ đang chờ người rà soát nhận và xử lý.',
+  '/review/rules': 'Danh mục quy tắc áp khi rà soát tờ trình và hợp đồng.',
   '/review/templates': 'Nội dung mẫu của thư trả kết quả rà soát.',
   '/review/mail': 'Thử luồng thư đến và thư đi mà không gửi thư thật.',
   '/quan-tri/org': 'Khai báo Khối và Phòng ban.',
