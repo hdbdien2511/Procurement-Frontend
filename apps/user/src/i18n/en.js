@@ -2459,6 +2459,8 @@ export default {
   "Người giữ từ 2 vai trò": "People with 2+ roles",
   "Kiểm tra không vừa lập vừa duyệt": "Check no one both prepares and approves",
   "Khi trả lại, chuyển về": "When returning, send to",
+  "Bảng lập ngân sách theo Danh mục": "Budget worksheet from the Catalog",
+  "Chỉ mã có số liệu": "Only codes with figures",
   "Người lập (sửa lại phiếu)": "Preparer (to edit the plan)",
   "Chỉ trả về được một bước trước bước hiện tại.": "You can only return to a step before the current one.",
 };

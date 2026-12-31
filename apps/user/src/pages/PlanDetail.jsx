@@ -15,6 +15,7 @@ import ApprovalActionBar from './plan/ApprovalActionBar';
 import AssignmentPanel from './plan/AssignmentPanel';
 import BudgetFiles from './plan/BudgetFiles';
 import AttachmentsSection from './plan/AttachmentsSection';
+import BudgetReference from './plan/BudgetReference';
 import AuditTrailDrawer from './plan/AuditTrailDrawer';
 import L8AllocationTable from './plan/L8AllocationTable';
 import RecordInfoSection from './plan/RecordInfoSection';
@@ -165,6 +166,11 @@ export default function PlanDetail() {
                 key={d.revision}
                 comparison={d.comparison}
                 allowed={restricted ? (c) => mine(c.code) : null}
+                extra={d.reference ? (lines, addLine) => (
+                  <BudgetReference reference={d.reference} year={d.year} division={d.division}
+                    lines={restricted ? [...d.lines.filter((l) => !mine(l.costCode)), ...lines] : lines}
+                    onAdd={addLine} canAdd={restricted ? mine : null} />
+                ) : null}
                 catalog={catalog}
                 divisions={[]}
                 lockHeader
@@ -231,6 +237,10 @@ export default function PlanDetail() {
             </div>
           ) : (
             <L8AllocationTable status={d.status} lines={d.lines} total={total} />
+          )}
+
+          {d.reference && !(editable && catalog && (!restricted || myOpen.length > 0)) && (
+            <BudgetReference reference={d.reference} year={d.year} division={d.division} lines={d.lines} />
           )}
 
           {catalog && <BudgetFiles d={d} editable={open} codes={[...new Set(formLines.map((l) => l.costCode))]} onError={setError} />}

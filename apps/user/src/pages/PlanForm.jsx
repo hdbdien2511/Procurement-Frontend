@@ -7,7 +7,7 @@ import { readXlsx } from '../xlsx';
 import { downloadTemplate } from './Import';
 import { ask } from '../dialog';
 
-export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice, comparison, allowed }) {
+export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice, comparison, allowed, extra }) {
   const [v, setV] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,12 +30,12 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
   const compared = new Map((comparison?.rows || []).map((r) => [r.costCode, r]));
   const setLine = (i, patch) =>
     setV({ ...v, lines: v.lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)) });
-  const addLine = () =>
+  const addLine = (code) =>
     setV({
       ...v,
       lines: [
         ...v.lines,
-        { costCode: codesOf(v.division).find((c) => c.active)?.code || '', costCenter: catalog.costCenters.find((c) => c.active)?.code || '', projectCode: '', currency: 'VND', amount: '' },
+        { costCode: code || codesOf(v.division).find((c) => c.active)?.code || '', expenseType: code ? typeOf(code) : undefined, costCenter: catalog.costCenters.find((c) => c.active)?.code || '', projectCode: '', currency: 'VND', amount: '' },
       ],
     });
   const total = v.lines.reduce((s, l) => s + inVnd(l), 0);
@@ -195,9 +195,11 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
         </table>
       </div>
 
+      {extra?.(v.lines.map((l) => ({ costCode: l.costCode, expenseType: l.expenseType || typeOf(l.costCode), amount: inVnd(l) })), addLine)}
+
       <div className="form-actions pinned">
         {error && <div className="alert error">{error}</div>}
-        <button type="button" className="outline" onClick={addLine}>+ Thêm dòng</button>
+        <button type="button" className="outline" onClick={() => addLine()}>+ Thêm dòng</button>
         <button type="button" disabled={busy || (!allowed && v.lines.length === 0) || v.lines.some((l) => !(Number(l.amount) > 0))} data-why="Thêm ít nhất một dòng, mỗi dòng có số tiền lớn hơn 0." onClick={() => void submit()}>{submitLabel}</button>
         {actions}
       </div>
