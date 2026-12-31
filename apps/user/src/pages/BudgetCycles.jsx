@@ -6,6 +6,7 @@ import { ask } from '../dialog';
 import { Icon } from '../icons';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
 import { readXlsx } from '../xlsx';
+import CycleFiles from './plan/CycleFiles';
 import PublishCycleModal from './plan/PublishCycleModal';
 
 const DEADLINES = [
@@ -177,6 +178,8 @@ export default function BudgetCycles() {
   const [publishing, setPublishing] = useState(null);
   const closePublish = useCallback(() => setPublishing(null), []);
   const publishCycle = cycles.find((c) => c.id === publishing);
+  const [filesOf, setFilesOf] = useState(null);
+  const closeFiles = useCallback(() => setFilesOf(null), []);
 
   const load = useCallback(() => {
     api('/budget-cycles').then(setCycles).catch((e) => setError(e.message));
@@ -214,15 +217,21 @@ export default function BudgetCycles() {
         rows={cycles}
         exportName="ky-ngan-sach"
         empty="Chưa có kỳ ngân sách."
-        actions={(r) => r.status !== 'CLOSED' && (
+        actions={(r) => (
           <>
-            <button type="button" onClick={() => { setMsg(''); setPublishing(r.id); }}>{r.publishRequest ? 'Chờ duyệt phát hành' : 'Phát hành'}</button>
-            <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>
-            {r.status === 'DRAFT' && <button type="button" className="danger" onClick={() => void remove(r)}>Xóa</button>}
+            <button type="button" className="outline" onClick={() => setFilesOf(r)}>Mẫu và hướng dẫn</button>
+            {r.status !== 'CLOSED' && (
+              <>
+                <button type="button" onClick={() => { setMsg(''); setPublishing(r.id); }}>{r.publishRequest ? 'Chờ duyệt phát hành' : 'Phát hành'}</button>
+                <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>
+                {r.status === 'DRAFT' && <button type="button" className="danger" onClick={() => void remove(r)}>Xóa</button>}
+              </>
+            )}
           </>
         )}
       />
       <Actuals />
+      {filesOf && <CycleFiles cycle={filesOf} onClose={closeFiles} />}
       {publishCycle && <PublishCycleModal cycle={publishCycle} onClose={closePublish} onDone={(text) => { setMsg(text); load(); }} />}
       {editing && <CycleForm cycle={editing.cycle} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </>

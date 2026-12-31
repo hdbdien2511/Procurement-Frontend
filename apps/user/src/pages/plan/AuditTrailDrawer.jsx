@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { api, money } from '../../api';
 import { Duty, ROLE_LABEL } from '../../status';
 import { Modal } from '../../ui';
 import { dayTime } from './flow';
@@ -5,6 +7,47 @@ import { dayTime } from './flow';
 const ACTION = { APPROVE: 'Duyệt', RETURN: 'Trả lại', REJECT: 'Từ chối', CANCEL: 'Hủy', EXTERNAL_RECORD: 'Ghi nhận ký ngoài', EXTERNAL_CONFIRM: 'Xác nhận bằng chứng', EXTERNAL_REJECT: 'Từ chối bằng chứng', ADJUST: 'FAD điều chỉnh số' };
 
 const Row = ({ label, children }) => (children ? <p><span>{label}</span><span>{children}</span></p> : null);
+
+const CHANGE = { PLAN_UPDATE: 'Sửa số liệu', PLAN_DRAFT_UPDATE: 'FAD sửa bản nháp', PLAN_FAD_ADJUST: 'FAD điều chỉnh số', PLAN_IMPORT: 'Nạp từ tệp' };
+const amount = (v) => (v === null ? '-' : money(v));
+
+// Giá trị cũ và mới của từng dòng.
+function LineHistory({ planId }) {
+  const [list, setList] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api(`/budget-plans/${planId}/line-history`).then(setList).catch((e) => setError(e.message));
+  }, [planId]);
+
+  if (error) return <div className="alert error" role="alert">{error}</div>;
+  if (!list) return <p className="muted">Đang tải thay đổi số liệu...</p>;
+  return (
+    <>
+      <h3>Thay đổi số liệu</h3>
+      {!list.length && <p className="muted">Chưa có.</p>}
+      {list.map((e, i) => (
+        <details key={i}>
+          <summary>{`${dayTime(e.createdAt)} · ${e.actorName || '-'} · `}<span>{CHANGE[e.action] || e.action}</span>{` (${e.changes.length})`}</summary>
+          {e.note && <p className="muted">{e.note}</p>}
+          <table>
+            <thead><tr><th>Mã chi phí</th><th className="num">Số cũ</th><th className="num">Số mới</th><th>Diễn giải cũ</th><th>Diễn giải mới</th></tr></thead>
+            <tbody>
+              {e.changes.map((c, j) => (
+                <tr key={j}>
+                  <td>{c.costCode}{c.expenseType && <small className="muted">{` ${c.expenseType}`}</small>}</td>
+                  <td className="num">{amount(c.oldAmount)}</td>
+                  <td className="num">{amount(c.newAmount)}</td>
+                  <td>{c.oldNote || '-'}</td>
+                  <td>{c.newNote || '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      ))}
+    </>
+  );
+}
 
 // Mới nhất ở trên: bước chưa đến, bước đang chờ, rồi các việc đã làm.
 export default function AuditTrailDrawer({ d, steps, onClose, onDownload }) {
@@ -45,6 +88,7 @@ export default function AuditTrailDrawer({ d, steps, onClose, onDownload }) {
         ))}
         {!open.length && !events.length && <li className="muted">Chưa có.</li>}
       </ol>
+      <LineHistory planId={d.id} />
     </Modal>
   );
 }
