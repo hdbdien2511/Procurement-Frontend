@@ -13,12 +13,20 @@ function useMenu() {
   useEffect(() => setOpen(null), [pathname]);
   useEffect(() => {
     if (!open) return undefined;
-    const outside = (e) => { if (!ref.current.contains(e.target)) setOpen(null); };
-    const esc = (e) => { if (e.key === 'Escape') setOpen(null); };
+    // Chỉ menu đang mở (nút và danh sách) được tính là "bên trong", phần còn lại của thanh trên là bên ngoài.
+    const current = () => ref.current.querySelector('[data-open]');
+    const outside = (e) => { if (!current()?.contains(e.target)) setOpen(null); };
+    const esc = (e) => {
+      if (e.key !== 'Escape') return;
+      current()?.querySelector('button').focus();
+      setOpen(null);
+    };
     document.addEventListener('mousedown', outside);
+    document.addEventListener('focusin', outside);
     document.addEventListener('keydown', esc);
     return () => {
       document.removeEventListener('mousedown', outside);
+      document.removeEventListener('focusin', outside);
       document.removeEventListener('keydown', esc);
     };
   }, [open]);
@@ -57,7 +65,7 @@ export default function TopNav({ tabs, active, crumb, todo, theme, onTheme, onRe
             return <Link key={name} to={list[0][0]} className={`top-tab ${isOn(groups) ? 'on' : ''}`}>{name}</Link>;
           }
           return (
-            <div key={name} className="menu-wrap">
+            <div key={name} className="menu-wrap" data-open={open === name || undefined}>
               <button type="button" className={`top-tab ${isOn(groups) ? 'on' : ''}`} aria-expanded={open === name} onClick={() => toggle(name)}>
                 {name}<Icon name="down" size={12} />
               </button>
@@ -67,7 +75,7 @@ export default function TopNav({ tabs, active, crumb, todo, theme, onTheme, onRe
         })}
       </nav>
 
-      <div className="menu-wrap nav-burger">
+      <div className="menu-wrap nav-burger" data-open={open === '*' || undefined}>
         <button type="button" className="icon-btn" aria-expanded={open === '*'} aria-label="Mở menu" title="Mở menu" onClick={() => toggle('*')}>
           <Icon name="list" />
         </button>
@@ -81,7 +89,7 @@ export default function TopNav({ tabs, active, crumb, todo, theme, onTheme, onRe
       </button>
       <LangSwitch />
       <Bell items={todo} />
-      <div className="menu-wrap">
+      <div className="menu-wrap" data-open={open === 'user' || undefined}>
         <button type="button" className="user" aria-expanded={open === 'user'} title="Tài khoản của tôi" onClick={() => toggle('user')}>
           <span className="avatar">{user.fullName.trim().charAt(0)}</span>
           <span className="who-text">

@@ -3,7 +3,6 @@ import { Icon } from '../../icons';
 export default function UsersHeader({ total, onExport, onAdd }) {
   return (
     <>
-      <nav className="crumbs" aria-label="Đường dẫn"><span>Hệ thống</span><span>/</span><span>Người dùng và phân quyền</span></nav>
       <div className="page-head">
         <div>
           <h2>Người dùng và phân quyền <span className="count-pill">{`${total} tài khoản`}</span></h2>

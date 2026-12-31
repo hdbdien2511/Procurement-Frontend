@@ -12,18 +12,23 @@ export default function WorkflowProgressPanel({ status, route, steps, onAudit })
       {!route && <Skeleton />}
       {route?.problem && <div className="alert warn">{route.problem}</div>}
       <ol className="wf-steps">
-        {steps.map((s, i) => (
-          <li key={s.key} className={`is-${s.state}`} aria-current={s.state === 'current' ? 'step' : undefined}>
-            <b aria-hidden="true">{s.state === 'done' ? <Icon name="check" size={14} /> : i + 1}</b>
-            <div>
-              <span>{s.name}</span>
-              <small className="wf-state">
-                {s.state === 'done' && s.at ? day(s.at) : s.state === 'current' && status === 'CHO_KY' ? 'Chờ ký duyệt' : STATE[s.state]}
-              </small>
-              {s.state === 'current' && s.dueAt && <small className={new Date(s.dueAt) < new Date() ? 'late' : ''}>{`Hạn xử lý ${day(s.dueAt)}`}</small>}
-            </div>
-          </li>
-        ))}
+        {steps.map((s, i) => {
+          const due = s.state === 'current' && s.dueAt;
+          const late = due && new Date(s.dueAt) < new Date();
+          return (
+            <li key={s.key} className={`is-${s.state}${late ? ' is-late' : ''}`} aria-current={s.state === 'current' ? 'step' : undefined}>
+              <b aria-hidden="true">{s.state === 'done' ? <Icon name="check" size={14} /> : i + 1}</b>
+              <div>
+                <span>{s.name}</span>
+                <small className="wf-state">
+                  {s.state === 'done' && s.at ? day(s.at) : s.state === 'current' && status === 'CHO_KY' ? 'Chờ ký duyệt' : STATE[s.state]}
+                </small>
+                {late && <small className="late">Quá hạn</small>}
+                {due && <small>{`Hạn xử lý ${day(s.dueAt)}`}</small>}
+              </div>
+            </li>
+          );
+        })}
       </ol>
       <div className="flow-end">
         {steps.length > 0 && <small>{`Hồ sơ đã qua ${done}/${steps.length} bước`}</small>}

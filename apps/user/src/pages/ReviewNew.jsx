@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from '../icons';
@@ -170,9 +170,6 @@ export default function ReviewNew() {
 
   return (
     <form onSubmit={send}>
-      <nav className="crumbs" aria-label="Đường dẫn">
-        <Link to="/review">Hồ sơ của tôi</Link><span aria-hidden="true">/</span><span>Gửi hồ sơ rà soát</span>
-      </nav>
       <div className="page-head">
         <div>
           <h2>Gửi hồ sơ rà soát <span className="badge NEW">Mẫu 01 • Split-View</span></h2>
