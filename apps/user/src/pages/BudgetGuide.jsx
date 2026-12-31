@@ -14,7 +14,7 @@ const STEPS = [
 
 // Mỗi trang: các bước đang đứng, trang để làm gì, nên làm gì tiếp.
 const PAGES = {
-  '/dashboard': [[3], 'Xem nhanh cả công ty đã dùng bao nhiêu ngân sách.', 'Bấm vào "Theo dõi chi tiêu" để xem từng dòng.'],
+  '/dashboard': [[3], 'Xem nhanh cả công ty đã dùng bao nhiêu ngân sách.', 'Mở tab "Chi tiêu" để xem từng dòng.'],
   '/import': [[0], 'Đưa ngân sách từ file Excel theo mẫu vào hệ thống.', 'Tải file mẫu, điền, nạp lên, kiểm tra lỗi rồi mở phiếu nháp để gửi duyệt.'],
   '/plans': [[0, 1], 'Danh sách phiếu dự toán của từng Phòng ban theo năm.', 'Phiếu Nháp hoặc Trả lại thì sửa rồi gửi duyệt. Phiếu Chờ duyệt thì người đến lượt mở ra để rà soát; Chờ ký thì đính bản đã ký.'],
   '/consolidation': [[2], 'Cộng dự toán mọi Phòng ban, biết đơn vị nào chưa nộp.', 'Khi cấp trên đã phê duyệt, bấm áp dụng để số liệu bắt đầu có hiệu lực.'],

@@ -193,7 +193,8 @@ export default function App() {
   const dashboard = all['Ngân sách']?.filter(([path]) => path === '/dashboard') || [];
   const tabs = [
     ['Tổng quan', [['Tổng quan', dashboard]]],
-    ['Ngân sách', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')], ['Theo dõi chi tiêu', all['Theo dõi chi tiêu']]]],
+    ['Ngân sách', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')]]],
+    ['Chi tiêu', [['Theo dõi chi tiêu', all['Theo dõi chi tiêu']]]],
     ['Nhà cung cấp', [['Nhà cung cấp', all['Nhà cung cấp']]]],
     ['Rà soát hồ sơ', [['Rà soát hồ sơ', all['Rà soát hồ sơ']]]],
     ['Cấu hình', [['Cấu hình nghiệp vụ', all['Cấu hình nghiệp vụ']]]],
