@@ -149,6 +149,7 @@ export default function PlanDetail() {
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
       {msg && <div className="alert ok">{msg}</div>}
+      {d.fadDraft && <div className="alert warn">Bản nháp FAD: Phòng ban chưa thấy phiếu này. Điền số, lưu, rồi phát hành ở màn Kỳ ngân sách.</div>}
 
       <div className="detail">
         <WorkflowProgressPanel status={d.status} route={route} steps={steps} onAudit={() => setAudit(true)} />
@@ -191,7 +192,7 @@ export default function PlanDetail() {
                 }}
                 actions={restricted ? null : (
                   <>
-                    <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>
+                    {!d.fadDraft && <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>}
                     <button
                       className="danger"
                       onClick={async () => {

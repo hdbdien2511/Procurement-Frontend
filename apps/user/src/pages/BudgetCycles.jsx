@@ -5,7 +5,7 @@ import { parseText } from '../budgetTemplate';
 import { Icon } from '../icons';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
 import { readXlsx } from '../xlsx';
-import { ask } from '../dialog';
+import PublishCycleModal from './plan/PublishCycleModal';
 
 const DEADLINES = [
   ['departmentSubmit', 'Hạn Phòng ban nộp'],
@@ -173,18 +173,8 @@ export default function BudgetCycles() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
 
-  const publish = async (r) => {
-    if (!await ask(`Phát hành ngân sách năm ${r.year}? Mỗi Phòng ban trong phạm vi có một phiếu nháp.`)) return;
-    setError('');
-    setMsg('');
-    try {
-      const res = await api(`/budget-cycles/${r.id}/publish`, { method: 'POST', body: {} });
-      setMsg(`Đã phát hành, tạo thêm ${res.created} phiếu.`);
-      load();
-    } catch (e) {
-      setError(e.message);
-    }
-  };
+  const [publishing, setPublishing] = useState(null);
+  const closePublish = useCallback(() => setPublishing(null), []);
 
   const load = useCallback(() => {
     api('/budget-cycles').then(setCycles).catch((e) => setError(e.message));
@@ -211,12 +201,13 @@ export default function BudgetCycles() {
         empty="Chưa có kỳ ngân sách."
         actions={(r) => r.status !== 'CLOSED' && (
           <>
-            <button type="button" onClick={() => void publish(r)}>Phát hành</button>
+            <button type="button" onClick={() => { setMsg(''); setPublishing(r); }}>Phát hành</button>
             <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>
           </>
         )}
       />
       <Actuals />
+      {publishing && <PublishCycleModal cycle={publishing} onClose={closePublish} onDone={(text) => { setMsg(text); load(); }} />}
       {editing && <CycleForm cycle={editing.cycle} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </>
   );

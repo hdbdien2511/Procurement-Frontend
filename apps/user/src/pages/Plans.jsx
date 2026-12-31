@@ -55,7 +55,7 @@ export default function Plans() {
     { key: 'id', label: 'Phiếu', num: false, render: (p) => <Link to={`/plans/${p.id}`}>#{p.id}</Link> },
     { key: 'year', label: 'Năm' },
     { key: 'division', label: 'Phòng ban' },
-    { key: 'status', label: 'Trạng thái', value: (p) => STATUS_LABEL[p.status], render: (p) => <Badge status={p.status} /> },
+    { key: 'status', label: 'Trạng thái', value: (p) => STATUS_LABEL[p.status], render: (p) => <><Badge status={p.status} />{p.fadDraft && <small>Bản nháp FAD</small>}</> },
     { key: 'step', label: 'Bước hiện tại', value: (p) => (p.status === 'PENDING' ? p.flow[p.stepIndex]?.name : '') },
     { key: 'total', label: 'Tổng dự toán (VND)', num: true, render: (p) => money(p.total) },
   ];
