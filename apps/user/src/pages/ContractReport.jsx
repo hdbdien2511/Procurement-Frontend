@@ -5,6 +5,7 @@ import { api, money } from '../api';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
 import ContractForm from './contracts/ContractForm';
+import ContractImport from './contracts/ContractImport';
 
 const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['pipeline', 'Đang xử lý']];
 const KIND = { HOP_DONG: 'Hợp đồng', PHU_LUC: 'Phụ lục' };
@@ -120,6 +121,7 @@ export default function ContractReport() {
   const [filters, setFilters] = useState({ division: '', supplier: '', kind: '', currency: '', year: '', state: 'ACTIVE' });
   const [codes, setCodes] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [importing, setImporting] = useState(false);
   const load = useCallback(() => { api('/contracts').then(setData).catch((e) => setError(e.message)); }, []);
   useEffect(load, [load]);
 
@@ -215,9 +217,11 @@ export default function ContractReport() {
   return (
     <>
       <PageHead title="Theo dõi hợp đồng" note="Thời hạn, thanh toán, bảo lãnh, tuân thủ và tiến độ ký. Số tiền không cộng gộp giữa các loại tiền.">
+        {data.canEdit && <button type="button" className="outline" onClick={() => { setMsg(''); setImporting(true); }}>Nhập từ Excel</button>}
         {data.canEdit && <button type="button" onClick={open({})}>Thêm hợp đồng</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
+      <p className="muted">Nhắc hạn mỗi ngày: điều phối viên, người xác nhận hợp đồng và người phụ trách (ghi đúng họ tên tài khoản). Mốc: hết hiệu lực 90, 30, 7 ngày; báo không gia hạn và bảo lãnh 30, 7 ngày; thanh toán 7 ngày; khi quá hạn. Email chỉ gửi khi đã cấu hình hộp thư.</p>
       <div className="card form-grid">
         {select('division', 'Khối, Phòng ban', same(options((c) => c.division || '-')))}
         {select('supplier', 'Nhà cung cấp', same(options((c) => c.supplierName || '-')))}
@@ -265,6 +269,10 @@ export default function ContractReport() {
       )}
       {tab === 'pipeline' && <DataTable columns={pipelineColumns} rows={pipeline} exportName="hop-dong-dang-xu-ly" empty="Không có hợp đồng đang xử lý." />}
 
+      {importing && (
+        <ContractImport onClose={() => setImporting(false)}
+          onDone={(n) => { setImporting(false); setMsg(`Đã nạp ${n} hợp đồng.`); load(); }} />
+      )}
       {editing && (
         <ContractForm contract={editing} contracts={data.contracts} divisions={data.divisions} onClose={() => setEditing(null)}
           onDone={() => { setEditing(null); setMsg('Đã lưu hợp đồng.'); load(); }} />

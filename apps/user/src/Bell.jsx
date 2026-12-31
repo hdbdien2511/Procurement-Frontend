@@ -42,7 +42,7 @@ export default function Bell({ items, news, onRead }) {
               <h4>Thông báo</h4>
               {news.unread > 0 && <button type="button" className="link-btn" onClick={() => onRead(null)}>Đánh dấu đã đọc tất cả</button>}
               {news.items.map((x) => (
-                <Link key={x.id} className={`news ${x.readAt ? '' : 'unread'}`} to={x.caseId ? `/review/cases/${x.caseId}` : '/review'}
+                <Link key={x.id} className={`news ${x.readAt ? '' : 'unread'}`} to={x.link || (x.caseId ? `/review/cases/${x.caseId}` : '/review')}
                   onClick={() => { setOpen(false); if (!x.readAt) onRead(x.id); }}>
                   <b>{x.title}</b><small>{x.body.split('\n')[0]}</small><small>{dateTime(x.createdAt)}</small>
                 </Link>
