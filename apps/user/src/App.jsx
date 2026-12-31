@@ -37,6 +37,7 @@ import { isStuck } from './pages/roadmapModel';
 import ReportBug from './pages/ReportBug';
 import ReviewCase from './pages/ReviewCase';
 import ReviewCompare from './pages/ReviewCompare';
+import ContractReport from './pages/ContractReport';
 import ReviewMail from './pages/ReviewMail';
 import ReviewMine from './pages/ReviewMine';
 import ReviewNew from './pages/ReviewNew';
@@ -164,6 +165,7 @@ export default function App() {
     ['Rà soát hồ sơ', [
       ['/review', 'Hồ sơ của tôi', 'file', can('review.submit', 'review.submit_contract'), <ReviewMine />],
       ['/review/queue', 'Hàng chờ rà soát', 'check', canQueue, <ReviewQueue />],
+      ['/contracts', 'Theo dõi hợp đồng', 'gauge', can('review.finance', 'review.legal', 'review.coordinate', 'review.audit', 'review.confirm_contract'), <ContractReport />],
       ['/review/value', 'Giá trị rà soát', 'list', can('review.coordinate', 'review.audit'), <ReviewValue />],
       ['/review/rules', 'Quy tắc rà soát', 'list', can('review.coordinate'), <ReviewRules />],
       ['/review/templates', 'Cấu hình mẫu thư', 'list', can('review.coordinate'), <ReviewTemplates />],

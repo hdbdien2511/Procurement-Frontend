@@ -1,0 +1,274 @@
+// Theo dõi hợp đồng: chỉ tiêu, phân tích đa chiều, hạn, thanh toán, tuân thủ.
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api, money } from '../api';
+import { Badge, STATUS_LABEL } from '../status';
+import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
+import ContractForm from './contracts/ContractForm';
+
+const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['pipeline', 'Đang xử lý']];
+const KIND = { HOP_DONG: 'Hợp đồng', PHU_LUC: 'Phụ lục' };
+const STATE = { ACTIVE: ['ACTIVE', 'Hiệu lực'], CLOSED: ['CLOSED', 'Đã thanh lý'], TERMINATED: ['CANCELLED', 'Chấm dứt sớm'] };
+const LEVEL = { bad: ['REJECTED', 'Xử lý ngay'], warn: ['PENDING', 'Theo dõi'], info: ['DRAFT', 'Thiếu dữ liệu'] };
+const GROUP = { TERM: 'Thời hạn', PAY: 'Thanh toán', RULE: 'Tuân thủ', DATA: 'Dữ liệu' };
+const PAY_KIND = { TAM_UNG: 'Tạm ứng', THANH_TOAN: 'Thanh toán', GIU_LAI: 'Giữ lại' };
+const CARDS = [
+  ['Sắp hết hạn 90 ngày', ['EXPIRING', 'NOTICE_DUE', 'NOTICE_PASSED']],
+  ['Quá hiệu lực chưa thanh lý', ['EXPIRED_OPEN']],
+  ['Bảo lãnh sắp hoặc đã hết hạn', ['GUARANTEE_EXPIRING', 'GUARANTEE_EXPIRED']],
+  ['Thanh toán quá hạn', ['PAY_OVERDUE']],
+  ['Trả khi chưa nghiệm thu, vượt giá trị', ['PAID_NO_ACCEPT', 'OVER_PAID', 'OVER_PLAN']],
+  ['Tạm ứng cao', ['ADVANCE_HIGH']],
+  ['Vấn đề tuân thủ', ['BACKDATED', 'SIGNED_BEFORE_REVIEW', 'NO_SOURCE', 'APPENDIX_OVER']],
+  ['Chưa khai đủ dữ liệu', ['MISSING']],
+];
+
+const day = (s) => (s ? s.split('-').reverse().join('/') : '-');
+const year = (c) => c.signedDate?.slice(0, 4) || '-';
+const quarter = (d) => (d ? `Quý ${Math.ceil(Number(d.slice(5, 7)) / 3)}/${d.slice(0, 4)}` : 'Chưa khai');
+const DIMENSIONS = {
+  division: ['Khối, Phòng ban', (c) => c.division || '-'],
+  supplier: ['Nhà cung cấp', (c) => c.supplierName || '-'],
+  kind: ['Loại', (c) => KIND[c.kind]],
+  year: ['Năm ký', year],
+  expiry: ['Quý hết hiệu lực', (c) => quarter(c.endDate)],
+  owner: ['Người phụ trách', (c) => c.ownerName || 'Chưa phân công'],
+};
+
+const total = (list, pick) => list.reduce((n, x) => n + (pick(x) || 0), 0);
+// Không cộng gộp các loại tiền.
+const byCurrency = (list, pick) => {
+  const sums = {};
+  list.forEach((c) => { sums[c.currency] = (sums[c.currency] || 0) + (pick(c) || 0); });
+  return Object.entries(sums).filter(([, n]) => n).map(([code, n]) => `${money(n)} ${code}`).join(' · ') || '0';
+};
+const has = (c, codes) => c.flags.some((f) => codes.includes(f.code));
+const rowKey = (c) => (c.id ? `r${c.id}` : `c${c.caseId}`);
+const average = (list) => (list.length ? Math.round((total(list, (x) => x) / list.length) * 10) / 10 : '-');
+
+const Stat = ({ label, value, note, bad, onClick }) => (
+  <button type="button" className="card kpi" onClick={onClick}>
+    <small>{label}</small>
+    <h2 className={bad ? 'bad' : ''}>{value}</h2>
+    {note && <small>{note}</small>}
+  </button>
+);
+
+function Breakdown({ rows }) {
+  const [dim, setDim] = useState('division');
+  const groups = new Map();
+  rows.forEach((c) => {
+    const name = DIMENSIONS[dim][1](c);
+    const key = `${name}|${c.currency}`;
+    if (!groups.has(key)) groups.set(key, { key, name, currency: c.currency, list: [] });
+    groups.get(key).list.push(c);
+  });
+  const data = [...groups.values()].map((g) => {
+    const value = total(g.list, (c) => c.amount);
+    const paid = total(g.list, (c) => c.pay.paid);
+    const all = total(rows.filter((c) => c.currency === g.currency), (c) => c.amount);
+    return {
+      ...g, count: g.list.length, value, paid, remaining: value - paid, overdue: total(g.list, (c) => c.pay.overdue),
+      share: all ? Math.round((value / all) * 1000) / 10 : 0,
+      bad: g.list.filter((c) => c.flags.some((f) => f.level === 'bad')).length,
+    };
+  }).sort((a, b) => b.value - a.value);
+  const num = (key, label) => ({ key, label, num: true, value: (r) => r[key], render: (r) => money(r[key]) });
+  const columns = [
+    { key: 'name', label: DIMENSIONS[dim][0], value: (r) => `${r.name} ${r.currency}`, render: (r) => <>{r.name}<br /><small className="muted">{r.currency}</small></> },
+    { key: 'count', label: 'Số hợp đồng', num: true, value: (r) => r.count },
+    num('value', 'Giá trị'),
+    { key: 'share', label: 'Tỷ trọng %', num: true, value: (r) => r.share },
+    num('paid', 'Đã trả'),
+    num('remaining', 'Còn lại'),
+    num('overdue', 'Trả quá hạn'),
+    { key: 'bad', label: 'Cần xử lý ngay', num: true, value: (r) => r.bad },
+  ];
+  return (
+    <DataTable columns={columns} rows={data} rowKey="key" exportName="hop-dong-theo-nhom" empty="Chưa có hợp đồng nào."
+      filters={(
+        <select aria-label="Phân tích theo" value={dim} onChange={(e) => setDim(e.target.value)}>
+          {Object.entries(DIMENSIONS).map(([key, [label]]) => <option key={key} value={key}>{`Theo ${label.toLowerCase()}`}</option>)}
+        </select>
+      )} />
+  );
+}
+
+// Dòng tiền phải trả 6 tháng tới, gồm cả khoản đã quá hạn.
+function Forecast({ rows, today }) {
+  const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + i, 1)).toISOString().slice(0, 7));
+  const open = rows.filter((c) => c.state === 'ACTIVE').flatMap((c) => c.milestones.filter((m) => !m.paidOn).map((m) => ({ ...m, currency: c.currency })));
+  const lines = [
+    ['Quá hạn', open.filter((m) => m.dueDate < today)],
+    ...months.map((ym) => [`${ym.slice(5)}/${ym.slice(0, 4)}`, open.filter((m) => m.dueDate >= today && m.dueDate.startsWith(ym))]),
+  ];
+  return (
+    <section className="card">
+      <h3>Dòng tiền phải trả 6 tháng tới</h3>
+      <dl className="plan-info">
+        {lines.map(([label, list]) => <div key={label}><dt>{label}</dt><dd>{byCurrency(list, (m) => m.amount)}</dd></div>)}
+      </dl>
+    </section>
+  );
+}
+
+export default function ContractReport() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+  const [tab, setTab] = useState('overview');
+  const [filters, setFilters] = useState({ division: '', supplier: '', kind: '', currency: '', year: '', state: 'ACTIVE' });
+  const [codes, setCodes] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const load = useCallback(() => { api('/contracts').then(setData).catch((e) => setError(e.message)); }, []);
+  useEffect(load, [load]);
+
+  if (!data) {
+    return (
+      <>
+        <PageHead title="Theo dõi hợp đồng" />
+        {error ? <Alerts error={error} /> : <Skeleton />}
+      </>
+    );
+  }
+
+  const match = (c, pick) => Object.entries(pick).every(([key, v]) => !v || filters[key] === '' || v === filters[key]);
+  const rows = data.contracts.filter((c) => match(c, {
+    division: c.division || '-', supplier: c.supplierName || '-', kind: c.kind, currency: c.currency, year: year(c), state: c.state,
+  }));
+  const pipeline = data.pipeline.filter((p) => match(p, { division: p.division || '-', supplier: p.supplierName || '-', kind: p.docType, currency: p.currency }));
+  const options = (pick) => [...new Set([...data.contracts, ...data.pipeline].map(pick))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'vi'));
+  const select = (key, label, list) => (
+    <label>{label}
+      <select value={filters[key]} onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}>
+        <option value="">Tất cả</option>
+        {list.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+      </select>
+    </label>
+  );
+  const same = (list) => list.map((v) => [v, v]);
+  const jump = (next) => { setCodes(next); setTab('alerts'); };
+
+  const open = (c) => () => { setMsg(''); setEditing(c); };
+  const nameCell = (c) => (
+    <>
+      {c.caseId ? <Link to={`/review/cases/${c.caseId}`}>{c.number}</Link> : <b>{c.number}</b>}
+      <br /><small className="muted">{c.title}</small>
+    </>
+  );
+  const flagCell = (c) => (c.flags.length ? c.flags.map((f) => <span key={f.code} className={`badge ${LEVEL[f.level][0]}`}>{f.text}</span>) : '-');
+  const num = (key, label, value) => ({ key, label, num: true, value, render: (r) => money(value(r)) });
+  const amount = (label, value) => ({ key: 'amount', label, num: true, value, render: (r) => <>{money(value(r))}<br /><small className="muted">{r.currency}</small></> });
+  const listColumns = [
+    { key: 'number', label: 'Hợp đồng', value: (c) => `${c.number} ${c.title}`, render: nameCell },
+    { key: 'supplier', label: 'Nhà cung cấp', value: (c) => c.supplierName || '-', render: (c) => <>{c.supplierName || '-'}<br /><small className="muted">{c.division || '-'} · {KIND[c.kind]}</small></> },
+    amount('Giá trị', (c) => c.amount),
+    num('paid', 'Đã trả', (c) => c.pay.paid),
+    { key: 'end', label: 'Hết hiệu lực', value: (c) => c.endDate || '', render: (c) => <>{day(c.endDate)}{c.daysLeft !== null && <><br /><small className="muted">{c.daysLeft < 0 ? `Quá ${-c.daysLeft} ngày` : `Còn ${c.daysLeft} ngày`}</small></>}</> },
+    { key: 'state', label: 'Tình trạng', value: (c) => STATE[c.state][1], render: (c) => <span className={`badge ${STATE[c.state][0]}`}>{STATE[c.state][1]}</span> },
+    { key: 'flags', label: 'Cảnh báo', wrap: true, value: (c) => c.flags.map((f) => f.text).join('; ') || '-', render: flagCell },
+  ];
+  const editAction = data.canEdit ? (c) => <button type="button" className="outline" onClick={open(c)}>{c.id ? 'Cập nhật' : 'Khai báo'}</button> : undefined;
+
+  const payRows = rows.flatMap((c) => c.milestones.map((m) => ({ ...m, key: `${c.id}-${m.id}`, contract: c, currency: c.currency })));
+  const payState = (m) => (m.paidOn ? 'Đã trả' : m.dueDate < data.today ? 'Quá hạn' : 'Chưa đến hạn');
+  const payColumns = [
+    { key: 'number', label: 'Hợp đồng', value: (m) => m.contract.number, render: (m) => nameCell(m.contract) },
+    { key: 'title', label: 'Đợt', value: (m) => m.title, render: (m) => <>{m.title}<br /><small className="muted">{PAY_KIND[m.kind]}</small></> },
+    { key: 'due', label: 'Đến hạn', value: (m) => m.dueDate, render: (m) => day(m.dueDate) },
+    amount('Số tiền', (m) => m.amount),
+    { key: 'accepted', label: 'Nghiệm thu', value: (m) => m.acceptedOn || '', render: (m) => day(m.acceptedOn) },
+    { key: 'paid', label: 'Đã trả', num: true, value: (m) => m.paidAmount || 0, render: (m) => (m.paidOn ? <>{money(m.paidAmount)}<br /><small className="muted">{day(m.paidOn)}</small></> : '-') },
+    { key: 'status', label: 'Trạng thái', value: payState, render: (m) => <span className={`badge ${m.paidOn ? 'APPROVED' : m.dueDate < data.today ? 'REJECTED' : 'DRAFT'}`}>{payState(m)}</span> },
+  ];
+
+  const alerts = rows.flatMap((c) => c.flags.filter((f) => !codes || codes.includes(f.code)).map((f) => ({ ...f, key: `${rowKey(c)}-${f.code}`, contract: c })));
+  const rank = { bad: 0, warn: 1, info: 2 };
+  alerts.sort((a, b) => rank[a.level] - rank[b.level]);
+  const alertColumns = [
+    { key: 'level', label: 'Mức độ', value: (a) => LEVEL[a.level][1], render: (a) => <span className={`badge ${LEVEL[a.level][0]}`}>{LEVEL[a.level][1]}</span> },
+    { key: 'group', label: 'Nhóm', value: (a) => GROUP[a.group] },
+    { key: 'text', label: 'Vấn đề', wrap: true, value: (a) => a.text },
+    { key: 'number', label: 'Hợp đồng', value: (a) => a.contract.number, render: (a) => nameCell(a.contract) },
+    { key: 'supplier', label: 'Nhà cung cấp', value: (a) => a.contract.supplierName || '-' },
+    { key: 'owner', label: 'Người phụ trách', value: (a) => a.contract.ownerName || '-' },
+  ];
+
+  const pipelineColumns = [
+    { key: 'code', label: 'Hồ sơ', value: (p) => p.code, render: (p) => <><Link to={`/review/cases/${p.id}`}>{p.code}</Link><br /><small className="muted">{p.title}</small></> },
+    { key: 'supplier', label: 'Nhà cung cấp', value: (p) => p.supplierName || '-' },
+    { key: 'status', label: 'Trạng thái', value: (p) => STATUS_LABEL[p.status] || p.status, render: (p) => <><Badge status={p.status} />{p.overdue && <span className="badge TU_CHOI">Quá hạn</span>}</> },
+    { key: 'round', label: 'Vòng', num: true, value: (p) => p.round },
+    { key: 'openDays', label: 'Số ngày từ lúc gửi', num: true, value: (p) => p.openDays },
+    { key: 'idleDays', label: 'Số ngày chưa cập nhật', num: true, value: (p) => p.idleDays },
+  ];
+
+  const active = rows.filter((c) => c.state === 'ACTIVE');
+  const value = total(active, (c) => c.amount);
+  const suppliers = new Map();
+  active.forEach((c) => suppliers.set(c.supplierName || '-', (suppliers.get(c.supplierName || '-') || 0) + c.amount));
+  const oneCurrency = new Set(active.map((c) => c.currency)).size === 1;
+  const top5 = oneCurrency && value ? Math.round(([...suppliers.values()].sort((a, b) => b - a).slice(0, 5).reduce((n, x) => n + x, 0) / value) * 100) : null;
+  const cycles = rows.map((c) => c.cycleDays).filter((n) => n !== null);
+  const rounds = rows.map((c) => c.rounds).filter((n) => n !== null);
+
+  return (
+    <>
+      <PageHead title="Theo dõi hợp đồng" note="Thời hạn, thanh toán, bảo lãnh, tuân thủ và tiến độ ký. Số tiền không cộng gộp giữa các loại tiền.">
+        {data.canEdit && <button type="button" onClick={open({})}>Thêm hợp đồng</button>}
+      </PageHead>
+      <Alerts error={error} msg={msg} />
+      <div className="card form-grid">
+        {select('division', 'Khối, Phòng ban', same(options((c) => c.division || '-')))}
+        {select('supplier', 'Nhà cung cấp', same(options((c) => c.supplierName || '-')))}
+        {select('kind', 'Loại', Object.entries(KIND))}
+        {select('currency', 'Tiền tệ', same(options((c) => c.currency)))}
+        {select('year', 'Năm ký', same([...new Set(data.contracts.map(year))].sort()))}
+        {select('state', 'Tình trạng', Object.entries(STATE).map(([k, v]) => [k, v[1]]))}
+      </div>
+      <div className="tabs">
+        {TABS.map(([key, label]) => (
+          <button type="button" key={key} className={tab === key ? 'on' : ''} aria-pressed={tab === key} onClick={() => { setTab(key); setCodes(null); }}>{label}</button>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
+        <>
+          <div className="stats">
+            <Stat label="Hợp đồng trong bộ lọc" value={rows.length} note={`${suppliers.size} nhà cung cấp đang hiệu lực`} onClick={() => setTab('list')} />
+            <Stat label="Giá trị" value={byCurrency(rows, (c) => c.amount)} note={`Đã trả: ${byCurrency(rows, (c) => c.pay.paid)}`} onClick={() => setTab('list')} />
+            <Stat label="Phải trả trong 30 ngày" value={byCurrency(active, (c) => c.pay.dueSoon)} note={`Quá hạn: ${byCurrency(active, (c) => c.pay.overdue)}`} onClick={() => setTab('payments')} />
+            <Stat label="Tập trung 5 NCC lớn nhất" value={top5 === null ? '-' : `${top5}%`} note={oneCurrency ? 'Theo giá trị đang hiệu lực' : 'Chọn một loại tiền để tính'} onClick={() => setTab('list')} />
+          </div>
+          <div className="stats">
+            {CARDS.map(([label, list]) => {
+              const count = rows.filter((c) => has(c, list)).length;
+              return <Stat key={label} label={label} value={count} bad={count > 0} onClick={() => jump(list)} />;
+            })}
+          </div>
+          <div className="stats">
+            <Stat label="Đang xử lý" value={pipeline.length} note={`Quá hạn rà soát: ${pipeline.filter((p) => p.overdue).length}`} onClick={() => setTab('pipeline')} />
+            <Stat label="Chờ ký, chờ bản ký" value={pipeline.filter((p) => p.status === 'DAT_YEU_CAU').length} onClick={() => setTab('pipeline')} />
+            <Stat label="Số ngày từ gửi đến ký, trung bình" value={average(cycles)} note={`${cycles.length} hợp đồng`} onClick={() => setTab('list')} />
+            <Stat label="Số vòng đàm phán, trung bình" value={average(rounds)} note={`${rounds.length} hợp đồng`} onClick={() => setTab('list')} />
+          </div>
+          <Forecast rows={rows} today={data.today} />
+          <Breakdown rows={rows} />
+        </>
+      )}
+      {tab === 'list' && <DataTable columns={listColumns} rows={rows.map((c) => ({ ...c, key: rowKey(c) }))} rowKey="key" actions={editAction} exportName="danh-sach-hop-dong" empty="Chưa có hợp đồng nào." />}
+      {tab === 'payments' && <DataTable columns={payColumns} rows={payRows} rowKey="key" exportName="dot-thanh-toan" empty="Chưa khai đợt thanh toán nào." />}
+      {tab === 'alerts' && (
+        <DataTable columns={alertColumns} rows={alerts} rowKey="key" exportName="canh-bao-hop-dong" empty="Không có cảnh báo."
+          filters={codes && <button type="button" className="outline" onClick={() => setCodes(null)}>Xem tất cả cảnh báo</button>}
+          actions={data.canEdit ? (a) => <button type="button" className="outline" onClick={open(a.contract)}>{a.contract.id ? 'Cập nhật' : 'Khai báo'}</button> : undefined} />
+      )}
+      {tab === 'pipeline' && <DataTable columns={pipelineColumns} rows={pipeline} exportName="hop-dong-dang-xu-ly" empty="Không có hợp đồng đang xử lý." />}
+
+      {editing && (
+        <ContractForm contract={editing} contracts={data.contracts} divisions={data.divisions} onClose={() => setEditing(null)}
+          onDone={() => { setEditing(null); setMsg('Đã lưu hợp đồng.'); load(); }} />
+      )}
+    </>
+  );
+}
