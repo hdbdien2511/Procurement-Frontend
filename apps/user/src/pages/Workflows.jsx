@@ -25,6 +25,8 @@ const newStep = (role, label, slaDays) => ({ id: `n${Date.now()}-${(seq += 1)}`,
 
 const conditional = (s) => s.onlyNew || s.consultGroup || s.optional;
 
+const DEADLINE_LABELS = [['departmentSubmit', 'Phòng ban nộp'], ['fadReview', 'FAD rà soát'], ['groupApproval', 'Khối phê duyệt'], ['seniorApproval', 'Cấp cao phê duyệt']];
+
 const has = (v) => v !== null && v !== undefined;
 
 // Các khoảng số tiền có đường đi khác nhau, tính từ những ngưỡng đang đặt.
@@ -324,6 +326,24 @@ export default function Workflows() {
     return rows.map((r) => ({ ...r, names: name ? [name] : [] }));
   };
 
+  const selfOk = (s) => s.allowSelf ?? (type === 'budget_plan' && s.role === 'BUDGET_OWNER' && s.kind === 'CONTROL');
+
+  // Cảnh báo, không chặn lưu: ADMIN quyết, nhưng cần biết hậu quả.
+  const warnings = () => {
+    const list = [];
+    const flowSteps = steps.filter((s) => !s.part);
+    const always = (s) => s.kind === 'APPROVE' && !conditional(s) && s.minAmount === null && !has(s.maxAmount);
+    if (!isReview && steps.length && !flowSteps.some(always)) {
+      list.push('Không có bước Phê duyệt nào luôn áp dụng: có hồ sơ chỉ qua bước Kiểm soát, hoặc không gửi duyệt được vì không còn bước nào.');
+    }
+    flowSteps.forEach((s, n) => {
+      if (s.userId && !s.allowRepeat && flowSteps.slice(0, n).some((x) => x.userId === s.userId)) {
+        list.push(`Bước "${s.name}": người được chỉ định đã ở bước trước mà chưa bật duyệt tiếp, hồ sơ sẽ kẹt ở bước này.`);
+      }
+    });
+    return list;
+  };
+
   const stepCard = (s, i) => {
     const open = openId === s.id;
     return (
@@ -377,7 +397,7 @@ export default function Workflows() {
               </label>
             )}
             <label><span>Thời hạn (ngày làm việc)<Req /></span>
-              <input required type="number" min={1} max={60} value={s.slaDays ?? ''} onChange={(e) => update(i, { slaDays: e.target.value === '' ? undefined : Number(e.target.value) })} />
+              <input required type="number" min={1} max={365} value={s.slaDays ?? ''} onChange={(e) => update(i, { slaDays: e.target.value === '' ? undefined : Number(e.target.value) })} />
             </label>
             {canExternal && s.kind === 'APPROVE' && (
               <label>Ký ngoài hệ thống
@@ -431,6 +451,38 @@ export default function Workflows() {
                 </label>
               </>
             )}
+            {!s.part && (
+              <>
+                <label>Người lập được tự xử lý bước này
+                  <select value={selfOk(s) ? '1' : ''} onChange={(e) => update(i, { allowSelf: !!e.target.value })}>
+                    <option value="">Không</option>
+                    <option value="1">Được</option>
+                  </select>
+                </label>
+                <label>Người đã duyệt bước trước được duyệt tiếp
+                  <select value={s.allowRepeat ? '1' : ''} onChange={(e) => update(i, { allowRepeat: !!e.target.value })}>
+                    <option value="">Không</option>
+                    <option value="1">Được</option>
+                  </select>
+                </label>
+              </>
+            )}
+            {type === 'budget_plan' && (
+              <>
+                <label>Được chỉnh số ở bước này
+                  <select value={(s.canAdjust ?? s.role === 'FAD_BUDGET') ? '1' : ''} onChange={(e) => update(i, { canAdjust: !!e.target.value })}>
+                    <option value="">Không</option>
+                    <option value="1">Được</option>
+                  </select>
+                </label>
+                <label>Nhắc hạn theo mốc của kỳ
+                  <select value={s.deadlineKey || ''} onChange={(e) => update(i, { deadlineKey: e.target.value || undefined })}>
+                    <option value="">Tự động theo vai trò</option>
+                    {DEADLINE_LABELS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </label>
+              </>
+            )}
             {scoped && !s.part && (
               <label>Phòng không có người giữ vai trò
                 <select value={s.optional ? '1' : ''} onChange={(e) => update(i, { optional: !!e.target.value })}>
@@ -454,6 +506,7 @@ export default function Workflows() {
         <button type="button" className="outline" disabled={!dirty} data-why="Chưa có thay đổi để hoàn tác." onClick={undo}>Hoàn tác</button>
         <button type="button" disabled={!dirty && !isNew} data-why="Chưa có thay đổi để lưu." onClick={() => void save()}><Icon name="check" size={16} /> Lưu luồng</button>
       </PageHead>
+      {warnings().map((w) => <div key={w} className="alert warn">{w}</div>)}
       <div className="tabs">
         {Object.entries(TYPES).map(([k, v]) => (
           <button type="button" key={k} className={k === type ? 'on' : ''} onClick={() => { setType(k); setScope('DEFAULT:'); setOpenId(null); setMsg(''); setError(''); }}>{v}</button>

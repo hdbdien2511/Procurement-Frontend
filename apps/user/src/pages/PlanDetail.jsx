@@ -84,9 +84,10 @@ export default function PlanDetail() {
   };
   const formLines = restricted ? d.lines.filter((l) => mine(l.costCode)) : d.lines;
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
-  // FAD được chỉnh số khi phiếu đang chờ mình rà soát hoặc đã duyệt, chưa áp dụng.
-  const canAdjust = can('budget_plan.apply')
-    && (d.status === 'APPROVED' || (d.status === 'PENDING' && d.flow[d.stepIndex]?.role === 'FAD_BUDGET'));
+  // Chỉnh số khi phiếu đang ở bước cho phép (theo cấu hình luồng), hoặc đã duyệt mà chưa áp dụng.
+  const step = d.status === 'PENDING' ? d.flow[d.stepIndex] : null;
+  const atStep = Boolean(step) && (step.canAdjust ?? step.role === 'FAD_BUDGET');
+  const canAdjust = (can('budget_plan.apply') && (d.status === 'APPROVED' || atStep)) || (atStep && d.canDecide);
   const toForm = (l) => ({
     costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '', expenseType: l.expenseType,
     justification: l.justification || '',
