@@ -884,3 +884,4 @@ button.icon-btn:disabled, button.link-btn:disabled { opacity: 1; color: var(--di
 label.btn.file-btn { position: relative; flex-direction: row; margin: 0; }
 .file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file-btn:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }
+.action-return { min-width: 220px; }

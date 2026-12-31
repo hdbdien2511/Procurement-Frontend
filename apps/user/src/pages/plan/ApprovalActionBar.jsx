@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../icons';
 import { ask } from '../../dialog';
+import { ROLE_LABEL } from '../../status';
 
 const NOBODY = 'Chưa có người đủ điều kiện';
 
@@ -22,6 +23,9 @@ function Owner({ d, route, steps }) {
 
 export default function ApprovalActionBar({ d, route, steps, canReopen, onDecision, onReopen, onDialog }) {
   const [comment, setComment] = useState('');
+  // '' là trả về người lập; số là vị trí bước trước.
+  const [returnTo, setReturnTo] = useState('');
+  const canReturn = (d.failActions || ['RETURN']).includes('RETURN');
   const kind = d.flow[d.stepIndex]?.kind;
   return (
     <div className="card pinned action-bar">
@@ -35,11 +39,20 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
           <textarea rows={1} value={comment} onChange={(e) => setComment(e.target.value)} />
         </label>
       )}
+      {d.canDecide && canReturn && d.stepIndex > 0 && (
+        <label className="action-return">
+          Khi trả lại, chuyển về
+          <select value={returnTo} onChange={(e) => setReturnTo(e.target.value)}>
+            <option value="">Người lập (sửa lại phiếu)</option>
+            {d.flow.slice(0, d.stepIndex).map((s, i) => <option key={s.id} value={i}>{`${i + 1}. ${ROLE_LABEL[s.role] || s.name}`}</option>)}
+          </select>
+        </label>
+      )}
       <div className="action-buttons">
         {d.canDecide && (
           <>
             <button type="button" onClick={() => onDecision('APPROVE', comment || null)}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
-            {(d.failActions || ['RETURN']).includes('RETURN') && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment)}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
+            {canReturn && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment, returnTo === '' ? null : Number(returnTo))}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
             {d.failActions?.includes('REJECT') && (
               <button type="button" className="danger" onClick={async () => { if (await ask('Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.')) onDecision('REJECT', comment); }}>
                 <Icon name="close" size={16} />Từ chối

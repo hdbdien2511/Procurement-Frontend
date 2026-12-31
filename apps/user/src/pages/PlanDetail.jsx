@@ -253,7 +253,7 @@ export default function PlanDetail() {
               route={route}
               steps={steps}
               canReopen={d.status === 'APPROVED' && can('budget_plan.apply')}
-              onDecision={(decision, comment) => void act('decision', { decision, comment })}
+              onDecision={(decision, comment, returnTo) => void act('decision', { decision, comment, returnTo })}
               onReopen={async () => {
                 const reason = await askText('Lý do yêu cầu điều chỉnh?');
                 if (reason !== null && !reason.trim()) notify('Cần nhập lý do yêu cầu điều chỉnh.');
