@@ -16,8 +16,8 @@ import { ask, askText } from '../dialog';
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
 const ACCESS_CHOICES = [
   ['', 'Người dùng nghiệp vụ', 'Lập, duyệt, theo dõi theo vai trò do Quản trị mua sắm gán.'],
-  ['ADMIN', 'Quản trị nghiệp vụ mua sắm', 'Gán vai trò, Phòng ban, luồng duyệt, danh mục. Xem số liệu, không lập hay duyệt.'],
-  ['SUPER_ADMIN', 'Quản trị hệ thống (CNTT)', 'Tài khoản, mật khẩu, triển khai, giám sát. Không xem số liệu nghiệp vụ.'],
+  ['ADMIN', 'Hệ thống - Quản trị nghiệp vụ (Mua sắm)', 'Gán vai trò, Phòng ban, luồng duyệt, danh mục. Xem số liệu, không lập hay duyệt.'],
+  ['SUPER_ADMIN', 'Hệ thống - Quản trị kỹ thuật (CNTT)', 'Tài khoản, mật khẩu, triển khai, giám sát. Không xem số liệu nghiệp vụ.'],
 ];
 const NO_FILTER = { pill: 'all', search: '', unit: '', role: '', state: '' };
 const PAGE_SIZES = [15, 30, 50, 100];
