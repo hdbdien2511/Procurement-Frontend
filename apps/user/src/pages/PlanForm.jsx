@@ -30,12 +30,12 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
   const compared = new Map((comparison?.rows || []).map((r) => [r.costCode, r]));
   const setLine = (i, patch) =>
     setV({ ...v, lines: v.lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)) });
-  const addLine = (code) =>
+  const addLine = (code, type) =>
     setV({
       ...v,
       lines: [
         ...v.lines,
-        { costCode: code || codesOf(v.division).find((c) => c.active)?.code || '', expenseType: code ? typeOf(code) : undefined, costCenter: catalog.costCenters.find((c) => c.active)?.code || '', projectCode: '', currency: 'VND', amount: '' },
+        { costCode: code || codesOf(v.division).find((c) => c.active)?.code || '', expenseType: code ? type || typeOf(code) : undefined, costCenter: catalog.costCenters.find((c) => c.active)?.code || '', projectCode: '', currency: 'VND', amount: '' },
       ],
     });
   const total = v.lines.reduce((s, l) => s + inVnd(l), 0);

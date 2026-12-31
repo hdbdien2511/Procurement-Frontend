@@ -904,3 +904,6 @@ label.btn.file-btn { position: relative; flex-direction: row; margin: 0; }
 .diff-cell small { display: block; color: var(--text-secondary); }
 .cmp3-file { display: inline-block; margin-right: 16px; }
 @media (max-width: 900px) { .diff-grid.cmp3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cột tên mã trong bảng lập ngân sách không bị bóp hẹp. */
+td.name-col { min-width: 220px; }

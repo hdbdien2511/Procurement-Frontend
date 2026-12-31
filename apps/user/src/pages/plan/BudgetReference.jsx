@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { money } from '../../api';
 import { tr } from '../../i18n';
 import { Icon } from '../../icons';
@@ -8,23 +8,20 @@ import { downloadCsv } from '../../ui';
 
 const sum = (rows, key) => rows.reduce((s, r) => s + r[key], 0);
 const AMOUNTS = ['actual', 'adjust', 'original', 'total', 'next', 'diff'];
+const SECTIONS = [['BAU', 'Ngân sách BAU', 'Cộng BAU'], ['NEW', 'Ngân sách mới (NEW)', 'Cộng NEW']];
+const keyOf = (l) => `${l.costCode}|${l.expenseType}`;
 
 // lines: [{costCode, expenseType, amount VND}] đang có trong phiếu. onAdd: chỉ có khi đang sửa phiếu.
 export default function BudgetReference({ planId, reference, year, division, lines, onAdd, canAdd }) {
   const [search, setSearch] = useState('');
   const [onlyUsed, setOnlyUsed] = useState(false);
   const planned = new Map();
-  for (const l of lines) {
-    const p = planned.get(l.costCode) || { amount: 0, type: l.expenseType };
-    p.amount += l.amount;
-    planned.set(l.costCode, p);
-  }
+  for (const l of lines) planned.set(keyOf(l), (planned.get(keyOf(l)) || 0) + l.amount);
   const all = reference.rows.map((r) => {
-    const p = planned.get(r.costCode);
-    const type = p?.type || r.expenseType;
+    const type = r.expenseType;
     const total = r.original + r.adjust;
-    const next = p?.amount || 0;
-    return { ...r, type, owner: type === 'NEW' ? `${division}_New` : division, total, next, diff: next - total, inPlan: Boolean(p) };
+    const next = planned.get(keyOf(r)) || 0;
+    return { ...r, type, owner: type === 'NEW' ? `${division}_New` : division, total, next, diff: next - total, inPlan: planned.has(keyOf(r)) };
   });
   const keyword = search.trim().toLowerCase();
   const rows = all.filter((r) => (!onlyUsed || r.inPlan || r.actual || r.total)
@@ -61,19 +58,34 @@ export default function BudgetReference({ planId, reference, year, division, lin
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.costCode}>
-                {cells(r).map((v, i) => <td key={head[i]} className={i >= 5 ? 'num' : undefined}>{i >= 5 ? money(v) : v || '-'}</td>)}
-                {onAdd && (
-                  <td>
-                    {!r.inPlan && r.pickable && (!canAdd || canAdd(r.costCode)) && (
-                      <button type="button" className="outline" onClick={() => onAdd(r.costCode)}>Thêm</button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-            {!rows.length && <tr><td colSpan={12} className="empty">Chưa có dữ liệu.</td></tr>}
+            {SECTIONS.map(([type, title, subtotal]) => {
+              const group = rows.filter((r) => r.type === type);
+              return (
+                <Fragment key={type}>
+                  <tr><td colSpan={12}><strong>{tr(title)}</strong></td></tr>
+                  {group.map((r) => (
+                    <tr key={keyOf(r)}>
+                      {cells(r).map((v, i) => <td key={head[i]} className={i >= 5 ? 'num' : i === 3 ? 'name-col' : undefined}>{i >= 5 ? money(v) : v || '-'}</td>)}
+                      {onAdd && (
+                        <td>
+                          {!r.inPlan && r.pickable && (!canAdd || canAdd(r.costCode)) && (
+                            <button type="button" className="outline" onClick={() => onAdd(r.costCode, r.type)}>Thêm</button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                  {!group.length && <tr><td colSpan={12} className="empty">Chưa có dữ liệu.</td></tr>}
+                  {group.length > 0 && (
+                    <tr>
+                      <td colSpan={5}><strong>{tr(subtotal)}</strong></td>
+                      {AMOUNTS.map((k) => <td key={k} className="num"><strong>{money(sum(group, k))}</strong></td>)}
+                      {onAdd && <td />}
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
           <tfoot>
             <tr>

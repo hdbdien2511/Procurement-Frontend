@@ -2856,4 +2856,8 @@ export default {
   "Thêm đợt thanh toán": "Add instalment",
   "Lưu hợp đồng": "Save contract",
   "Nhập số, tên, nhà cung cấp, giá trị; mỗi đợt cần nội dung, ngày đến hạn và số tiền.": "Enter number, title, vendor and value; each instalment needs a description, due date and amount.",
+  "Ngân sách BAU": "BAU budget",
+  "Cộng BAU": "BAU subtotal",
+  "Ngân sách mới (NEW)": "New budget (NEW)",
+  "Cộng NEW": "NEW subtotal",
 };
