@@ -6,7 +6,7 @@ import { Req } from '../ui';
 import { readXlsx } from '../xlsx';
 import { downloadTemplate } from './Import';
 
-export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice }) {
+export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice, comparison, allowed }) {
   const [v, setV] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,10 +20,13 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
 
   const typeOf = (code) => catalog.costCodes.find((c) => c.code === code)?.expenseType || 'BAU';
   // Phòng ban đã khai danh sách mã thì chỉ chọn trong đó.
+  // allowed: người được giao việc chỉ chọn được mã trong phần của mình.
   const codesOf = (division) => {
     const own = catalog.divisions.find((d) => d.code === division)?.costCodes;
-    return own?.length ? catalog.costCodes.filter((c) => own.includes(c.code)) : catalog.costCodes;
+    const list = own?.length ? catalog.costCodes.filter((c) => own.includes(c.code)) : catalog.costCodes;
+    return allowed ? list.filter(allowed) : list;
   };
+  const compared = new Map((comparison?.rows || []).map((r) => [r.costCode, r]));
   const setLine = (i, patch) =>
     setV({ ...v, lines: v.lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)) });
   const addLine = () =>
@@ -64,6 +67,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
         lines: mine.map((l) => ({
           costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode, expenseType: l.expenseType,
           currency: l.currency, months: l.months, amount: lineTotal(l.months), attributes: l.attributes, costName: l.costName,
+          justification: v.lines.find((x) => x.costCode === l.costCode && x.costCenter === l.costCenter)?.justification || '',
         })),
       });
       const unknown = [...new Set(mine.map((l) => l.costCode).filter((code) => !catalog.costCodes.some((c) => c.code === code)))];
@@ -156,6 +160,18 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
                 <td className="num">{money(inVnd(l))}</td>
                 <td><button type="button" className="danger" onClick={() => setV({ ...v, lines: v.lines.filter((_, idx) => idx !== i) })} aria-label="Xóa dòng">✕</button></td>
               </tr>
+              {comparison && (
+                <tr>
+                  <td colSpan={8}>
+                    <label>
+                      {compared.get(l.costCode)?.changePct != null
+                        ? <span>{`Diễn giải. Thực chi ${v.year - 1}: ${money(compared.get(l.costCode).actual)} VND, chênh lệch ${compared.get(l.costCode).changePct}%`}</span>
+                        : <span>{comparison.rows ? `Diễn giải. Mã chưa có thực chi năm ${v.year - 1}` : 'Diễn giải'}</span>}
+                      <input value={l.justification || ''} maxLength={2000} onChange={(e) => setLine(i, { justification: e.target.value })} />
+                    </label>
+                  </td>
+                </tr>
+              )}
               {l.months && (
                 <tr>
                   <td colSpan={8}>
@@ -181,7 +197,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       <div className="form-actions pinned">
         {error && <div className="alert error">{error}</div>}
         <button type="button" className="outline" onClick={addLine}>+ Thêm dòng</button>
-        <button type="button" disabled={busy || v.lines.length === 0 || v.lines.some((l) => !(Number(l.amount) > 0))} data-why="Thêm ít nhất một dòng, mỗi dòng có số tiền lớn hơn 0." onClick={() => void submit()}>{submitLabel}</button>
+        <button type="button" disabled={busy || (!allowed && v.lines.length === 0) || v.lines.some((l) => !(Number(l.amount) > 0))} data-why="Thêm ít nhất một dòng, mỗi dòng có số tiền lớn hơn 0." onClick={() => void submit()}>{submitLabel}</button>
         {actions}
       </div>
     </>

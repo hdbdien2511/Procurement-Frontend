@@ -12,6 +12,8 @@ import { ConfirmSigningModal, SignedUploadModal } from '../signing';
 import ExternalApproval from '../external';
 import { Badge, ROLE_LABEL } from '../status';
 import ApprovalActionBar from './plan/ApprovalActionBar';
+import AssignmentPanel from './plan/AssignmentPanel';
+import BudgetFiles from './plan/BudgetFiles';
 import AttachmentsSection from './plan/AttachmentsSection';
 import AuditTrailDrawer from './plan/AuditTrailDrawer';
 import L8AllocationTable from './plan/L8AllocationTable';
@@ -68,7 +70,16 @@ export default function PlanDetail() {
 
   if (!d || !user) return <>{error ? <div className="alert error">{error}</div> : <Skeleton />}</>;
 
-  const editable = ['DRAFT', 'RETURNED'].includes(d.status) && can('budget_plan.edit');
+  const open = ['DRAFT', 'RETURNED'].includes(d.status);
+  const editable = open && can('budget_plan.edit');
+  // Người được giao việc (myAssignments khác null) chỉ thấy và sửa dòng trong phần chưa nộp của mình.
+  const restricted = Boolean(d.myAssignments);
+  const myOpen = (d.myAssignments || []).filter((a) => !a.submittedAt);
+  const mine = (costCode) => {
+    const level = catalog?.costCodes.find((c) => c.code === costCode)?.budgetLevel;
+    return myOpen.some((a) => (a.costCode ? a.costCode === costCode : a.budgetLevel === level));
+  };
+  const formLines = restricted ? d.lines.filter((l) => mine(l.costCode)) : d.lines;
   const total = d.lines.reduce((s, l) => s + l.amount, 0);
   const steps = progress(d, route);
   const title = `#${d.id} - ${d.year} - ${d.division}`;
@@ -82,7 +93,7 @@ export default function PlanDetail() {
       const rows = /\.xlsx$/i.test(file.name) ? await readXlsx(await file.arrayBuffer()) : parseText(await file.text());
       const lines = linesForPlan(buildLines(rows), d);
       if (!window.confirm(`Thay toàn bộ dòng của phiếu bằng ${lines.length} dòng trong tệp?`)) return;
-      await api(`/budget-plans/${d.id}`, { method: 'PUT', body: { note: d.note || null, lines } });
+      await api(`/budget-plans/${d.id}`, { method: 'PUT', body: { note: d.note || null, revision: d.revision, lines } });
       setMsg('Đã nhập dòng ngân sách từ tệp.');
       load();
     } catch (e) {
@@ -132,9 +143,17 @@ export default function PlanDetail() {
         <div className="detail-main">
           <RecordInfoSection d={d} total={total} route={route} division={catalog?.divisions.find((x) => x.code === d.division)} />
 
-          {editable && catalog ? (
+          {catalog && <AssignmentPanel d={d} catalog={catalog} editable={open} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
+
+          {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} />}
+
+          {editable && catalog && (!restricted || myOpen.length > 0) ? (
             <div className="card">
+              {restricted && <div className="alert warn">Bạn chỉ sửa được phần được giao. Lưu xong, bấm Nộp phần của tôi ở bảng phân công.</div>}
               <PlanForm
+                key={d.revision}
+                comparison={d.comparison}
+                allowed={restricted ? (c) => mine(c.code) : null}
                 catalog={catalog}
                 divisions={[]}
                 lockHeader
@@ -143,20 +162,21 @@ export default function PlanDetail() {
                   year: d.year,
                   division: d.division,
                   note: d.note || '',
-                  lines: d.lines.map((l) => ({
+                  lines: formLines.map((l) => ({
                     costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '', expenseType: l.expenseType,
+                    justification: l.justification || '',
                     currency: l.currency, amount: l.originalAmount, months: l.months, attributes: l.attributes, costName: l.costName,
                   })),
                 }}
                 onSubmit={async (v) => {
                   await api(`/budget-plans/${id}`, {
                     method: 'PUT',
-                    body: { note: v.note || null, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
+                    body: { note: v.note || null, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
                   });
                   setMsg('Đã lưu.');
                   load();
                 }}
-                actions={(
+                actions={restricted ? null : (
                   <>
                     <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>
                     <button
@@ -178,6 +198,8 @@ export default function PlanDetail() {
           ) : (
             <L8AllocationTable status={d.status} lines={d.lines} total={total} />
           )}
+
+          {catalog && <BudgetFiles d={d} editable={open} codes={[...new Set(formLines.map((l) => l.costCode))]} onError={setError} />}
 
           <AttachmentsSection planId={d.id} files={d.signedFiles}
             onError={setError}

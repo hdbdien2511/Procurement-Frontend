@@ -170,6 +170,20 @@ export default function BudgetCycles() {
   const [cycles, setCycles] = useState([]);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const publish = async (r) => {
+    if (!window.confirm(`Phát hành ngân sách năm ${r.year}? Mỗi Phòng ban trong phạm vi có một phiếu nháp.`)) return;
+    setError('');
+    setMsg('');
+    try {
+      const res = await api(`/budget-cycles/${r.id}/publish`, { method: 'POST', body: {} });
+      setMsg(`Đã phát hành, tạo thêm ${res.created} phiếu.`);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
 
   const load = useCallback(() => {
     api('/budget-cycles').then(setCycles).catch((e) => setError(e.message));
@@ -188,13 +202,18 @@ export default function BudgetCycles() {
       <PageHead title="Kỳ ngân sách">
         <button type="button" onClick={() => setEditing({})}>+ Tạo kỳ ngân sách</button>
       </PageHead>
-      <Alerts error={error} />
+      <Alerts error={error} msg={msg} />
       <DataTable
         columns={columns}
         rows={cycles}
         exportName="ky-ngan-sach"
         empty="Chưa có kỳ ngân sách."
-        actions={(r) => r.status !== 'CLOSED' && <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>}
+        actions={(r) => r.status !== 'CLOSED' && (
+          <>
+            <button type="button" onClick={() => void publish(r)}>Phát hành</button>
+            <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>
+          </>
+        )}
       />
       <Actuals />
       {editing && <CycleForm cycle={editing.cycle} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
