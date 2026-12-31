@@ -115,7 +115,7 @@ button:disabled { opacity: .5; cursor: default; }
 fieldset { border: 1px solid var(--border-default); border-radius: 8px; display: grid; gap: 8px; justify-items: start; }
 .badge { display: inline-block; margin: 1px 4px 1px 0; padding: 2px 10px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--accent-soft-bg); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .badge.DEPLOYED, .badge.ACTIVE, .badge.APPROVED, .badge.RESOLVED, .badge.DAT, .badge.DA_KY_DUYET, .badge.HOAN_TAT, .badge.RM_DONE { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
-.badge.ROLLED_BACK, .badge.PENDING, .badge.RETURNED, .badge.CHO_NHAN, .badge.CHO_BO_SUNG, .badge.BO_SUNG, .badge.NEED_INFO, .badge.DAT_YEU_CAU, .badge.CHO_KY, .badge.CHO_DUYET, .badge.RM_WAITING, .badge.RM_UNPROVEN { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+.badge.ROLLED_BACK, .badge.PENDING, .badge.RETURNED, .badge.CHO_NHAN, .badge.CHO_BO_SUNG, .badge.CHO_CHOT, .badge.CHO_VENDOR, .badge.BO_SUNG, .badge.NEED_INFO, .badge.DAT_YEU_CAU, .badge.CHO_KY, .badge.CHO_DUYET, .badge.RM_WAITING, .badge.RM_UNPROVEN { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
 .badge.DEPLOY_FAILED, .badge.REJECTED, .badge.TU_CHOI, .badge.KHONG_DUYET, .badge.RM_BLOCKED { background: var(--bad-bg); color: var(--bad-ink); border-color: var(--bad-line); }
 .badge.RUNNING, .badge.NEW, .badge.OPEN, .badge.IN_PROGRESS, .badge.MOI_NHAN, .badge.DANG_REVIEW, .badge.DANG_XEM, .badge.RM_DOING { background: var(--info-bg); color: var(--info-ink); border-color: var(--info-line); }
 .badge.DRAFT, .badge.CLOSED, .badge.CANCELLED, .badge.DA_HUY, .badge.DA_GOP, .badge.DA_DONG, .badge.RM_TODO, .badge.RM_UNKNOWN { background: var(--gray-bg); color: var(--gray-ink); border-color: var(--gray-line); }
@@ -895,3 +895,12 @@ label.btn.file-btn { position: relative; flex-direction: row; margin: 0; }
 .file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file-btn:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }
 .action-return { min-width: 220px; }
+
+/* Đối chiếu 3 chiều */
+.diff-grid.cmp3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.diff-grid.cmp1 { grid-template-columns: minmax(0, 1fr); }
+.cmp3-item { padding: 8px 0; border-top: 1px solid var(--border-default); }
+.cmp3-item p { margin: 0 0 4px; }
+.diff-cell small { display: block; color: var(--text-secondary); }
+.cmp3-file { display: inline-block; margin-right: 16px; }
+@media (max-width: 900px) { .diff-grid.cmp3 { grid-template-columns: minmax(0, 1fr); } }

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from './api';
 import { Badge, STATUS_LABEL } from './status';
 
-export const CASE_STATUSES = ['MOI_NHAN', 'DANG_REVIEW', 'CHO_BO_SUNG', 'DAT_YEU_CAU', 'CHO_DUYET', 'TU_CHOI', 'DA_HUY', 'DA_GOP', 'DA_KY_DUYET', 'HOAN_TAT', 'KHONG_DUYET'];
+export const CASE_STATUSES = ['MOI_NHAN', 'DANG_REVIEW', 'CHO_BO_SUNG', 'CHO_CHOT', 'CHO_VENDOR', 'DAT_YEU_CAU', 'CHO_DUYET', 'TU_CHOI', 'DA_HUY', 'DA_GOP', 'DA_KY_DUYET', 'HOAN_TAT', 'KHONG_DUYET'];
 export const ENDED_STATUSES = ['DAT_YEU_CAU', 'CHO_DUYET', 'TU_CHOI', 'DA_HUY', 'DA_GOP', 'DA_KY_DUYET', 'HOAN_TAT', 'KHONG_DUYET'];
 export const PART_LABEL = { FINANCE: 'Tài chính', LEGAL: 'Pháp chế' };
 export const CHANNEL_LABEL = { PORTAL: 'Portal', EMAIL: 'Email' };
@@ -63,7 +63,10 @@ export const encodeFiles = (files) => Promise.all(files.map(async (f) => ({ name
 export const downloadFile = (fileId) => saveFile(`/review/files/${fileId}`);
 
 export async function saveFile(path) {
-  const f = await api(path);
+  saveData(await api(path));
+}
+
+export function saveData(f) {
   const bytes = Uint8Array.from(atob(f.contentBase64), (ch) => ch.charCodeAt(0));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes], { type: f.mime || 'application/octet-stream' }));

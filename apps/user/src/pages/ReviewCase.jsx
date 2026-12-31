@@ -19,6 +19,7 @@ import { baseOf } from './review/docDiff';
 import AutoCompare from './review/AutoCompare';
 import RuleCheck from './review/RuleCheck';
 import Negotiation from './review/Negotiation';
+import Closing from './review/Closing';
 import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
@@ -496,6 +497,8 @@ function CaseView({ id }) {
             ))}
           </section>
 
+          {item.closing && <Closing item={item} run={run} open={open} />}
+
           {['main', 'related', 'review'].map((box) => {
             const list = documents.filter((f) => f.box === box);
             // Tệp đề xuất và liên quan do người đề xuất thêm; bản góp ý do người rà soát thêm.
@@ -553,6 +556,7 @@ function CaseView({ id }) {
               {can.merge && <button className="outline" onClick={open('merge')}>Gộp hồ sơ</button>}
               {can.reopen && <button className="outline" onClick={open('reopen')}>Mở lại</button>}
               {can.withdraw && <button className="danger" onClick={open('withdraw')}><Icon name="undo" size={16} />Rút hồ sơ</button>}
+              {words.length > 1 && hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit') && <Link className="link-btn" to={`/review/cases/${item.id}/compare`}>Đối chiếu ba bản</Link>}
               <button type="button" className="outline" onClick={() => setDrawer('talk')}><Icon name="message" size={16} />{`Trao đổi (${item.messages.length})`}{item.messages.some((m) => m.status === 'OPEN') && <span className="badge PENDING">{`${item.messages.filter((m) => m.status === 'OPEN').length} còn mở`}</span>}</button>
             </div>
           </div>
@@ -577,6 +581,15 @@ function CaseView({ id }) {
       {dialog?.type === 'decide' && <DecisionModal {...common} part={dialog.part} round={dialog.round} onStale={stale} />}
       {dialog?.type === 'reopen' && (
         <ReasonModal title="Mở lại hồ sơ" note="Kết luận cũ vẫn giữ trong lịch sử; người đề xuất được báo." path={`/review/cases/${item.id}/reopen`} ok="Đã mở lại hồ sơ." onClose={close} onDone={done} />
+      )}
+      {dialog?.type === 'submitApproval' && (
+        <ReasonModal title="Trình duyệt" note={dialog.override ? 'Còn trao đổi "Cần xử lý". Ghi lý do trình khi chưa đóng hết.' : 'Hồ sơ chuyển sang phê duyệt; bản và nội dung tại thời điểm này được tóm tắt cho người duyệt.'} path={`/review/cases/${item.id}/submit`} needReason={dialog.override} okLabel="Trình duyệt" ok="Đã trình duyệt." onClose={close} onDone={done} />
+      )}
+      {dialog?.type === 'recall' && (
+        <ReasonModal title="Rút trình duyệt" note="Các bước đã duyệt hết hiệu lực. Lý do tối thiểu 10 ký tự." path={`/review/cases/${item.id}/recall`} ok="Đã rút trình duyệt." onClose={close} onDone={done} />
+      )}
+      {dialog?.type === 'reopenPart' && (
+        <ReasonModal title="Mở lại phiếu rà soát" note="Bản thống nhất hết hiệu lực. Lý do tối thiểu 10 ký tự." path={`/review/parts/${dialog.partId}/reopen`} ok="Đã mở lại phiếu." onClose={close} onDone={done} />
       )}
       {dialog?.type === 'withdraw' && (
         <ReasonModal title="Rút hồ sơ" note="Hồ sơ chuyển sang Đã hủy và đóng mọi phiếu rà soát." path={`/review/cases/${item.id}/withdraw`} ok="Đã rút hồ sơ." onClose={close} onDone={done} />

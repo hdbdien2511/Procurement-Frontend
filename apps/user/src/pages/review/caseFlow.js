@@ -6,6 +6,8 @@ const PART_STATE = { DAT: 'done', BO_SUNG: 'returned', TU_CHOI: 'rejected', DA_D
 export function caseSteps(item) {
   const signed = item.status === 'DA_KY_DUYET' || item.status === 'HOAN_TAT';
   const passed = item.status === 'DAT_YEU_CAU';
+  const closing = item.status === 'CHO_CHOT' || item.status === 'CHO_VENDOR';
+  const sent = ['CHO_DUYET', 'DAT_YEU_CAU', 'DA_KY_DUYET', 'HOAN_TAT', 'KHONG_DUYET'].includes(item.status);
   const attached = Boolean(item.signedFiles);
   const ended = ['TU_CHOI', 'DA_HUY', 'DA_GOP'].includes(item.status);
   const parts = item.parts.map((p) => ({
@@ -39,6 +41,7 @@ export function caseSteps(item) {
   return [
     { key: 'submit', name: 'Lập và gửi hồ sơ', state: 'done', at: item.createdAt, people: item.requesterName ? [item.requesterName] : [] },
     ...parts,
+    { key: 'close', name: 'Chốt bản và trình duyệt', state: sent ? 'done' : ended ? 'cancelled' : closing ? 'current' : 'todo', people: closing && item.requesterName ? [item.requesterName] : [] },
     ...approval,
   ];
 }

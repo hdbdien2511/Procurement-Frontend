@@ -36,12 +36,14 @@ import Roadmap from './pages/Roadmap';
 import { isStuck } from './pages/roadmapModel';
 import ReportBug from './pages/ReportBug';
 import ReviewCase from './pages/ReviewCase';
+import ReviewCompare from './pages/ReviewCompare';
 import ReviewMail from './pages/ReviewMail';
 import ReviewMine from './pages/ReviewMine';
 import ReviewNew from './pages/ReviewNew';
 import ReviewQueue from './pages/ReviewQueue';
 import ReviewTemplates from './pages/ReviewTemplates';
 import ReviewRules from './pages/ReviewRules';
+import ReviewSettings from './pages/ReviewSettings';
 import ReviewValue from './pages/ReviewValue';
 import Roles from './pages/Roles';
 import SupplierLists from './pages/SupplierLists';
@@ -165,6 +167,7 @@ export default function App() {
       ['/review/value', 'Giá trị rà soát', 'list', can('review.coordinate', 'review.audit'), <ReviewValue />],
       ['/review/rules', 'Quy tắc rà soát', 'list', can('review.coordinate'), <ReviewRules />],
       ['/review/templates', 'Cấu hình mẫu thư', 'list', can('review.coordinate'), <ReviewTemplates />],
+      ['/review/settings', 'Hạn xử lý và ngày nghỉ', 'history', can('review.coordinate'), <ReviewSettings />],
       ['/review/mail', 'Thư (giả lập)', 'mail', can('review.coordinate'), <ReviewMail />],
     ]],
     ['Cấu hình nghiệp vụ', [
@@ -255,6 +258,7 @@ export default function App() {
             {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
             {can('review.submit', 'review.submit_contract') && <Route path="/review/new" element={<ReviewNew />} />}
             {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
+            {canReview && <Route path="/review/cases/:id/compare" element={<ReviewCompare />} />}
             <Route path="/password" element={<Navigate to="/my-access" replace />} />
             <Route path="*" element={<Navigate to={items[0][0]} replace />} />
           </Routes>

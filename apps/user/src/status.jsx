@@ -21,6 +21,8 @@ export const STATUS_LABEL = {
   MOI_NHAN: 'Mới nhận',
   DANG_REVIEW: 'Đang rà soát',
   CHO_BO_SUNG: 'Chờ bổ sung',
+  CHO_CHOT: 'Đạt, chờ trình duyệt',
+  CHO_VENDOR: 'Chờ nhà cung cấp',
   DAT_YEU_CAU: 'Đạt, chờ ký',
   DA_KY_DUYET: 'Đã duyệt',
   HOAN_TAT: 'Hoàn tất',

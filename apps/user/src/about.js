@@ -48,6 +48,7 @@ export const SCREEN_ABOUT = {
   '/review/value': 'Hợp đồng đã duyệt đã thay đổi gì so với bản nộp đầu.',
   '/review/rules': 'Danh mục quy tắc áp khi rà soát tờ trình và hợp đồng.',
   '/review/templates': 'Nội dung mẫu của thư trả kết quả rà soát.',
+  '/review/settings': 'Chỉnh số ngày xử lý, mốc nhắc hạn và ngày nghỉ dùng khi tính hạn rà soát.',
   '/review/mail': 'Thử luồng thư đến và thư đi mà không gửi thư thật.',
   '/quan-tri/org': 'Khai báo Khối và Phòng ban.',
   '/catalog': 'Mã chi phí, Cost Center, dự án và tỷ giá dùng khi lập ngân sách.',
