@@ -181,6 +181,19 @@ export default function BudgetCycles() {
   }, []);
   useEffect(load, [load]);
 
+  const remove = async (r) => {
+    if (!await ask(`Xóa kỳ ngân sách ${r.year}? Các bản nháp FAD của năm này và số đã nhập trong đó cũng bị xóa, không khôi phục được.`)) return;
+    setMsg('');
+    setError('');
+    try {
+      await api(`/budget-cycles/${r.id}`, { method: 'DELETE' });
+      setMsg(`Đã xóa kỳ ngân sách ${r.year}.`);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   const columns = [
     { key: 'year', label: 'Năm' },
     { key: 'status', label: 'Trạng thái', value: (r) => CYCLE_STATUS[r.status], render: (r) => <span className={`badge ${r.status}`}>{CYCLE_STATUS[r.status]}</span> },
@@ -203,6 +216,7 @@ export default function BudgetCycles() {
           <>
             <button type="button" onClick={() => { setMsg(''); setPublishing(r); }}>Phát hành</button>
             <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>
+            {r.status === 'DRAFT' && <button type="button" className="danger" onClick={() => void remove(r)}>Xóa</button>}
           </>
         )}
       />

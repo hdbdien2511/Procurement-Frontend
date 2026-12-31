@@ -2489,4 +2489,7 @@ export default {
   "Trả về người lập": "Returns to preparer",
   "Trả về bước {0}": "Returns to step {0}",
   "Khi trả lại, chuyển về: {0}": "On return, goes to: {0}",
+  "Xóa kỳ ngân sách {0}? Các bản nháp FAD của năm này và số đã nhập trong đó cũng bị xóa, không khôi phục được.": "Delete budget cycle {0}? FAD drafts of this year and the figures entered in them are deleted too and cannot be restored.",
+  "Đã xóa kỳ ngân sách {0}.": "Budget cycle {0} deleted.",
+  "Kỳ đã phát hành, không xóa được.": "A published cycle cannot be deleted.",
 };
