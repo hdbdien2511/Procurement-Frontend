@@ -2387,4 +2387,11 @@ export default {
   "Cần bạn làm": "Needed from you",
   "Chưa ghi tiêu chí.": "No criteria recorded.",
   "Trình duyệt không cho chép tự động. Chọn toàn bộ rồi nhấn Ctrl+C.": "The browser blocked copying. Select all and press Ctrl+C.",
+  "Ngân sách - Tổng Giám đốc (CEO)": "Budget - Chief Executive Officer (CEO)",
+  "Ngân sách - Hội đồng quản trị (HĐQT)": "Budget - Board of Directors",
+  "Ngân sách - Đại hội cổ đông (ĐHĐCĐ)": "Budget - General Meeting of Shareholders",
+  "Ghi nhận quyết định của CEO trên gói trình ngân sách; xem phiếu và số liệu toàn công ty.": "Records the CEO decision on budget packages; views plans and figures company-wide.",
+  "Ghi nhận quyết định của HĐQT trên gói trình ngân sách; xem phiếu và số liệu toàn công ty.": "Records the Board decision on budget packages; views plans and figures company-wide.",
+  "Ghi nhận quyết định của ĐHĐCĐ trên gói trình ngân sách; xem phiếu và số liệu toàn công ty.": "Records the AGM decision on budget packages; views plans and figures company-wide.",
+  "Vai trò của bạn không ghi được quyết định của {0}.": "Your role cannot record the {0} decision.",
 };

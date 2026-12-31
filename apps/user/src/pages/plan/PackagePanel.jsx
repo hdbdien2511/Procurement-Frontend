@@ -88,7 +88,10 @@ function DecisionModal({ pack, onClose, onDone }) {
 
 // Gói trình CEO, HĐQT, ĐHĐCĐ của một năm.
 export default function PackagePanel({ year, info, onChange, onError }) {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  // Vai trò cấp cao chỉ ghi cấp mình; máy chủ kiểm lại.
+  const levelRoles = (user?.roles || []).filter((r) => LEVEL_LABEL[r]);
+  const mayDecide = (level) => !levelRoles.length || levelRoles.includes(level) || user.roles.includes('FAD_BUDGET');
   const [deciding, setDeciding] = useState(null);
   const [busy, setBusy] = useState(false);
   const picker = useRef(null);
@@ -180,7 +183,7 @@ export default function PackagePanel({ year, info, onChange, onError }) {
                 <Icon name="upload" size={16} /> Đính tài liệu trình
               </button>
             )}
-            {p.status === 'PENDING' && can('budget_package.decide') && (
+            {p.status === 'PENDING' && can('budget_package.decide') && mayDecide(p.level) && (
               <button type="button" onClick={() => setDeciding(p)}>{`Ghi nhận quyết định ${LEVEL_LABEL[p.level]}`}</button>
             )}
           </div>

@@ -11,6 +11,9 @@ export const ROLE_ABOUT = {
   GROUP_DIRECTOR: 'Ký duyệt ngân sách các Phòng trong Khối trên văn bản; xem phiếu và số liệu.',
   BMS_OFFICER: 'Thêm hồ sơ nhà cung cấp, mở đợt đánh giá, mời người chấm.',
   BMS_MANAGER: 'Duyệt nhà cung cấp và kết quả đánh giá, quản lý nhóm nhà cung cấp.',
+  CEO: 'Ghi nhận quyết định của CEO trên gói trình ngân sách; xem phiếu và số liệu toàn công ty.',
+  BOARD: 'Ghi nhận quyết định của HĐQT trên gói trình ngân sách; xem phiếu và số liệu toàn công ty.',
+  AGM: 'Ghi nhận quyết định của ĐHĐCĐ trên gói trình ngân sách; xem phiếu và số liệu toàn công ty.',
   FAD_BUDGET: 'Rà soát, nạp, áp dụng ngân sách mọi Phòng ban, đính bản ký, duyệt điều chỉnh; quản lý danh mục và tỷ giá.',
   FAD_CHECKER_1: 'Rà soát phần tài chính của tờ trình.',
   FAD_CHECKER_2: 'Kiểm soát cấp hai của Tài chính.',
@@ -61,7 +64,7 @@ export const SCREEN_ABOUT = {
 };
 
 export const ROLE_GROUPS = [
-  ['Ngân sách', ['REQUESTER', 'BUDGET_OWNER', 'GROUP_DIRECTOR', 'FAD_BUDGET']],
+  ['Ngân sách', ['REQUESTER', 'BUDGET_OWNER', 'GROUP_DIRECTOR', 'FAD_BUDGET', 'CEO', 'BOARD', 'AGM']],
   ['Tờ trình', ['SUBMISSION_REQUESTER', 'FAD_CHECKER_1', 'SUBMISSION_CONFIRMER']],
   ['Hợp đồng', ['CONTRACT_REQUESTER', 'FAD_ACCOUNTANT', 'LEGAL_REVIEWER', 'CONTRACT_CONFIRMER']],
   ['Mua sắm', ['PURCHASE_REQUESTER', 'BMS_OFFICER', 'BMS_MANAGER', 'FAD_SUPPLIER']],
