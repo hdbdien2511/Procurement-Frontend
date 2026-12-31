@@ -6,6 +6,7 @@ import FlowMap from '../FlowMap';
 import { Badge, Duty, STATUS_LABEL, kindOf } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 import { notify } from '../notify';
+import { askText } from '../dialog';
 
 const EMPTY = {
   legalName: '', taxCode: '', address: '', bankName: '', bankAccount: '',
@@ -69,8 +70,8 @@ export default function Suppliers() {
     setRouteId(form.id || saved.id);
   }, 'Đã gửi hồ sơ NCC.');
 
-  const decide = (s, decision) => {
-    const comment = decision === 'REJECT' ? window.prompt('Lý do từ chối?') || '' : '';
+  const decide = async (s, decision) => {
+    const comment = decision === 'REJECT' ? await askText('Lý do từ chối?') || '' : '';
     if (decision === 'REJECT' && !comment) { notify('Cần ghi lý do từ chối. Chưa thực hiện.'); return; }
     void run(() => api(`/suppliers/${s.id}/decision`, { method: 'POST', body: { decision, comment: comment || null } }));
   };
@@ -106,8 +107,8 @@ export default function Suppliers() {
         {canGroup && (
           <button
             className="outline"
-            onClick={() => {
-              const name = window.prompt('Tên nhóm hàng hóa / dịch vụ mới');
+            onClick={async () => {
+              const name = await askText('Tên nhóm hàng hóa / dịch vụ mới');
               if (name !== null && !name.trim()) notify('Chưa nhập tên nhóm.');
               if (name?.trim()) void run(() => api('/suppliers/groups', { method: 'POST', body: { name: name.trim() } }), 'Đã tạo nhóm.');
             }}

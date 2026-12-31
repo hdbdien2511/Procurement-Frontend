@@ -6,6 +6,7 @@ import { notify } from '../../notify';
 import { encodeFiles, saveFile } from '../../review';
 import { Badge } from '../../status';
 import { Modal } from '../../ui';
+import { ask, askText } from '../../dialog';
 
 export const LEVEL_LABEL = { CEO: 'CEO', BOARD: 'HĐQT', AGM: 'ĐHĐCĐ' };
 const day = (s) => s.split('-').reverse().join('/');
@@ -27,7 +28,7 @@ function DecisionModal({ pack, onClose, onDone }) {
     || (reject && v.returnTo === 'DIVISION' && !v.divisions.length && 'Chọn Phòng ban phải làm lại.');
 
   const submit = async () => {
-    if (!window.confirm(`Ghi nhận ${level} ${reject ? 'từ chối' : 'đã duyệt'} gói trình v${pack.version}? Không sửa lại được.`)) return;
+    if (!await ask(`Ghi nhận ${level} ${reject ? 'từ chối' : 'đã duyệt'} gói trình v${pack.version}? Không sửa lại được.`)) return;
     setBusy(true);
     setError('');
     try {
@@ -111,16 +112,16 @@ export default function PackagePanel({ year, info, onChange, onError }) {
     }
   };
 
-  const create = () => {
+  const create = async () => {
     let missingReason = null;
     if (info.missing.length) {
-      missingReason = window.prompt(`Còn Phòng ban chưa sẵn sàng: ${info.missing.join(', ')}.\nNhập lý do trình khi chưa đủ:`);
+      missingReason = await askText(`Còn Phòng ban chưa sẵn sàng: ${info.missing.join(', ')}.\nNhập lý do trình khi chưa đủ:`);
       if (missingReason === null) return;
       if (!missingReason.trim()) {
         notify('Cần nhập lý do trình khi chưa đủ Phòng ban.');
         return;
       }
-    } else if (!window.confirm(`Lập gói trình ${info.ready} phiếu năm ${year}?`)) return;
+    } else if (!await ask(`Lập gói trình ${info.ready} phiếu năm ${year}?`)) return;
     void run(() => api('/budget-packages', { method: 'POST', body: { year, missingReason } }));
   };
 

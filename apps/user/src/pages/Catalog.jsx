@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { ask } from '../dialog';
 
 const KINDS = [
   ['cost-codes', 'costCodes', 'Mã chi phí'],
@@ -53,8 +54,8 @@ export default function Catalog() {
     );
   };
 
-  const remove = (row) => {
-    if (window.confirm(`Xóa mã ${row.code}?`)) void run(() => api(`${base}/${row.code}`, { method: 'DELETE' }), 'Đã xóa.');
+  const remove = async (row) => {
+    if (await ask(`Xóa mã ${row.code}?`)) void run(() => api(`${base}/${row.code}`, { method: 'DELETE' }), 'Đã xóa.');
   };
 
   const columns = [

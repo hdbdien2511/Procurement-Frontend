@@ -4,6 +4,7 @@ import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 import FeedbackActivity from './FeedbackActivity';
+import { ask } from '../dialog';
 
 const SEVERITY = { LOW: 'Nhẹ', NORMAL: 'Bình thường', HIGH: 'Nghiêm trọng' };
 const STATUSES = ['NEW', 'IN_PROGRESS', 'NEED_INFO', 'RESOLVED', 'REJECTED'];
@@ -50,10 +51,10 @@ function HandlerForm({ item, busy, onSave }) {
   const mustTell = form.status !== item.status && (results || form.status === 'NEED_INFO');
   const changed = form.status !== item.status || form.assigneeId !== item.assigneeId || form.note.trim();
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (form.status !== item.status && form.status === 'REJECTED'
-      && !window.confirm(`Chuyển báo lỗi #${item.id} sang "${STATUS_LABEL[form.status]}"?`)) return;
+      && !await ask(`Chuyển báo lỗi #${item.id} sang "${STATUS_LABEL[form.status]}"?`)) return;
     onSave({ ...form, resolutionType: results ? form.resolutionType : null, internal: !mustTell && form.internal });
   };
 
@@ -191,7 +192,7 @@ export default function Feedback() {
   useEffect(load, [load]);
 
   const remove = async (r) => {
-    if (!window.confirm(`Xóa hẳn báo lỗi #${r.id} cùng ảnh và lịch sử? Chỉ dùng cho thư rác hoặc ảnh lộ thông tin nhạy cảm.`)) return;
+    if (!await ask(`Xóa hẳn báo lỗi #${r.id} cùng ảnh và lịch sử? Chỉ dùng cho thư rác hoặc ảnh lộ thông tin nhạy cảm.`)) return;
     setError('');
     setMsg('');
     try {

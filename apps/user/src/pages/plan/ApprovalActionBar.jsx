@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../icons';
+import { ask } from '../../dialog';
 
 const NOBODY = 'Chưa có người đủ điều kiện';
 
@@ -40,7 +41,7 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
             <button type="button" onClick={() => onDecision('APPROVE', comment || null)}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
             {(d.failActions || ['RETURN']).includes('RETURN') && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment)}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
             {d.failActions?.includes('REJECT') && (
-              <button type="button" className="danger" onClick={() => { if (window.confirm('Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.')) onDecision('REJECT', comment); }}>
+              <button type="button" className="danger" onClick={async () => { if (await ask('Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.')) onDecision('REJECT', comment); }}>
                 <Icon name="close" size={16} />Từ chối
               </button>
             )}

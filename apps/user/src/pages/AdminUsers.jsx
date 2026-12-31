@@ -11,6 +11,7 @@ import UserFilterBar, { PILLS } from './users/UserFilterBar';
 import UserPermissionsDrawer from './users/UserPermissionsDrawer';
 import UsersDataTable from './users/UsersDataTable';
 import UsersHeader from './users/UsersHeader';
+import { ask, askText } from '../dialog';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
 const ACCESS_CHOICES = [
@@ -77,16 +78,16 @@ export default function AdminUsers() {
 
   const openForm = (u) => { setError(''); setForm(u ? { ...EMPTY, ...u, systemRole: systemRoleOf(u) } : EMPTY); };
 
-  const resetPassword = (u) => {
-    const password = window.prompt(`Mật khẩu tạm mới cho ${u.username} (tối thiểu 8 ký tự, có chữ và số)`);
+  const resetPassword = async (u) => {
+    const password = await askText(`Mật khẩu tạm mới cho ${u.username} (tối thiểu 8 ký tự, có chữ và số)`);
     if (password === '') notify('Chưa nhập mật khẩu tạm.');
     if (!password) return;
     void run(() => api(`/admin/users/${u.id}/password`, { method: 'POST', body: { password } }), 'Đã đặt lại mật khẩu và mở khóa.');
   };
 
   // Vô hiệu hóa giữ nguyên dữ liệu và nhật ký, phiên đang mở bị chặn ngay.
-  const toggleActive = (u) => {
-    if (u.active && !window.confirm(`Vô hiệu hóa tài khoản ${u.username}? Người này sẽ không đăng nhập được.`)) return;
+  const toggleActive = async (u) => {
+    if (u.active && !await ask(`Vô hiệu hóa tài khoản ${u.username}? Người này sẽ không đăng nhập được.`)) return;
     const body = {
       fullName: u.fullName, active: !u.active, systemRole: systemRoleOf(u) || null,
       department: u.department || null, employeeCode: u.employeeCode || null, email: u.email || null,
@@ -94,8 +95,8 @@ export default function AdminUsers() {
     void run(() => api(`/admin/users/${u.id}`, { method: 'PUT', body }), u.active ? 'Đã vô hiệu hóa tài khoản.' : 'Đã kích hoạt lại tài khoản.');
   };
 
-  const remove = (u) => {
-    if (window.confirm(`Xóa tài khoản ${u.username}?`)) void run(() => api(`/admin/users/${u.id}`, { method: 'DELETE' }), 'Đã xóa tài khoản.');
+  const remove = async (u) => {
+    if (await ask(`Xóa tài khoản ${u.username}?`)) void run(() => api(`/admin/users/${u.id}`, { method: 'DELETE' }), 'Đã xóa tài khoản.');
   };
 
   if (!data) return error ? <Alerts error={error} /> : <Skeleton />;

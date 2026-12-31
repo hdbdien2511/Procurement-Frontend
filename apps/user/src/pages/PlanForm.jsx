@@ -5,6 +5,7 @@ import { Icon } from '../icons';
 import { Req } from '../ui';
 import { readXlsx } from '../xlsx';
 import { downloadTemplate } from './Import';
+import { ask } from '../dialog';
 
 export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice, comparison, allowed }) {
   const [v, setV] = useState(initial);
@@ -61,7 +62,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
         setError(`File không có dòng nào của Phòng ban ${v.division} năm ${v.year}.`);
         return;
       }
-      if (v.lines.length && !window.confirm('Thay toàn bộ các dòng đang có bằng dữ liệu trong file?')) return;
+      if (v.lines.length && !await ask('Thay toàn bộ các dòng đang có bằng dữ liệu trong file?')) return;
       setV({
         ...v,
         lines: mine.map((l) => ({

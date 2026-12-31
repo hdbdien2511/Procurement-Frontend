@@ -7,6 +7,7 @@ import FlowMap from '../FlowMap';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 import { notify } from '../notify';
+import { askText } from '../dialog';
 
 const TYPE_LABEL = { SUPPLEMENT: 'Bổ sung', TRANSFER: 'Điều chuyển', ADJUST: 'Điều chỉnh giảm' };
 
@@ -64,7 +65,7 @@ export default function Adjustments() {
   };
 
   const decide = async (id, decision) => {
-    const comment = decision === 'REJECT' ? window.prompt('Lý do từ chối?') || '' : '';
+    const comment = decision === 'REJECT' ? await askText('Lý do từ chối?') || '' : '';
     if (decision === 'REJECT' && !comment) { notify('Cần ghi lý do từ chối. Chưa thực hiện.'); return; }
     setError('');
     setMsg('');

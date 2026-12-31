@@ -26,6 +26,7 @@ import PlanForm from './PlanForm';
 import Versions from './Versions';
 import { Modal, Skeleton } from '../ui';
 import { notify } from '../notify';
+import { ask, askText } from '../dialog';
 
 export default function PlanDetail() {
   const { id } = useParams();
@@ -101,7 +102,7 @@ export default function PlanDetail() {
     try {
       const rows = /\.xlsx$/i.test(file.name) ? await readXlsx(await file.arrayBuffer()) : parseText(await file.text());
       const lines = linesForPlan(buildLines(rows), d);
-      if (!window.confirm(`Thay toàn bộ dòng của phiếu bằng ${lines.length} dòng trong tệp?`)) return;
+      if (!await ask(`Thay toàn bộ dòng của phiếu bằng ${lines.length} dòng trong tệp?`)) return;
       await api(`/budget-plans/${d.id}`, { method: 'PUT', body: { note: d.note || null, revision: d.revision, lines } });
       setMsg('Đã nhập dòng ngân sách từ tệp.');
       load();
@@ -188,7 +189,7 @@ export default function PlanDetail() {
                     <button
                       className="danger"
                       onClick={async () => {
-                        if (!window.confirm(`Xóa phiếu #${d.id}?`)) return;
+                        if (!await ask(`Xóa phiếu #${d.id}?`)) return;
                         try {
                           await api(`/budget-plans/${id}`, { method: 'DELETE' });
                           nav('/plans');
@@ -213,7 +214,7 @@ export default function PlanDetail() {
                 submitLabel="Lưu điều chỉnh"
                 initial={{ year: d.year, division: d.division, note: d.note || '', lines: d.lines.map(toForm) }}
                 onSubmit={async (v) => {
-                  const note = window.prompt('Lý do FAD điều chỉnh số?')?.trim();
+                  const note = (await askText('Lý do FAD điều chỉnh số?'))?.trim();
                   if (!note) {
                     notify('Cần nhập lý do điều chỉnh.');
                     return;
@@ -253,8 +254,8 @@ export default function PlanDetail() {
               steps={steps}
               canReopen={d.status === 'APPROVED' && can('budget_plan.apply')}
               onDecision={(decision, comment) => void act('decision', { decision, comment })}
-              onReopen={() => {
-                const reason = window.prompt('Lý do yêu cầu điều chỉnh?');
+              onReopen={async () => {
+                const reason = await askText('Lý do yêu cầu điều chỉnh?');
                 if (reason !== null && !reason.trim()) notify('Cần nhập lý do yêu cầu điều chỉnh.');
                 if (reason?.trim()) void act('reopen', { reason: reason.trim() });
               }}

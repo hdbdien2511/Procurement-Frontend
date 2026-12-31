@@ -8,6 +8,7 @@ import { Alerts, DataTable, Modal, PageHead } from '../ui';
 import CycleProgress from './plan/CycleProgress';
 import PlanForm from './PlanForm';
 import { notify } from '../notify';
+import { ask, askText } from '../dialog';
 
 export default function Plans() {
   const { user, can } = useAuth();
@@ -29,7 +30,7 @@ export default function Plans() {
   useEffect(load, [load]);
 
   const remove = async (p) => {
-    if (!window.confirm(`Xóa phiếu #${p.id} (${p.division} ${p.year})?`)) return;
+    if (!await ask(`Xóa phiếu #${p.id} (${p.division} ${p.year})?`)) return;
     try {
       await api(`/budget-plans/${p.id}`, { method: 'DELETE' });
       load();
@@ -39,7 +40,7 @@ export default function Plans() {
   };
 
   const clone = async (p) => {
-    const target = window.prompt('Kế thừa sang năm nào?', String(p.year + 1));
+    const target = await askText('Kế thừa sang năm nào?', String(p.year + 1));
     if (target === '') notify('Chưa nhập năm kế thừa.');
     if (!target) return;
     try {

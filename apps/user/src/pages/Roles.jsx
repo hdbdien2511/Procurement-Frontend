@@ -4,6 +4,7 @@ import { api, money } from '../api';
 import { ROLE_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 import { Grouped } from './RoleCards';
+import { ask } from '../dialog';
 
 const EMPTY = { code: '', name: '', active: true, readAll: false, writeAll: false, permissions: [], limits: {}, isNew: true };
 const TYPE_LABEL = { budget_plan: 'phiếu dự toán', budget_adjustment: 'điều chỉnh', supplier: 'nhà cung cấp' };
@@ -85,8 +86,8 @@ export default function Roles() {
     );
   };
 
-  const remove = (r) => {
-    if (window.confirm(`Xóa vai trò ${r.code}?`)) void run(() => api(`/admin/roles/${r.code}`, { method: 'DELETE' }), 'Đã xóa vai trò.');
+  const remove = async (r) => {
+    if (await ask(`Xóa vai trò ${r.code}?`)) void run(() => api(`/admin/roles/${r.code}`, { method: 'DELETE' }), 'Đã xóa vai trò.');
   };
 
   const actions = (r) => !r.isSystem && (

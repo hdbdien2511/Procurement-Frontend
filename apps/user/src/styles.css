@@ -855,3 +855,6 @@ button.icon-btn:disabled, button.link-btn:disabled { opacity: 1; color: var(--di
 .copy-area { position: fixed; left: -9999px; }
 .modal-body textarea[readonly] { width: 100%; }
 @media (max-width: 600px) { .stage-row { grid-template-columns: 1fr 80px; } .stage-row span { grid-column: 1 / -1; } }
+label.btn.file-btn { position: relative; flex-direction: row; margin: 0; }
+.file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-btn:focus-within { box-shadow: 0 0 0 3px var(--focus-ring); }

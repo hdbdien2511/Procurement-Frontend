@@ -3,6 +3,7 @@ import { api } from '../../api';
 import { useAuth } from '../../auth';
 import { notify } from '../../notify';
 import { dayTime } from './flow';
+import { ask, askText } from '../../dialog';
 
 const vnDate = (s) => (s ? s.split('-').reverse().join('/') : '-');
 
@@ -45,8 +46,8 @@ export default function AssignmentPanel({ d, catalog, editable, onDone, onError 
       .then(() => setForm({ ...form, value: '' }));
   };
 
-  const giveBack = (a) => {
-    const reason = window.prompt('Lý do trả lại phần này?');
+  const giveBack = async (a) => {
+    const reason = await askText('Lý do trả lại phần này?');
     if (reason === null) return;
     if (!reason.trim()) notify('Cần nhập lý do trả lại.');
     else void run(`/${a.id}/return`, { method: 'POST', body: { reason: reason.trim() } }, 'Đã trả lại phần này.');
@@ -73,7 +74,7 @@ export default function AssignmentPanel({ d, catalog, editable, onDone, onError 
                   )}
                   {manage && a.submittedAt && <button type="button" className="outline" onClick={() => giveBack(a)}>Trả lại</button>}
                   {manage && (
-                    <button type="button" className="danger" onClick={() => { if (window.confirm('Thu hồi phần đã giao?')) void run(`/${a.id}`, { method: 'DELETE' }, 'Đã thu hồi.'); }}>Thu hồi</button>
+                    <button type="button" className="danger" onClick={async () => { if (await ask('Thu hồi phần đã giao?')) void run(`/${a.id}`, { method: 'DELETE' }, 'Đã thu hồi.'); }}>Thu hồi</button>
                   )}
                 </td>
               </tr>

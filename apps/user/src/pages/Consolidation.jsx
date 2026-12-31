@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
 import PackagePanel from './plan/PackagePanel';
+import { ask } from '../dialog';
 
 export default function Consolidation() {
   const { can } = useAuth();
@@ -31,7 +32,7 @@ export default function Consolidation() {
   const approvedByAgm = !packs || packs.packages.some((p) => p.status === 'APPROVED');
 
   const apply = async () => {
-    if (!window.confirm(`Áp dụng chính thức ngân sách năm ${year} đã được ĐHĐCĐ duyệt vào Budget Control? Sau đó kỳ bị khóa, chỉ thay đổi qua đề nghị điều chỉnh.`)) return;
+    if (!await ask(`Áp dụng chính thức ngân sách năm ${year} đã được ĐHĐCĐ duyệt vào Budget Control? Sau đó kỳ bị khóa, chỉ thay đổi qua đề nghị điều chỉnh.`)) return;
     setError('');
     setMsg('');
     try {

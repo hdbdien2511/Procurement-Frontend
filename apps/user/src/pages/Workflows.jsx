@@ -6,6 +6,7 @@ import { Icon } from '../icons';
 import { notify } from '../notify';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, PageHead, Req } from '../ui';
+import { ask } from '../dialog';
 
 export const TYPES = {
   budget_plan: 'Phiếu dự toán ngân sách',
@@ -255,7 +256,7 @@ export default function Workflows() {
     setError('');
     setMsg('');
     const grant = [...new Set(steps.flatMap((s) => [s.role, s.externalRole]).filter((r) => r && lacksApprove(r)))].map(label).join(', ');
-    if (grant && !window.confirm(`Vai trò ${grant} chưa có quyền duyệt loại hồ sơ này. Lưu luồng sẽ cấp quyền cho vai trò đó. Tiếp tục?`)) {
+    if (grant && !await ask(`Vai trò ${grant} chưa có quyền duyệt loại hồ sơ này. Lưu luồng sẽ cấp quyền cho vai trò đó. Tiếp tục?`)) {
       notify('Chưa lưu luồng vì bạn không đồng ý cấp quyền.');
       return;
     }
@@ -269,7 +270,7 @@ export default function Workflows() {
   };
 
   const removeTemplate = async () => {
-    if (!window.confirm('Bỏ mẫu riêng của phạm vi này?')) return;
+    if (!await ask('Bỏ mẫu riêng của phạm vi này?')) return;
     setError('');
     setMsg('');
     try {

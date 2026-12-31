@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { ROLE_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
+import { ask } from '../dialog';
 
 const EMPTY = { toUserId: '', roleCode: '', startsAt: '', endsAt: '', reason: '' };
 const time = (v) => new Date(v).toLocaleString('vi-VN');
@@ -55,8 +56,8 @@ export default function Delegations() {
     }), 'Đã tạo ủy quyền.');
   };
 
-  const revoke = (d) => {
-    if (window.confirm(`Thu hồi ủy quyền cho ${d.toName}?`)) void run(() => api(`/delegations/${d.id}`, { method: 'DELETE' }), 'Đã thu hồi.');
+  const revoke = async (d) => {
+    if (await ask(`Thu hồi ủy quyền cho ${d.toName}?`)) void run(() => api(`/delegations/${d.id}`, { method: 'DELETE' }), 'Đã thu hồi.');
   };
 
   const columns = [

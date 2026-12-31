@@ -5,6 +5,7 @@ import { parseText } from '../budgetTemplate';
 import { Icon } from '../icons';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
 import { readXlsx } from '../xlsx';
+import { ask } from '../dialog';
 
 const DEADLINES = [
   ['departmentSubmit', 'Hạn Phòng ban nộp'],
@@ -173,7 +174,7 @@ export default function BudgetCycles() {
   const [msg, setMsg] = useState('');
 
   const publish = async (r) => {
-    if (!window.confirm(`Phát hành ngân sách năm ${r.year}? Mỗi Phòng ban trong phạm vi có một phiếu nháp.`)) return;
+    if (!await ask(`Phát hành ngân sách năm ${r.year}? Mỗi Phòng ban trong phạm vi có một phiếu nháp.`)) return;
     setError('');
     setMsg('');
     try {

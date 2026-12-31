@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { ask } from '../dialog';
 
 const EMPTY = { id: null, title: '', body: '', level: 'INFO', active: true };
 const LEVEL = { INFO: 'Thông tin', WARNING: 'Cảnh báo' };
@@ -36,8 +37,8 @@ export default function Announcements() {
     void run(() => api(id ? `/announcements/${id}` : '/announcements', { method: id ? 'PUT' : 'POST', body: { title, body, level, active } }), 'Đã lưu thông báo.');
   };
 
-  const remove = (r) => {
-    if (window.confirm(`Xóa thông báo "${r.title}"?`)) void run(() => api(`/announcements/${r.id}`, { method: 'DELETE' }), 'Đã xóa.');
+  const remove = async (r) => {
+    if (await ask(`Xóa thông báo "${r.title}"?`)) void run(() => api(`/announcements/${r.id}`, { method: 'DELETE' }), 'Đã xóa.');
   };
 
   const columns = [

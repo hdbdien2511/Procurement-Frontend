@@ -63,6 +63,28 @@ export default function Roadmap() {
     }
   };
 
+  const upload = async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusy(true);
+    try {
+      await api('/roadmap/file', { method: 'POST', body: { content: await file.text() } });
+      notify('Đã tải tệp roadmap.', 'ok');
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const uploadButton = (
+    <label className="btn file-btn">
+      <Icon name="upload" size={16} /> Tải tệp roadmap.md
+      <input type="file" accept=".md,text/markdown" disabled={busy} onChange={(e) => void upload(e)} />
+    </label>
+  );
+
   const copy = async (task) => {
     const text = promptFor(task, STATUS_LABEL[code(task.status)]);
     if (await copyText(text)) notify('Đã chép prompt.', 'ok');
@@ -76,12 +98,12 @@ export default function Roadmap() {
   if (!data.configured || !data.found) {
     return (
       <>
-        <PageHead title="Roadmap" />
+        <PageHead title="Roadmap">{uploadButton}</PageHead>
         <Alerts error={error} />
         <div className="alert warn">
           {data.configured
-            ? 'Tệp roadmap.md trên máy chủ không có bảng việc. Chép lại bản mới có mục "Bảng việc theo dõi".'
-            : 'Máy chủ chưa có tệp roadmap.md. Chép tệp theo mục 16 trong README của Procurement-Infra rồi tải lại trang.'}
+            ? 'Tệp roadmap.md đang dùng không có bảng việc. Tải lên bản mới có mục "Bảng việc theo dõi".'
+            : 'Chưa có tệp roadmap.md. Bấm "Tải tệp roadmap.md" rồi chọn tệp trong thư mục docs/03-san-pham của dự án.'}
         </div>
       </>
     );
@@ -100,6 +122,7 @@ export default function Roadmap() {
           <Icon name="bell" />{stuck.length > 0 && <b>{stuck.length}</b>}
         </button>
         <button type="button" className="outline" onClick={() => void load()}>Tải lại</button>
+        {uploadButton}
       </PageHead>
       <Alerts error={error} />
 

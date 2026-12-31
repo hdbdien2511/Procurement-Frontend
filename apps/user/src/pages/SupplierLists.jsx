@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import SupplierImport from './SupplierImport';
 import { Alerts, DataTable, Modal, PageHead, Req, downloadCsv } from '../ui';
+import { ask } from '../dialog';
 
 const EMPTY = {
   division: '', supplierId: '', category: '', serviceType: '', codeL9: '', serviceDetail: '',
@@ -111,7 +112,7 @@ export default function SupplierLists() {
   useEffect(load, [load]);
 
   const remove = async (r) => {
-    if (!window.confirm(`Bỏ "${r.supplierName}" khỏi danh sách của ${r.division}?`)) return;
+    if (!await ask(`Bỏ "${r.supplierName}" khỏi danh sách của ${r.division}?`)) return;
     setError('');
     setMsg('');
     try {

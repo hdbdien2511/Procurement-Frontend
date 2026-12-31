@@ -5,6 +5,7 @@ import { cancelRecord } from '../cancel';
 import FlowMap from '../FlowMap';
 import { Badge, Duty, ROLE_LABEL, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
+import { ask } from '../dialog';
 
 const TYPE = { ANNUAL: 'Đầu năm', AD_HOC: 'Phát sinh' };
 const DECISION = { APPROVE: 'Duyệt', REJECT: 'Từ chối', CANCEL: 'Hủy' };
@@ -106,8 +107,8 @@ function Detail({ id, options, onChanged }) {
   const manage = can('supplier_eval.manage') && d.status === 'OPEN';
   const uninvited = (options?.users || []).filter((u) => !d.raters.some((r) => r.userId === u.id));
   const complete = d.criteria.every((c) => Number.isInteger(scores[c.key]) && scores[c.key] >= 1 && scores[c.key] <= 10);
-  const sendScore = (submit) => {
-    if (submit && !window.confirm('Nộp phiếu? Sau khi nộp không sửa được.')) return;
+  const sendScore = async (submit) => {
+    if (submit && !await ask('Nộp phiếu? Sau khi nộp không sửa được.')) return;
     const filled = Object.fromEntries(Object.entries(scores).filter(([, v]) => Number.isInteger(v) && v >= 1 && v <= 10));
     void run(
       () => api(`/supplier-evaluations/${id}/my-score`, { method: 'PUT', body: { scores: filled, comment: note || null, submit } }),
@@ -255,8 +256,8 @@ function Detail({ id, options, onChanged }) {
             <button
               type="button"
               disabled={!d.submittedCount || !d.fadDocument} data-why="Cần có phiếu đã nộp và điểm FAD trước khi chốt."
-              onClick={() => {
-                if (window.confirm('Chốt điểm và trình duyệt? Phiếu chưa nộp sẽ không được tính.')) {
+              onClick={async () => {
+                if (await ask('Chốt điểm và trình duyệt? Phiếu chưa nộp sẽ không được tính.')) {
                   void run(() => api(`/supplier-evaluations/${id}/submit`, { method: 'POST' }), 'Đã trình duyệt.');
                 }
               }}
@@ -320,7 +321,7 @@ export default function Evaluations() {
 
   // Duyệt danh sách đầu năm: từng đợt vẫn được kiểm tra quyền và ghi nhật ký riêng.
   const approveAll = async () => {
-    if (!window.confirm(`Duyệt ${annual.length} đợt đánh giá đầu năm đang chờ bạn?`)) return;
+    if (!await ask(`Duyệt ${annual.length} đợt đánh giá đầu năm đang chờ bạn?`)) return;
     setError('');
     setMsg('');
     let done = 0;

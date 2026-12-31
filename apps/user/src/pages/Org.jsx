@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
+import { ask } from '../dialog';
 
 export default function Org() {
   const [tab, setTab] = useState('divisions');
@@ -43,8 +44,8 @@ export default function Org() {
     }, 'Đã lưu.');
   };
 
-  const remove = (label, path) => {
-    if (window.confirm(`Xóa ${label}?`)) void run(() => api(path, { method: 'DELETE' }), 'Đã xóa.');
+  const remove = async (label, path) => {
+    if (await ask(`Xóa ${label}?`)) void run(() => api(path, { method: 'DELETE' }), 'Đã xóa.');
   };
 
   const groups = (data?.groups || []).map((name) => ({ name, count: (data.divisions || []).filter((d) => d.groupName === name).length }));

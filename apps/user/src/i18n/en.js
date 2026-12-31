@@ -2394,4 +2394,9 @@ export default {
   "Ghi nhận quyết định của HĐQT trên gói trình ngân sách; xem phiếu và số liệu toàn công ty.": "Records the Board decision on budget packages; views plans and figures company-wide.",
   "Ghi nhận quyết định của ĐHĐCĐ trên gói trình ngân sách; xem phiếu và số liệu toàn công ty.": "Records the AGM decision on budget packages; views plans and figures company-wide.",
   "Vai trò của bạn không ghi được quyết định của {0}.": "Your role cannot record the {0} decision.",
+  "Tải tệp roadmap.md": "Upload roadmap.md",
+  "Đã tải tệp roadmap.": "Roadmap uploaded.",
+  "Tệp roadmap.md đang dùng không có bảng việc. Tải lên bản mới có mục \"Bảng việc theo dõi\".": "The roadmap.md in use has no task table. Upload a newer version that has one.",
+  "Chưa có tệp roadmap.md. Bấm \"Tải tệp roadmap.md\" rồi chọn tệp trong thư mục docs/03-san-pham của dự án.": "No roadmap.md yet. Choose Upload roadmap.md and pick the file in the project docs/03-san-pham folder.",
+  "Tệp không có bảng việc. Chọn đúng tệp roadmap.md có mục \"Bảng việc theo dõi\".": "This file has no task table. Pick the roadmap.md that has one.",
 };
