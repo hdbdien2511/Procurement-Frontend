@@ -55,6 +55,7 @@ export const SCREEN_ABOUT = {
   '/quan-tri/deploy': 'Cập nhật hoặc quay lại phiên bản của hệ thống.',
   '/quan-tri/monitoring': 'Tình trạng máy chủ, cơ sở dữ liệu và sao lưu.',
   '/quan-tri/audit': 'Ai đã làm gì, lúc nào.',
+  '/quan-tri/roadmap': 'Tiến độ dự án, việc đang kẹt và việc cần bạn làm.',
   '/feedback': 'Theo dõi các lỗi đã báo và kết quả xử lý.',
   '/my-access': 'Thông tin, mật khẩu, vai trò và chức năng bạn được dùng.',
 };

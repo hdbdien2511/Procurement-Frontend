@@ -1,4 +1,6 @@
 export const STATUS_LABEL = {
+  RM_TODO: 'Chưa làm', RM_DOING: 'Đang làm', RM_WAITING: 'Chờ bạn', RM_BLOCKED: 'Bị chặn', RM_DONE: 'Xong',
+  RM_UNPROVEN: 'Chưa có bằng chứng', RM_UNKNOWN: 'Chưa rõ',
   DRAFT: 'Nháp',
   PENDING: 'Chờ duyệt',
   ACTIVE: 'Hiệu lực',

@@ -32,6 +32,8 @@ import Login from './pages/LoginStatic';
 import MailSettings from './pages/MailSettings';
 import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
+import Roadmap from './pages/Roadmap';
+import { isStuck } from './pages/roadmapModel';
 import ReportBug from './pages/ReportBug';
 import ReviewCase from './pages/ReviewCase';
 import ReviewMail from './pages/ReviewMail';
@@ -53,6 +55,7 @@ export default function App() {
   const [reviewPending, setReviewPending] = useState(0);
   const [feedbackPending, setFeedbackPending] = useState(0);
   const [reporting, setReporting] = useState(false);
+  const [stuck, setStuck] = useState(0);
   const { pathname } = useLocation();
   const closeReport = useCallback(() => setReporting(false), []);
 
@@ -99,6 +102,15 @@ export default function App() {
       .catch(() => setFeedbackPending(0));
   }, [user, pathname, reporting]);
 
+  // Chuông trên thanh ngang báo cả việc agent đang kẹt cho quản trị hệ thống.
+  useEffect(() => {
+    if (!user || !can('system.monitor')) {
+      setStuck(0);
+      return;
+    }
+    api('/roadmap').then((d) => setStuck(d.tasks.filter(isStuck).length)).catch(() => setStuck(0));
+  }, [user, pathname]);
+
   if (loading) return <main><Skeleton /></main>;
   if (!user) return <Login />;
 
@@ -113,6 +125,7 @@ export default function App() {
     ['/evaluations', 'Đánh giá NCC chờ bạn chấm hoặc duyệt', tasks.evaluations],
     [canQueue ? '/review/queue' : '/review', 'Hồ sơ rà soát cần bạn xử lý', reviewPending],
     ['/feedback', 'Báo lỗi cần bạn xử lý', feedbackPending],
+    ['/quan-tri/roadmap', 'Việc roadmap đang kẹt', stuck],
   ].filter(([, , n]) => n > 0);
 
   // Nhóm theo luồng nghiệp vụ, trong nhóm xếp theo trình tự thao tác.
@@ -156,6 +169,7 @@ export default function App() {
       ['/quan-tri/deploy', 'Phiên bản và triển khai', 'upload', can('system.deploy'), <Deploy />],
       ['/quan-tri/monitoring', 'Giám sát hệ thống', 'gauge', can('system.monitor'), <Monitoring />],
       ['/quan-tri/audit', 'Nhật ký truy vết', 'history', can('audit.view'), <AuditLog />],
+      ['/quan-tri/roadmap', 'Roadmap', 'flow', can('system.monitor'), <Roadmap />],
     ]],
     ['Hỗ trợ', [
       ['/feedback', can('feedback.manage') ? 'Xử lý báo lỗi' : 'Báo lỗi của tôi', 'bug', true, <Feedback />],
