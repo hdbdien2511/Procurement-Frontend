@@ -2339,4 +2339,13 @@ export default {
   "Chỉ điều chỉnh được phiếu đang chờ FAD rà soát hoặc đã duyệt, chưa áp dụng.": "Only plans waiting for FAD review or approved and not yet applied can be adjusted.",
   "Lập gói ngân sách trình cấp cao": "Create budget packages for senior approval",
   "Ghi nhận quyết định CEO, HĐQT, ĐHĐCĐ": "Record CEO, Board and AGM decisions",
+  "Tiến độ kỳ ngân sách {0}": "Budget cycle {0} progress",
+  "Phòng ban nộp": "Departments submit",
+  "FAD rà soát": "FAD review",
+  "Khối duyệt": "Division approval",
+  "Phê duyệt cấp cao": "Senior approval",
+  "Gói trình v{0}, {1}:": "Package v{0}, {1}:",
+  "Chưa lập: {0}": "Not started: {0}",
+  "Chờ bạn:": "Waiting for you:",
+  "Năm {0}": "Year {0}",
 };
