@@ -3,10 +3,10 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SCREEN_ABOUT } from './about';
 import { api } from './api';
 import { useAuth } from './auth';
-import { Icon } from './icons';
 import { ROLE_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
 import TopNav from './TopNav';
+import Notices from './Notices';
 import BudgetGuide, { canBudgetGuide } from './pages/BudgetGuide';
 import MyAccess from './pages/MyAccess';
 import { COMMIT } from './version';
@@ -58,6 +58,7 @@ export default function App() {
   const [notices, setNotices] = useState([]);
   const [tasks, setTasks] = useState({ plans: 0, adjustments: 0, suppliers: 0, evaluations: 0 });
   const [reviewPending, setReviewPending] = useState(0);
+  const [packageTasks, setPackageTasks] = useState({ decide: [], publish: [], apply: [] });
   const [feedbackPending, setFeedbackPending] = useState(0);
   const [news, setNews] = useState(null);
   const [reporting, setReporting] = useState(false);
@@ -82,6 +83,15 @@ export default function App() {
       count(can('supplier.view'), '/suppliers'),
       count(isBusiness, '/supplier-evaluations'),
     ]).then(([plans, adjustments, suppliers, evaluations]) => setTasks({ plans, adjustments, suppliers, evaluations }));
+  }, [user, pathname]);
+
+  useEffect(() => {
+    const none = { decide: [], publish: [], apply: [] };
+    if (!user || !can('budget_package.decide', 'budget_cycle.manage', 'budget_plan.apply')) {
+      setPackageTasks(none);
+      return;
+    }
+    api('/budget-packages/pending').then(setPackageTasks).catch(() => setPackageTasks(none));
   }, [user, pathname]);
 
   useEffect(() => {
@@ -137,6 +147,9 @@ export default function App() {
     ['/adjustments', 'Đề nghị điều chỉnh chờ bạn duyệt', tasks.adjustments],
     ['/suppliers', 'Nhà cung cấp chờ bạn duyệt', tasks.suppliers],
     ['/evaluations', 'Đánh giá NCC chờ bạn chấm hoặc duyệt', tasks.evaluations],
+    ['/consolidation', 'Gói ngân sách chờ bạn ghi quyết định', packageTasks.decide.length],
+    ['/budget-cycles', 'Yêu cầu phát hành ngân sách chờ bạn duyệt', packageTasks.publish.length],
+    ['/consolidation?apply', 'Ngân sách đã duyệt chờ bạn áp dụng', packageTasks.apply.length],
     [canQueue ? '/review/queue' : '/review', 'Hồ sơ rà soát cần bạn xử lý', reviewPending],
     ['/feedback', 'Báo lỗi cần bạn xử lý', feedbackPending],
     ['/quan-tri/roadmap', 'Việc roadmap đang kẹt', stuck],
@@ -145,7 +158,7 @@ export default function App() {
   // Nhóm theo luồng nghiệp vụ, trong nhóm xếp theo trình tự thao tác.
   const sections = [
     ['Ngân sách', [
-      ['/dashboard', 'Tổng quan ngân sách', 'grid', canControl, <Dashboard />],
+      ['/dashboard', 'Tổng quan ngân sách', 'grid', canControl, <Dashboard todo={todo} />],
       ['/budget-cycles', 'Kỳ ngân sách', 'history', can('budget_cycle.manage'), <BudgetCycles />],
       ['/import', 'Nạp từ Excel', 'upload', can('budget_plan.import'), <Import />],
       ['/plans', 'Lập và duyệt phiếu', 'file', canBudget, <Plans />],
@@ -199,6 +212,12 @@ export default function App() {
   // Trang quyền liệt kê các chức năng ở trên nên được thêm sau.
   const myAccess = ['/my-access', 'Tài khoản của tôi', 'lock', true, <MyAccess sections={sections} />];
   const items = [...sections.flatMap(([, list]) => list), myAccess];
+  // Đăng nhập xong vào thẳng nơi có việc của vai trò, không phải trang đầu danh sách.
+  const landing = (can('review.finance', 'review.legal', 'review.coordinate', 'review.confirm', 'review.confirm_contract', 'review_case.approve') && !can('budget_plan.edit') && '/review/queue')
+    || (can('review.submit', 'review.submit_contract') && !can('budget_plan.edit') && '/review')
+    || (canControl && '/dashboard')
+    || items.find(([path]) => !['/evaluations', '/feedback', '/my-access'].includes(path))?.[0]
+    || items[0][0];
   // Lấy đường dẫn khớp dài nhất vì '/review' là tiền tố của '/review/queue'.
   const match = items.filter(([path]) => pathname.startsWith(path)).sort((a, b) => b[0].length - a[0].length)[0];
   const isDetail = pathname.startsWith('/review/cases/') || /^\/plans\/./.test(pathname);
@@ -248,9 +267,7 @@ export default function App() {
       />
       <main>
         {crumb && <div className="crumbs page-crumbs">{crumb}</div>}
-        {notices.map((n) => (
-          <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
-        ))}
+        <Notices key={user.id} items={notices} userId={user.id} />
         <BudgetGuide path={pathname} allowed={items.map(([path]) => path)} />
         {/* Trang ngân sách đã có thanh hướng dẫn riêng ở trên. */}
         {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
@@ -262,7 +279,7 @@ export default function App() {
             {canReview && <Route path="/review/cases/:id" element={<ReviewCase />} />}
             {canReview && <Route path="/review/cases/:id/compare" element={<ReviewCompare />} />}
             <Route path="/password" element={<Navigate to="/my-access" replace />} />
-            <Route path="*" element={<Navigate to={items[0][0]} replace />} />
+            <Route path="*" element={<Navigate to={landing} replace />} />
           </Routes>
         </div>
       </main>

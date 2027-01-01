@@ -910,3 +910,10 @@ label.btn.file-btn { position: relative; flex-direction: row; margin: 0; }
 
 /* Cột tên mã trong bảng lập ngân sách không bị bóp hẹp. */
 td.name-col { min-width: 220px; }
+
+.notice-close { margin-left: auto; }
+.notice-more { display: block; margin: -2px 0 8px; }
+@media (max-width: 600px) {
+  .card.pinned.action-bar { max-height: 40vh; overflow-y: auto; }
+  .card.pinned.action-bar .action-owner p { display: none; }
+}

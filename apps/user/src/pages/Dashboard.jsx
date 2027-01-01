@@ -89,7 +89,7 @@ function Bars({ items }) {
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ todo = [] }) {
   const [data, setData] = useState(null);
   const [pending, setPending] = useState([]);
   const [year, setYear] = useState('');
@@ -110,6 +110,10 @@ export default function Dashboard() {
   if (error) return <div className="alert error">{error}</div>;
   if (!data) return <Skeleton />;
 
+  // Phiếu và điều chỉnh đã liệt kê từng cái; các việc khác gộp theo loại, giống chuông.
+  const others = todo.filter(([to]) => !['/plans', '/adjustments', '/quan-tri/roadmap'].includes(to))
+    .map(([to, title, n]) => ({ key: to, to, title, note: `${n} việc` }));
+  const waiting = [...pending, ...others];
   const years = [...new Set(data.rows.map((r) => r.year))].sort((a, b) => b - a);
   const current = Number(year) || years[0];
   const rows = data.rows.filter((r) => r.year === current).map((r) => ({ ...r, project: r.projectCode || '(không dự án)' }));
@@ -151,15 +155,15 @@ export default function Dashboard() {
         </div>
         {rows.length > 0 && <div className="card"><h3>Theo Phòng ban</h3><Bars items={groupBy(rows, 'division')} /></div>}
         <div className="card">
-          <h3>Chờ bạn duyệt <span className="count">{pending.length}</span></h3>
-          {pending.map((p) => (
+          <h3>Việc chờ bạn <span className="count">{pending.length + todo.filter(([to]) => !['/plans', '/adjustments', '/quan-tri/roadmap'].includes(to)).reduce((s, [, , n]) => s + n, 0)}</span></h3>
+          {waiting.map((p) => (
             <Link className="todo" key={p.key} to={p.to}>
               <span className="chip blue"><Icon name="file" size={18} /></span>
               <span>{p.title}<small>{p.note}</small></span>
               <b>›</b>
             </Link>
           ))}
-          {!pending.length && <p className="muted">Không có hồ sơ nào đang chờ bạn.</p>}
+          {!waiting.length && <p className="muted">Không có hồ sơ nào đang chờ bạn.</p>}
         </div>
       </div>
 
