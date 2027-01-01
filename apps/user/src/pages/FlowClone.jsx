@@ -32,7 +32,7 @@ export default function FlowClone({ type, scope, steps, options, templates, divi
     setError('');
     setMsg('');
     // Người chỉ định đích danh thuộc phạm vi cũ nên không chép sang.
-    const copy = steps.map(({ userId, ...s }) => s);
+    const copy = steps.map(({ userId, userIds, ...s }) => s);
     const done = [];
     const failed = [];
     for (const key of picked) {

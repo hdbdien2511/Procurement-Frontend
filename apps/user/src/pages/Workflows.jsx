@@ -9,6 +9,7 @@ import { Alerts, PageHead, Req } from '../ui';
 import { ask } from '../dialog';
 import FlowChart from './FlowChart';
 import FlowClone from './FlowClone';
+import PeoplePick from './PeoplePick';
 import ReleaseMail from './ReleaseMail';
 
 export const TYPES = {
@@ -61,6 +62,8 @@ const STAGE = {
 };
 const two = (n) => String(n).padStart(2, '0');
 const SHOWN = 3;
+// Người được chỉ định của một bước; userId là dữ liệu cũ chỉ một người.
+const chosenOf = (s) => (s.userIds?.length ? s.userIds : s.userId ? [s.userId] : []);
 // Gộp các Phòng ban có cùng người phụ trách. Nhóm chưa có người đứng đầu. Phòng ban rỗng nghĩa là toàn công ty.
 function groupsOf(rows, { empty, optional } = {}) {
   if (!rows) return null;
@@ -285,31 +288,27 @@ export default function Workflows() {
   const stepNo = (s, i) => (s.part ? 1 : parallel ? i - parallel + 2 : i + 1 + offset);
   // Ô chọn người cho bước ngoài các bước duyệt; bỏ trống là mọi người đủ quyền.
   const peopleFor = (key, role) => (role ? people?.members?.[role] : people?.actors?.[key]) || [];
-  const chosenName = (key) => people?.actors?.[key]?.find((m) => m.id === options?.[key])?.name;
+  const chosenIds = (key) => [].concat(options?.[key] || []);
+  const chosenNames = (key) => chosenIds(key).map((id) => people?.actors?.[key]?.find((m) => m.id === id)?.name).filter(Boolean);
   const personPick = (key, role) => (
-    <label>Người thực hiện
-      <select value={options[key] || ''} onChange={(e) => setOption({ [key]: e.target.value ? Number(e.target.value) : null })}>
-        <option value="">Mọi người đủ quyền</option>
-        {peopleFor(key, role).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        {options[key] && people && !peopleFor(key, role).some((m) => m.id === options[key]) && <option value={options[key]}>Người không còn giữ vai trò</option>}
-      </select>
-    </label>
+    <PeoplePick label="Người thực hiện" value={chosenIds(key)} people={peopleFor(key, role)} empty="Chưa chọn ai: mọi người đủ quyền đều làm được."
+      onChange={(list) => setOption({ [key]: list.length ? list : null })} />
   );
-  const pickedRows = (key) => [{ division: null, names: chosenName(key) ? [chosenName(key)] : [] }];
+  const pickedRows = (key) => [{ division: null, names: chosenNames(key) }];
   // Các bước cấp toàn công ty sau khi Khối duyệt: chỉ chọn người, ở mẫu mặc định.
   const COMPANY_STEPS = [['FAD lập gói trình', 'packageUserId'], ['CEO duyệt', 'ceoUserId'], ['HĐQT duyệt', 'boardUserId'], ['ĐHĐCĐ duyệt', 'agmUserId']];
-  const personName = (s) => people?.members?.[s.role]?.find((m) => m.id === s.userId)?.name;
+  const personNames = (s) => chosenOf(s).map((id) => people?.members?.[s.role]?.find((m) => m.id === id)?.name).filter(Boolean);
   // Bước chỉ định người: người đó duyệt mọi Phòng ban, chỉ cảnh báo khi họ không còn giữ vai trò.
   const holderRows = (s) => {
     // Rà soát không xét Phòng ban: hiện người được chỉ định, hoặc cả nhóm.
     if (s.part) {
       const members = people?.members?.[s.role];
-      return members && [{ division: null, names: s.userId ? [personName(s)].filter(Boolean) : members.map((m) => m.name) }];
+      return members && [{ division: null, names: s.userId ? personNames(s) : members.map((m) => m.name) }];
     }
     const rows = people?.holders[s.role];
-    if (!rows || !s.userId) return rows;
-    const name = personName(s);
-    return rows.map((r) => ({ ...r, names: name ? [name] : [] }));
+    if (!rows || !chosenOf(s).length) return rows;
+    const names = personNames(s);
+    return rows.map((r) => ({ ...r, names }));
   };
 
   const selfOk = (s) => s.allowSelf ?? (type === 'budget_plan' && s.role === 'BUDGET_OWNER' && s.kind === 'CONTROL');
@@ -320,7 +319,7 @@ export default function Workflows() {
     if (isPlan && options.publishOff) list.push('Đã gỡ bước phê duyệt phát hành: một người phát hành được ngay, không có người thứ hai kiểm.');
     if (isPlan && options.notifyOff) list.push('Đã gỡ bước thư phát hành: Phòng ban không nhận thư và tệp tổng hợp. Thông báo chung trên hệ thống vẫn hiện.');
     if (isPlan && options.prepareOff) list.push('Đã gỡ bước Phòng ban nộp: phiếu vẫn cần người gửi duyệt, ai có quyền lập đều gửi được.');
-    if (isPlan && options.publishUserId && options.publishUserId === options.draftUserId) {
+    if (isPlan && chosenIds('publishUserId').length === 1 && chosenIds('draftUserId').join() === chosenIds('publishUserId').join()) {
       list.push('Người tổng hợp và người phê duyệt phát hành là một: người trình không tự duyệt được nên sẽ không phát hành được.');
     }
     if (isPlan && options.prepareUserId && scopeType !== 'DIVISION') {
@@ -332,7 +331,7 @@ export default function Workflows() {
       list.push('Không có bước Phê duyệt nào luôn áp dụng: có hồ sơ chỉ qua bước Kiểm soát, hoặc không gửi duyệt được vì không còn bước nào.');
     }
     flowSteps.forEach((s, n) => {
-      if (s.userId && !s.allowRepeat && flowSteps.slice(0, n).some((x) => x.userId === s.userId)) {
+      if (chosenOf(s).length === 1 && !s.allowRepeat && flowSteps.slice(0, n).some((x) => chosenOf(x).includes(chosenOf(s)[0]))) {
         list.push(`Bước "${s.name}": người được chỉ định đã ở bước trước mà chưa bật duyệt tiếp, hồ sơ sẽ kẹt ở bước này.`);
       }
     });
@@ -349,18 +348,22 @@ export default function Workflows() {
           </select>
         </label>
         <label><span>Vai trò<Req /></span>
-          <select required value={s.role} onChange={(e) => update(i, { role: e.target.value, userId: null })}>
+          <select required value={s.role} onChange={(e) => update(i, { role: e.target.value, userId: null, userIds: undefined })}>
             {choices.map((r) => <option key={r} value={r}>{label(r)}</option>)}
           </select>
         </label>
-        {scoped && (
+        {scoped && s.part && (
           <label>Người duyệt
             <select value={s.userId || ''} onChange={(e) => update(i, { userId: e.target.value ? Number(e.target.value) : null })}>
               <option value="">Bất kỳ ai giữ vai trò</option>
               {(people?.members?.[s.role] || []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              {s.userId && people && !personName(s) && <option value={s.userId}>Người không còn giữ vai trò</option>}
+              {s.userId && people && !personNames(s).length && <option value={s.userId}>Người không còn giữ vai trò</option>}
             </select>
           </label>
+        )}
+        {scoped && !s.part && (
+          <PeoplePick label="Người duyệt" value={chosenOf(s)} people={people?.members?.[s.role] || []} empty="Chưa chọn ai: bất kỳ ai giữ vai trò đều duyệt được."
+            onChange={(list) => update(i, { userIds: list.length ? list : undefined, userId: undefined })} />
         )}
         <label><span>Thời hạn (ngày làm việc)<Req /></span>
           <input required type="number" min={1} max={365} value={s.slaDays ?? ''} onChange={(e) => update(i, { slaDays: e.target.value === '' ? undefined : Number(e.target.value) })} />
@@ -528,24 +531,32 @@ export default function Workflows() {
   };
   const mailDivisions = people?.holders && Object.values(people.holders)[0]?.map((r) => r.division);
   const mailRows = (release?.recipients || []).filter((r) => !mailDivisions || mailDivisions.includes(r.division));
-  const mailLacking = mailRows.filter((r) => !r.people.length).map((r) => r.division);
+  const picked = isPlan ? chosenIds('notifyUserIds') : [];
+  const mailLacking = picked.length ? [] : mailRows.filter((r) => !r.people.length).map((r) => r.division);
   const mailRow = () => shown('notifyOff') && {
     id: 'notify',
     no: headMark('notifyOff'),
     name: 'GĐĐH, GĐNV/TPNV nhận thư phát hành',
     stage: STAGE.release,
     role: 'Hệ thống tự gửi',
-    groups: !release ? [{ names: [], divisions: [], note: 'Đang tải' }]
-      : [...mailRows].sort((a, b) => a.people.length - b.people.length).map((r) => ({
-        names: r.people.map((p) => p.name), divisions: [r.division], warn: r.people.length ? undefined : 'Chưa có người nhận',
-      })),
+    groups: picked.length ? [{ names: chosenNames('notifyUserIds'), divisions: [] }]
+      : !release ? [{ names: [], divisions: [], note: 'Đang tải' }]
+        : [...mailRows].sort((a, b) => a.people.length - b.people.length).map((r) => ({
+          names: r.people.map((p) => p.name), divisions: [r.division], warn: r.people.length ? undefined : 'Chưa có GĐNV/TPNV, GĐĐH Khối',
+        })),
     missing: mailLacking.length > 0,
     sla: 'Tức thì',
     rules: ['Gửi thư kèm tệp tổng hợp của Phòng ban'],
     remove: () => removeHead('notifyOff'),
-    editLabel: 'Xem thư',
     form: () => (
-      <ReleaseMail key={scope} info={release} divisions={mailDivisions} options={options} companyScope={scopeType === 'DEFAULT'} onChange={setOption} />
+      <>
+        <div className="form-grid">
+          <PeoplePick label="Người nhận thư" value={picked} people={people?.actors?.notifyUserIds || []} empty="Chưa chọn ai: gửi cho GĐNV/TPNV và GĐĐH Khối của từng Phòng ban."
+            onChange={(list) => setOption({ notifyUserIds: list })} />
+          {picked.length > 0 && <p className="full muted">Người được chọn nhận thư thay cho GĐNV/TPNV, GĐĐH Khối, mỗi Phòng ban một thư.</p>}
+        </div>
+        <ReleaseMail key={scope} info={release} divisions={mailDivisions} options={options} companyScope={scopeType === 'DEFAULT'} onChange={setOption} />
+      </>
     ),
   };
   const prepareRow = () => {
@@ -563,7 +574,7 @@ export default function Workflows() {
       role: options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu',
       groups: holders(rows, { empty: 'Chưa gán người phụ trách' }),
       missing: !!people && lacking(rows),
-      rules: ['Gửi duyệt phiếu dự toán'],
+      rules: ['Gửi duyệt phiếu dự toán', 'Giao việc cho cấp dưới: làm trên phiếu, bảng Phân công lập ngân sách'],
       remove: () => removeHead('prepareOff'),
       form: () => (
         <div className="form-grid">
@@ -582,7 +593,7 @@ export default function Workflows() {
   const flowRow = (s, i) => {
     const rows = holderRows(s);
     const grant = s.part ? !!current?.reviewers && !current.reviewers[s.part].includes(s.role) : lacksApprove(s.role);
-    const empty = s.userId ? 'Người được chỉ định không còn giữ vai trò này, hãy chọn người khác' : undefined;
+    const empty = chosenOf(s).length ? 'Người được chỉ định không còn giữ vai trò này, hãy chọn người khác' : undefined;
     return {
       id: s.id,
       index: i,
@@ -629,8 +640,8 @@ export default function Workflows() {
     kind: 'pd',
     groups: [{
       divisions: [],
-      names: chosenName(key) ? [chosenName(key)] : [],
-      ...(people?.actors?.[key]?.length === 0 ? { warn: 'Chưa gán người phụ trách' } : chosenName(key) ? {} : { note: 'Mọi người đủ quyền' }),
+      names: chosenNames(key),
+      ...(people?.actors?.[key]?.length === 0 ? { warn: 'Chưa gán người phụ trách' } : chosenNames(key).length ? {} : { note: 'Mọi người đủ quyền' }),
     }],
     missing: people?.actors?.[key]?.length === 0,
     rules: ['Làm ở màn Tổng hợp và áp dụng'],
@@ -668,15 +679,18 @@ export default function Workflows() {
       ),
     };
   };
+  const phased = (phase, list) => list.filter(Boolean).map((r) => ({ ...r, phase }));
   const table = [
-    isPlan && cycleRow('draft', 'draftName', 'draftRole', 'FAD tổng hợp', STAGE.start, 'Tạo bản nháp và trình phát hành ở màn Kỳ ngân sách'),
-    isPlan && cycleRow('publish', 'publishName', 'publishRole', 'FAD phê duyệt và phát hành', STAGE.release, 'Người duyệt phải khác người trình'),
-    isPlan && mailRow(),
-    prepareRow(),
-    ...steps.map(flowRow),
-    ...(isPlan ? COMPANY_STEPS.map(companyRow) : []),
-    endRow(),
-  ].filter(Boolean);
+    ...phased('Phát hành', [
+      isPlan && cycleRow('draft', 'draftName', 'draftRole', 'FAD tổng hợp', STAGE.start, 'Tạo bản nháp và trình phát hành ở màn Kỳ ngân sách'),
+      isPlan && cycleRow('publish', 'publishName', 'publishRole', 'FAD phê duyệt và phát hành', STAGE.release, 'Người duyệt phải khác người trình'),
+      isPlan && mailRow(),
+    ]),
+    ...phased(isPlan ? 'Phòng ban lập và nộp' : 'Gửi hồ sơ', [prepareRow()]),
+    ...phased('Rà soát và duyệt', steps.map(flowRow)),
+    ...phased('Cấp toàn công ty', isPlan ? COMPANY_STEPS.map(companyRow) : []),
+    ...phased(isPlan ? 'Áp dụng' : 'Hoàn tất', [endRow()]),
+  ];
   const problems = table.filter((r) => r.missing);
   const jump = (id) => document.getElementById(`flow-row-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   // Các bước rà soát chạy song song nên chỉ tính bước lâu nhất.
