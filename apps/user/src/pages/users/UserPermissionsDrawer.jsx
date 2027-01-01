@@ -93,6 +93,9 @@ export default function UserPermissionsDrawer({ user, data, model, editable, not
             <span className={`scope ${scope.kind}`}>{scope.text}</span>
             <ApprovalLevelMatrix duties={model.dutiesOf({ roles })} />
           </div>
+          {editable && !system && roles.length > 0 && scope.kind === 'none' && !roles.every((r) => r === 'SUPPLIER_USER') && (
+            <div className="alert warn">Chưa chọn Phòng ban: vai trò theo Phòng ban sẽ không lập hay xử lý được hồ sơ nào.</div>
+          )}
           <h4>Vai trò</h4>
           {list.length
             ? <RoleCards roles={list} selected={roles} catalog={data.permissions || []} roleName={model.roleName} onToggle={editable ? (code) => setRoles(flip(roles, code)) : undefined} />

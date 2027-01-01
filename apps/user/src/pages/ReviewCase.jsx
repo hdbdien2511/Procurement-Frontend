@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
@@ -310,6 +310,23 @@ function DecisionModal({ item, part, round, onClose, onDone, onStale }) {
   );
 }
 
+// Hồ sơ bị trả lại hoặc không được duyệt: nói ngay lý do, không bắt người đề xuất đi tìm trong lịch sử.
+function Returned({ item }) {
+  if (!['CHO_BO_SUNG', 'KHONG_DUYET', 'TU_CHOI'].includes(item.status)) return null;
+  const failed = item.decisions.filter((d) => d.result !== 'DAT' && d.reason && d.round >= item.round - 1);
+  const lastRound = Math.max(0, ...failed.map((d) => d.round));
+  const byReviewer = failed.filter((d) => d.round === lastRound).map((d) => `${PART_LABEL[d.part] || d.part} (${d.byName}): ${d.reason}`);
+  const byApprover = [...item.messages].reverse().find((m) => /^(Hồ sơ quay lại vòng rà soát|Hồ sơ không được duyệt)/.test(m.body));
+  const lines = byApprover ? [byApprover.body] : byReviewer;
+  if (!lines.length) return null;
+  return (
+    <div className="alert warn">
+      <b>Lý do trả lại:</b>
+      {lines.map((line) => <div key={line} className="pre">{line}</div>)}
+    </div>
+  );
+}
+
 function CaseView({ id }) {
   const { user, can: hasPermission } = useAuth();
   const [item, setItem] = useState(null);
@@ -374,7 +391,9 @@ function CaseView({ id }) {
     ['Mã ngân sách / chi phí', item.budgetCode],
     ['Giá trị', item.amount === null || item.amount === undefined ? null : `${money(item.amount)} ${item.currency || ''}`],
     ['Nhà cung cấp', item.supplierName],
-    ...(item.source ? [['Tờ trình liên quan', <Link to={`/review/cases/${item.source.id}`}>{`${item.source.code} - ${item.source.title} (${STATUS_LABEL[item.source.status]})`}</Link>]] : []),
+    ...(item.source ? [['Tờ trình liên quan', item.source.canOpen
+      ? <Link to={`/review/cases/${item.source.id}`}>{`${item.source.code} - ${item.source.title} (${STATUS_LABEL[item.source.status]})`}</Link>
+      : `${item.source.code} - ${item.source.title} (${STATUS_LABEL[item.source.status]})`]] : []),
     ['Ngày tạo', dateTime(item.createdAt)],
     ...(item.signing ? [
       ['Người ký', item.signing.signer],
@@ -460,6 +479,7 @@ function CaseView({ id }) {
           {item.sourceBlocksSigning && !['DA_HUY', 'DA_GOP', 'TU_CHOI', 'KHONG_DUYET'].includes(item.status) && (
             <div className="alert warn">Tờ trình liên quan chưa được ký duyệt. Vẫn rà soát được, nhưng chưa xác nhận ký hồ sơ này được.</div>
           )}
+          <Returned item={item} />
           {item.valueGap && (
             <div className="alert warn">
               {item.valueGap.amount && <span>Hồ sơ còn thiếu giá trị. </span>}
@@ -557,6 +577,18 @@ function CaseView({ id }) {
               {current.some((x) => x.people.length > 0) && <p>Người phụ trách xử lý: <b>{current.flatMap((x) => x.people).join(', ')}</b></p>}
             </div>
             <div className="action-buttons">
+              {item.parts.map((part) => (
+                <Fragment key={part.id}>
+                  {part.canClaim && <button onClick={() => void claimAndOpen(part)}>{`Nhận & Mở phần ${PART_LABEL[part.part] || part.part}`}</button>}
+                  {part.canDecide && <button onClick={open('decide', { part, round: item.round })}>{`Kết luận phần ${PART_LABEL[part.part] || part.part}`}</button>}
+                  {part.canAssign && !part.assigneeName && <button className="outline" onClick={open('assign', { part })}>{`Phân công phần ${PART_LABEL[part.part] || part.part}`}</button>}
+                </Fragment>
+              ))}
+              {item.closing?.canSubmit && (() => {
+                const hard = item.closing.blockers.filter((b) => !b.overridable);
+                const why = (hard.length ? hard : item.closing.canOverride ? [] : item.closing.blockers).map((b) => b.text).join(' ');
+                return <button disabled={Boolean(why)} data-why={why} onClick={open('submitApproval', { override: item.closing.blockers.length > 0 })}>Trình duyệt</button>;
+              })()}
               {can.supplement && <button disabled={!meta} data-why="Đang tải cấu hình tệp, vui lòng thử lại sau giây lát." onClick={open('version')}><Icon name="upload" size={16} />Nộp bản mới</button>}
               {can.uploadSigned && <button disabled={!meta} data-why="Đang tải cấu hình tệp, vui lòng thử lại sau giây lát." onClick={open('signedFiles')}><Icon name="clip" size={16} />Đính bản đã ký</button>}
               {can.confirmSigning && <button onClick={open('signing')}><Icon name="pencil" size={16} />Xác nhận bản ký</button>}

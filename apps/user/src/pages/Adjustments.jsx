@@ -7,7 +7,7 @@ import FlowMap from '../FlowMap';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 import { notify } from '../notify';
-import { askText } from '../dialog';
+import { ask, askText } from '../dialog';
 
 const TYPE_LABEL = { SUPPLEMENT: 'Bổ sung', TRANSFER: 'Điều chuyển', ADJUST: 'Điều chỉnh giảm' };
 
@@ -140,7 +140,7 @@ export default function Adjustments() {
             <button className="outline" onClick={() => setRouteId(a.id)}>Lưu đồ</button>
             {a.canDecide && (
               <>
-                <button onClick={() => void decide(a.id, 'APPROVE')}>Duyệt</button>
+                <button onClick={async () => { if (await ask(`Duyệt đề nghị #${a.id}, số tiền ${money(a.amount)} VND?`)) void decide(a.id, 'APPROVE'); }}>Duyệt</button>
                 <button className="danger" onClick={() => void decide(a.id, 'REJECT')}>Từ chối</button>
               </>
             )}

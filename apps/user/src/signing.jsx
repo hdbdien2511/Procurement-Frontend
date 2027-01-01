@@ -44,7 +44,15 @@ export function ReserveFields({ review, form, set }) {
   const [error, setError] = useState('');
   useEffect(() => {
     api('/budget-control')
-      .then((r) => setLines([...r.rows].sort((a, b) => (b.division === division) - (a.division === division))))
+      .then((r) => {
+        const own = r.rows.filter((l) => !division || l.division === division);
+        setLines(own);
+        const thisYear = new Date().getFullYear();
+        const match = own.filter((l) => l.year >= thisYear && review.budgetCode && l.costCode.toUpperCase() === review.budgetCode.trim().toUpperCase());
+        const current = match.filter((l) => l.year === thisYear);
+        const pick = current.length === 1 ? current : match;
+        if (pick.length === 1) set({ lineId: String(pick[0].lineId) });
+      })
       .catch((e) => setError(e.message));
   }, [division]);
   return (

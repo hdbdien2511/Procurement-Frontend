@@ -57,7 +57,7 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
       <div className="action-buttons">
         {d.canDecide && (
           <>
-            <button type="button" onClick={() => onDecision('APPROVE', comment || null)}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
+            <button type="button" onClick={async () => { if (await ask(`Duyệt phiếu ${d.division} năm ${d.year}?`)) onDecision('APPROVE', comment || null); }}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
             {canReturn && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment, fixed || returnTo === '' ? null : Number(returnTo))}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
             {d.failActions?.includes('REJECT') && (
               <button type="button" className="danger" onClick={async () => { if (await ask('Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.')) onDecision('REJECT', comment); }}>

@@ -39,7 +39,7 @@ export const SCREEN_ABOUT = {
   '/control': 'Mỗi dòng ngân sách còn lại bao nhiêu.',
   '/adjustments': 'Xin bổ sung, chuyển tiền giữa hai dòng, hoặc giảm ngân sách.',
   '/ledger': 'Lịch sử từng lần tăng, giảm, tạm giữ, thực chi.',
-  '/suppliers': 'Hồ sơ nhà cung cấp: thêm mới, gửi duyệt và tra cứu.',
+  '/suppliers': 'Hồ sơ nhà cung cấp: tra cứu; lập và duyệt theo quyền được cấp.',
   '/supplier-lists': 'Mỗi Phòng ban đang dùng những nhà cung cấp nào, cho dịch vụ gì.',
   '/criteria': 'Các tiêu chí dùng để chấm điểm nhà cung cấp.',
   '/evaluations': 'Chấm điểm và xếp hạng nhà cung cấp theo đợt.',

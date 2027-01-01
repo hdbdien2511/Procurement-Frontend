@@ -43,9 +43,7 @@ export default function ReviewNew() {
   const linked = isContract ? sources.find((s) => String(s.id) === source) : null;
 
   useEffect(() => {
-    api('/review/cases?scope=mine')
-      .then((list) => setSources(list.filter((c) => c.docType === 'TO_TRINH' && !['TU_CHOI', 'DA_HUY', 'DA_GOP', 'KHONG_DUYET'].includes(c.status))))
-      .catch(() => setSources([]));
+    api('/review/source-options').then(setSources).catch(() => setSources([]));
     if (can('supplier.view')) {
       api('/suppliers').then((list) => setSuppliers(list.filter((s) => s.status === 'ACTIVE'))).catch(() => setSuppliers([]));
     }
@@ -94,7 +92,8 @@ export default function ReviewNew() {
     setSource(id);
     if (!id) return;
     try {
-      const d = await api(`/review/cases/${id}`);
+      const d = sources.find((s) => String(s.id) === id);
+      if (!d) return;
       setForm((f) => ({
         ...f,
         title: f.title || `${f.docType === 'PHU_LUC' ? 'Phụ lục' : 'Hợp đồng'} - ${d.title}`.slice(0, 250),
@@ -173,7 +172,7 @@ export default function ReviewNew() {
     <form onSubmit={send}>
       <div className="page-head">
         <div>
-          <h2>Gửi hồ sơ rà soát <span className="badge NEW">Mẫu 01 • Split-View</span></h2>
+          <h2>Gửi hồ sơ rà soát </h2>
           <small>* là thông tin bắt buộc · Tự động định tuyến luồng xử lý theo Loại hồ sơ</small>
         </div>
         <button type="button" className="icon-btn" onClick={() => navigate('/review')} aria-label="Đóng" title="Đóng"><Icon name="close" /></button>

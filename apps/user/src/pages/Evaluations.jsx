@@ -197,7 +197,7 @@ function Detail({ id, options, onChanged }) {
           <label>Nhận xét<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="form-actions">
             <button type="button" className="outline" onClick={() => sendScore(false)}>Lưu nháp</button>
-            <button type="button" disabled={!complete} data-why="Chấm đủ điểm các tiêu chí trước khi nộp." onClick={() => sendScore(true)}>Nộp phiếu</button>
+            <button type="button" disabled={!complete} data-why="Chấm đủ các tiêu chí, mỗi điểm từ 1 đến 10." onClick={() => sendScore(true)}>Nộp phiếu</button>
           </div>
         </>
       )}

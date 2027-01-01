@@ -6,7 +6,7 @@ import FlowMap from '../FlowMap';
 import { Badge, Duty, STATUS_LABEL, kindOf } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 import { notify } from '../notify';
-import { askText } from '../dialog';
+import { ask, askText } from '../dialog';
 
 const EMPTY = {
   legalName: '', taxCode: '', address: '', bankName: '', bankAccount: '',
@@ -71,6 +71,7 @@ export default function Suppliers() {
   }, 'Đã gửi hồ sơ NCC.');
 
   const decide = async (s, decision) => {
+    if (decision === 'APPROVE' && !await ask(`Duyệt nhà cung cấp ${s.legalName}?`)) return;
     const comment = decision === 'REJECT' ? await askText('Lý do từ chối?') || '' : '';
     if (decision === 'REJECT' && !comment) { notify('Cần ghi lý do từ chối. Chưa thực hiện.'); return; }
     void run(() => api(`/suppliers/${s.id}/decision`, { method: 'POST', body: { decision, comment: comment || null } }));
@@ -130,7 +131,7 @@ export default function Suppliers() {
         )}
         actions={(x) => (
           <>
-            <button className="outline" onClick={() => setRouteId(x.id)}>Lưu đồ</button>
+            <button className="outline" onClick={() => setRouteId(x.id)}>Chi tiết</button>
             {canCreate && x.status === 'DRAFT' && <button className="outline" onClick={() => complete(x)}>Bổ sung hồ sơ</button>}
             {x.canDecide && (
               <>
@@ -149,9 +150,9 @@ export default function Suppliers() {
           <div className="form-grid">
             {field('legalName', 'Tên pháp lý', true)}
             {field('taxCode', 'Mã số thuế', true)}
-            <label className="full">Địa chỉ<input value={form.address} onChange={set('address')} /></label>
-            {field('bankName', 'Ngân hàng')}
-            {field('bankAccount', 'Số tài khoản')}
+            <label className="full"><span>Địa chỉ<Req /></span><input required value={form.address} onChange={set('address')} /></label>
+            {field('bankName', 'Ngân hàng', true)}
+            {field('bankAccount', 'Số tài khoản', true)}
             <label><span>Nhóm<Req /></span>
               <select required value={form.groupId} onChange={set('groupId')}>
                 <option value="">-- chọn nhóm --</option>
@@ -173,13 +174,20 @@ export default function Suppliers() {
             <div className="full">
               <FlowMap type="supplier" url="/suppliers/route-preview" body={{ approvalType: form.approvalType, linkedValue: Number(form.linkedValue) || 0 }} />
             </div>
-            <div className="full"><Alerts error={error} /><small>Số bước duyệt theo cấu hình luồng phê duyệt (ngưỡng giá trị chờ chốt Q-05).</small></div>
-            <div className="full form-actions"><button type="button" disabled={!form.legalName || !form.taxCode || !form.groupId} data-why="Nhập tên pháp lý, mã số thuế và chọn nhóm." onClick={() => void create()}>{form.id ? 'Gửi duyệt' : 'Tạo hồ sơ'}</button></div>
+            <div className="full"><Alerts error={error} /><small>Số bước duyệt theo cấu hình luồng phê duyệt.</small></div>
+            <div className="full form-actions"><button type="button" disabled={!form.legalName || !form.taxCode || !form.groupId || !form.address.trim() || !form.bankName.trim() || !form.bankAccount.trim()} data-why="Nhập đủ các mục có dấu *." onClick={() => void create()}>{form.id ? 'Gửi duyệt' : 'Tạo hồ sơ'}</button></div>
           </div>
         </Modal>
       )}
       {routeId && (
         <Modal title={`Nhà cung cấp #${routeId}`} onClose={closeRoute}>
+          {rows.filter((x) => x.id === routeId).map((x) => (
+            <dl className="plan-info" key={x.id}>
+              {[['Tên pháp lý', x.legalName], ['Mã số thuế', x.taxCode], ['Địa chỉ', x.address], ['Ngân hàng', x.bankName], ['Số tài khoản', x.bankAccount],
+                ['Nhóm', x.groupName], ['Người lập', x.createdByName], ...(x.approvalType === 'AD_HOC' ? [['Giá trị gói liên quan', money(x.linkedValue)], ['Lý do bổ sung', x.adhocReason]] : [])]
+                .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '-'}</dd></div>)}
+            </dl>
+          ))}
           <FlowMap type="supplier" url={`/suppliers/${routeId}/route`} />
         </Modal>
       )}
