@@ -240,13 +240,15 @@ export default function Workflows() {
     }
   };
 
-  const removeTemplate = async () => {
-    if (!await ask('Bỏ mẫu riêng của phạm vi này?')) return;
+  // Xóa quy trình riêng của một phạm vi; mẫu mặc định không xóa được. Hồ sơ đã gửi giữ nguyên luồng cũ.
+  const ownTemplates = (current?.templates || []).filter((t) => t.scopeType !== 'DEFAULT');
+  const removeTemplate = async (kind, value) => {
+    if (!await ask(`Xóa quy trình riêng của ${value}? Phạm vi này sẽ quay về quy trình cấp trên. Hồ sơ đã gửi duyệt không đổi.`)) return;
     setError('');
     setMsg('');
     try {
-      await api(`/admin/workflows/${type}?scopeType=${scopeType}&scopeValue=${encodeURIComponent(scopeValue)}`, { method: 'DELETE' });
-      setMsg('Đã bỏ mẫu riêng.');
+      await api(`/admin/workflows/${type}?scopeType=${kind}&scopeValue=${encodeURIComponent(value)}`, { method: 'DELETE' });
+      setMsg('Đã xóa quy trình riêng.');
       load();
     } catch (e) {
       setError(e.message);
@@ -720,7 +722,9 @@ export default function Workflows() {
       <PageHead title="Cấu hình luồng phê duyệt">
         {(dirty || isNew) && <span className="badge PENDING">Chưa lưu</span>}
         {scoped && <button type="button" className="outline" disabled={dirty || !steps.length} data-why="Lưu hoặc hoàn tác thay đổi trước khi nhân bản." onClick={() => setCloning(true)}>Nhân bản luồng</button>}
-        {template && <button type="button" className="danger" onClick={() => void removeTemplate()}>Bỏ mẫu riêng</button>}
+        <button type="button" className="danger" disabled={!template || scopeType === 'DEFAULT'}
+          data-why={scopeType === 'DEFAULT' ? 'Quy trình mặc định không xóa được. Hãy chọn phạm vi có quy trình riêng, hoặc xóa từng bước.' : 'Phạm vi này chưa có quy trình riêng để xóa.'}
+          onClick={() => void removeTemplate(scopeType, scopeValue)}><Icon name="trash" size={16} /> Xóa quy trình</button>
         <button type="button" className="outline" disabled={!dirty} data-why="Chưa có thay đổi để hoàn tác." onClick={undo}>Hoàn tác</button>
         <button type="button" disabled={!dirty && !isNew} data-why="Chưa có thay đổi để lưu." onClick={() => void save()}><Icon name="check" size={16} /> Lưu luồng</button>
       </PageHead>
@@ -741,6 +745,18 @@ export default function Workflows() {
             Hồ sơ dùng mẫu của Phòng ban, không có thì của Khối, rồi đến mặc định.
             {isNew && ' Phạm vi này chưa có mẫu riêng; bấm Lưu luồng để tạo.'}
           </span>
+          {ownTemplates.length > 0 && (
+            <div className="flow-own">
+              <span className="muted">Quy trình riêng đã tạo</span>
+              {ownTemplates.map((o) => (
+                <span key={`${o.scopeType}:${o.scopeValue}`} className={`flow-own-item ${`${o.scopeType}:${o.scopeValue}` === scope ? 'on' : ''}`}>
+                  <button type="button" className="link-btn" onClick={() => { setScope(`${o.scopeType}:${o.scopeValue}`); setOpenId(null); setMsg(''); setError(''); }}>{o.scopeValue}</button>
+                  <button type="button" className="outline icon" aria-label={`Xóa quy trình ${o.scopeValue}`} title={`Xóa quy trình ${o.scopeValue}`}
+                    onClick={() => void removeTemplate(o.scopeType, o.scopeValue)}><Icon name="trash" size={16} /></button>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
       <div className="tabs">
