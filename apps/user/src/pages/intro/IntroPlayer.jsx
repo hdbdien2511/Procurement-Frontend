@@ -79,7 +79,11 @@ export default function IntroPlayer() {
 
   useEffect(() => {
     if (!blocked) return undefined;
-    const allow = () => setBlocked(false);
+    // Vừa được phép phát tiếng thì kể lại từ đầu để người xem nghe trọn.
+    const allow = () => {
+      setBlocked(false);
+      setIndex(0);
+    };
     window.addEventListener('pointerup', allow);
     window.addEventListener('keydown', allow);
     return () => {
@@ -148,9 +152,6 @@ export default function IntroPlayer() {
           {leaving && <div className="tour-layer out" key={leaving.scene}><Screen scene={SCENES[leaving.scene]} step={leaving.step} /></div>}
           <div className="tour-layer" key={line.scene}><Screen scene={SCENES[line.scene]} step={line.step} /></div>
         </div>
-        {voice && !speaking && (
-          <button type="button" className="tour-sound" onClick={() => setBlocked(false)}>Bật thuyết minh</button>
-        )}
       </div>
       <p className="tour-caption" lang="vi">{line.text}</p>
       <div className="tour-progress">
