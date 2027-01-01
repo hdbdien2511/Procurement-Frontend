@@ -14,6 +14,7 @@ export const TYPES = {
   budget_adjustment: 'Điều chỉnh ngân sách',
   supplier: 'Hồ sơ nhà cung cấp',
   supplier_evaluation: 'Đánh giá nhà cung cấp',
+  supplier_list: 'Danh sách nhà cung cấp năm',
   to_trinh: 'Tờ trình',
   hop_dong: 'Hợp đồng',
   phu_luc: 'Phụ lục hợp đồng',
@@ -164,7 +165,7 @@ export default function Workflows() {
   }, [type, scope, items]);
 
   const current = items.find((i) => i.type === type);
-  const hasAmount = type !== 'supplier_evaluation';
+  const hasAmount = !['supplier_evaluation', 'supplier_list'].includes(type);
   const label = (role) => ROLE_LABEL[role] || current?.roleNames?.[role] || role;
   const scoped = !!current?.scoped;
   const [scopeType, scopeValue] = [scope.slice(0, scope.indexOf(':')), scope.slice(scope.indexOf(':') + 1)];
@@ -184,7 +185,7 @@ export default function Workflows() {
   const isReview = REVIEW_TYPES.includes(type);
   const reviewOptions = isReview && !!options;
   // Điều kiện theo dòng ngân sách chỉ có ở hồ sơ ngân sách.
-  const budgetScoped = scoped && !isReview;
+  const budgetScoped = scoped && !isReview && type !== 'supplier_list';
   // Cấp duyệt ký ngoài hệ thống: chỉ ngân sách và hồ sơ rà soát.
   const canExternal = type === 'budget_plan' || isReview;
   // Loại có cả Trả lại và Từ chối thì chọn được theo từng bước.
@@ -200,7 +201,7 @@ export default function Workflows() {
   };
 
   const groups = [...new Set(catalog.divisions.map((d) => d.groupName).filter(Boolean))];
-  const has = (type_, value) => (current?.templates.some((t) => t.scopeType === type_ && t.scopeValue === value) ? ' (có mẫu riêng)' : '');
+  const ownMark = (type_, value) => (current?.templates.some((t) => t.scopeType === type_ && t.scopeValue === value) ? ' (có mẫu riêng)' : '');
 
   // Bước rà soát chạy trước và song song nên luôn đứng đầu.
   const change = (next) => {
@@ -311,7 +312,33 @@ export default function Workflows() {
   const roleGroups = groupRoles(choices.map((code) => ({ code })));
 
   const parallel = steps.filter((s) => s.part).length;
-  const stepNo = (s, i) => (s.part ? 1 : parallel ? i - parallel + 2 : i + 1);
+  // Phiếu dự toán có 4 bước đứng trước: FAD tổng hợp, FAD phát hành, thư thông báo, Phòng ban nộp.
+  const offset = isPlan ? 4 : 0;
+  const stepNo = (s, i) => (s.part ? 1 : parallel ? i - parallel + 2 : i + 1 + offset);
+  const cycleStep = (id, mark, nameKey, roleKey, fallbackName, after) => (
+    <Stop mark={mark} after={after}>
+      <EndStep
+        title={options[nameKey] || fallbackName}
+        role={options[roleKey] ? roleName(current.cycleRoles, options[roleKey]) : 'Mọi vai trò quản lý kỳ ngân sách'}
+        open={openId === id}
+        onToggle={() => setOpenId(openId === id ? null : id)}
+        note={id === 'publish' ? 'Người duyệt phải khác người trình. Làm ở màn Kỳ ngân sách.' : 'Tạo bản nháp và trình phát hành ở màn Kỳ ngân sách.'}
+        people={people?.cycleHolders && (
+          <Holders empty="Chưa có ai" rows={[{ division: null, names: options[roleKey] ? people.cycleHolders[options[roleKey]] || [] : [...new Set(Object.values(people.cycleHolders).flat())].sort() }]} />
+        )}
+      >
+        <label>Tên bước<input maxLength={100} value={options[nameKey] || ''} placeholder={fallbackName} onChange={(e) => setOption({ [nameKey]: e.target.value })} /></label>
+        <label>Vai trò thực hiện
+          <select value={options[roleKey] || ''} onChange={(e) => setOption({ [roleKey]: e.target.value || null })}>
+            <option value="">Mọi vai trò quản lý kỳ ngân sách</option>
+            {(current.cycleRoles || []).map((r) => <option key={r.code} value={r.code}>{roleName(current.cycleRoles, r.code)}</option>)}
+          </select>
+        </label>
+      </EndStep>
+    </Stop>
+  );
+  // Các bước cấp toàn công ty sau khi Khối duyệt, chưa cấu hình được ở đây.
+  const COMPANY_STEPS = ['FAD lập gói trình', 'CEO duyệt', 'HĐQT duyệt', 'ĐHĐCĐ duyệt'];
   const personName = (s) => people?.members?.[s.role]?.find((m) => m.id === s.userId)?.name;
   // Bước chỉ định người: người đó duyệt mọi Phòng ban, chỉ cảnh báo khi họ không còn giữ vai trò.
   const holderRows = (s) => {
@@ -360,7 +387,7 @@ export default function Workflows() {
               {conditional(s) && <span className="badge PENDING">{conditionText(s)}</span>}
               {canExternal && s.kind === 'APPROVE' && s.externalRole && <span className="badge PENDING">{`Cho ký ngoài: ${label(s.externalRole)} ghi nhận`}</span>}
               <span className="badge TU_CHOI">{!canChooseFail || s.onFail === 'REJECT' ? 'Từ chối' : s.onFail === 'RETURN' ? 'Trả lại' : 'Trả lại hoặc Từ chối'}</span>
-              {s.returnTo && <span className="badge">{s.returnTo === 'CREATOR' ? 'Trả về người lập' : `Trả về bước ${steps.findIndex((x) => x.id === s.returnTo) + 1}`}</span>}
+              {s.returnTo && <span className="badge">{s.returnTo === 'CREATOR' ? 'Trả về người lập' : `Trả về bước ${steps.findIndex((x) => x.id === s.returnTo) + 1 + offset}`}</span>}
             </div>
             {(s.part ? !!current?.reviewers && !current.reviewers[s.part].includes(s.role) : lacksApprove(s.role)) && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng</b></p>}
             <Holders rows={holderRows(s)} optional={s.optional} all={open} empty={s.userId ? 'Người được chỉ định không còn giữ vai trò này, hãy chọn người khác' : undefined} />
@@ -421,7 +448,7 @@ export default function Workflows() {
                 <select value={s.returnTo || ''} onChange={(e) => update(i, { returnTo: e.target.value || undefined })}>
                   <option value="">Người duyệt tự chọn</option>
                   <option value="CREATOR">Người lập (sửa lại phiếu)</option>
-                  {steps.slice(0, i).map((x, n) => <option key={x.id} value={x.id}>{`${n + 1}. ${x.name || label(x.role)}`}</option>)}
+                  {steps.slice(0, i).map((x, n) => <option key={x.id} value={x.id}>{`${n + 1 + offset}. ${x.name || label(x.role)}`}</option>)}
                 </select>
               </label>
             )}
@@ -524,10 +551,10 @@ export default function Workflows() {
               <select value={scope} onChange={(e) => { setScope(e.target.value); setOpenId(null); setMsg(''); setError(''); }}>
                 <option value="DEFAULT:">Mặc định toàn công ty</option>
                 <optgroup label="Khối">
-                  {groups.map((g) => <option key={g} value={`GROUP:${g}`}>{g}{has('GROUP', g)}</option>)}
+                  {groups.map((g) => <option key={g} value={`GROUP:${g}`}>{g}{ownMark('GROUP', g)}</option>)}
                 </optgroup>
                 <optgroup label="Phòng ban">
-                  {catalog.divisions.map((d) => <option key={d.code} value={`DIVISION:${d.code}`}>{d.code} - {d.name}{has('DIVISION', d.code)}</option>)}
+                  {catalog.divisions.map((d) => <option key={d.code} value={`DIVISION:${d.code}`}>{d.code} - {d.name}{ownMark('DIVISION', d.code)}</option>)}
                 </optgroup>
               </select>
             </label>
@@ -541,16 +568,23 @@ export default function Workflows() {
 
       <div className="builder">
         <div className="canvas">
-          <Stop mark="L" after={dropZone(0)}>
+          {isPlan && (
+            <>
+              {cycleStep('draft', 1, 'draftName', 'draftRole', 'FAD tổng hợp')}
+              {cycleStep('publish', 2, 'publishName', 'publishRole', 'FAD phê duyệt và phát hành')}
+              <Stop mark={3}><div className="card step tl-plain"><b>GĐĐH, GĐNV/TPNV nhận thư phát hành</b><span className="tl-role">Hệ thống tự gửi, kèm tệp tổng hợp của Phòng ban.</span></div></Stop>
+            </>
+          )}
+          <Stop mark={isPlan ? 4 : 'L'} after={dropZone(0)}>
           {isPlan ? (
             <EndStep
-              title={options.prepareName || 'Lập và gửi duyệt'}
+              title={options.prepareName || 'GĐNV/TPNV rà soát và nộp'}
               role={options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu'}
               open={openId === 'prepare'}
               onToggle={() => setOpenId(openId === 'prepare' ? null : 'prepare')}
               people={<Holders rows={people?.creators && (options.creatorRole ? people.creators[options.creatorRole] : unionByDivision(people.creators))} />}
             >
-              <label>Tên bước<input maxLength={100} value={options.prepareName} placeholder="Lập và gửi duyệt" onChange={(e) => setOption({ prepareName: e.target.value })} /></label>
+              <label>Tên bước<input maxLength={100} value={options.prepareName} placeholder="GĐNV/TPNV rà soát và nộp" onChange={(e) => setOption({ prepareName: e.target.value })} /></label>
               <label>Vai trò được gửi duyệt
                 <select value={options.creatorRole || ''} onChange={(e) => setOption({ creatorRole: e.target.value || null })}>
                   <option value="">Mọi vai trò được lập phiếu</option>
@@ -563,6 +597,11 @@ export default function Workflows() {
           {isReview && !parallel && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Không có bước rà soát: hồ sơ gửi lên đi thẳng tới bước tiếp theo</b></p>}
           {steps.map((s, i) => (
             <Stop key={s.id} mark={stepNo(s, i)} after={dropZone(i + 1)}>{stepCard(s, i)}</Stop>
+          ))}
+          {isPlan && COMPANY_STEPS.map((name, i) => (
+            <Stop key={name} mark={offset + steps.length + 1 + i}>
+              <div className="card step tl-plain"><b>{name}</b><span className="tl-role">Bước cấp toàn công ty, làm ở màn Tổng hợp và áp dụng. Chưa đổi được ở đây.</span></div>
+            </Stop>
           ))}
           <Stop mark={<Icon name="check" size={16} />} tone="done">
           {isPlan ? (
@@ -590,7 +629,7 @@ export default function Workflows() {
           <div className="card palette">
             <h3>Thêm bước nhanh</h3>
             <span className="muted">Bấm vai trò để thêm vào cuối, hoặc kéo vào đúng vị trí.</span>
-            {type === 'budget_plan' && <p className="muted">Bước Lập và bước cuối sửa bằng nút Sửa trên thẻ.</p>}
+            {type === 'budget_plan' && <p className="muted">Các bước FAD tổng hợp, phát hành, Phòng ban nộp sửa bằng nút Sửa trên thẻ. Bước thêm ở đây nằm sau khi Phòng ban nộp.</p>}
             {roleGroups.map(([name, list]) => (
               <div key={name}>
                 <h4>{name}</h4>
