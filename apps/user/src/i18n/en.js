@@ -3474,4 +3474,7 @@ export default {
   "Trong ngưỡng": "Within threshold",
   "Chưa có dòng ngân sách.": "No budget lines yet.",
   "Trang {0}/{1}": "Page {0}/{1}",
+  "Khối / Phòng ban": "Division / Department",
+  "Xem thêm {0} người": "Show {0} more people",
+  "Xem thêm {0} Phòng ban": "Show {0} more departments",
 };

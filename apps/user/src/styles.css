@@ -235,18 +235,33 @@ button.check.on, button.check.on:hover:not(:disabled) { background: var(--accent
 .table-card.card > p, .table-card.card > .palette { padding: 0 16px; }
 .flow-card .table-scroll { max-height: none; }
 .table-card .flow-edit .release-mail table td { height: auto; }
-.flow-table { min-width: 1100px; }
-.flow-table .col-no { width: 5%; }
-.flow-table .col-step { width: 20%; }
+.flow-table { min-width: 1200px; }
+.flow-table > thead > tr > th, .flow-table > tbody > tr > td { border-right: 1px solid var(--border-default); vertical-align: middle; }
+.flow-table > thead > tr > th:last-child, .flow-table > tbody > tr > td:last-child { border-right: 0; }
+.flow-table .mid { text-align: center; }
+.flow-table .col-no { width: 4%; }
+.flow-table .col-step { width: 15%; }
 .flow-table .col-role { width: 13%; }
-.flow-table .col-people { width: 21%; }
-.flow-table .col-sla { width: 10%; }
-.flow-table .col-act { width: 15%; }
-.flow-table td { vertical-align: top; }
+.flow-table .col-people { width: 17%; }
+.flow-table .col-unit { width: 11%; }
+.flow-table .col-sla { width: 8%; }
+.flow-table .col-state { width: 9%; }
+.flow-table .col-act { width: 11%; }
+/* Đường chia hai cột vẽ bằng nền để luôn chạy hết chiều cao ô: 17 / (17 + 11). */
+.flow-table > tbody > tr > td.who { padding: 0; background-image: linear-gradient(var(--border-default), var(--border-default)); background-size: 1px 100%; background-position: 60.7% 0; background-repeat: no-repeat; }
+.who-group { display: grid; grid-template-columns: 17fr 11fr; }
+.who-group + .who-group { border-top: 1px dashed var(--border-default); }
+.who-group > div { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; min-width: 0; padding: 8px; }
+.who-group .tl-people, .who-group .link-btn { margin: 0; }
+.who-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.who-list li { display: flex; align-items: center; gap: 8px; }
+.who-list i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft-bg); border: 1px solid var(--border-strong); color: var(--link); font-size: 12px; font-style: normal; font-weight: 700; }
+.who-unit { margin: 0; }
+.who-unit small { display: block; color: var(--text-secondary); }
 .flow-table tr.missing > td { background: var(--bad-bg); }
 .flow-table tr.skipped > td { opacity: .45; }
 .flow-table tr.over > td { background: var(--accent-soft-bg); }
-.flow-table .actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.flow-table .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .flow-table .actions button { min-height: 30px; height: 30px; padding: 0 8px; }
 .flow-table .actions button.icon { width: 30px; padding: 0; justify-content: center; }
 .flow-table tr.flow-edit > td { padding: 12px 16px; background: var(--bg-surface-subtle); }

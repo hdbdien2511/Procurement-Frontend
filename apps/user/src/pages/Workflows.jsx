@@ -49,42 +49,6 @@ const rangeLabel = ({ from, to }) => {
 
 // Chữ cái đầu của tên gọi, dùng thay ảnh đại diện.
 const initial = (name) => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).pop().charAt(0).toUpperCase();
-const MAX_GROUPS = 3;
-
-// Gộp các Phòng có cùng người phụ trách vào một dòng để danh sách ngắn. Nhóm chưa có người đứng đầu.
-function Holders({ rows, optional, empty, all }) {
-  if (!rows) return null;
-  const bySet = new Map();
-  for (const r of rows) {
-    const key = r.names.join(', ');
-    bySet.set(key, { names: r.names, divisions: [...(bySet.get(key)?.divisions || []), r.division].filter(Boolean) });
-  }
-  if (!rows.length) return <p className="tl-people muted">Không có Phòng ban nào đang dùng luồng này.</p>;
-  const groups = [...bySet].sort(([a], [b]) => (a ? 1 : 0) - (b ? 1 : 0));
-  const shown = all ? groups : groups.slice(0, MAX_GROUPS);
-  return (
-    <>
-      {shown.map(([key, { names, divisions }]) => (
-        <p className={`tl-people ${key ? '' : 'tl-warn'}`} key={key}>
-          {key ? (
-            <>
-              <span className="tl-avatars" aria-hidden="true">{names.slice(0, 3).map((n) => <i key={n}>{initial(n)}</i>)}</span>
-              <b>{key}</b>
-            </>
-          ) : (
-            <>
-              <Icon name="alert" size={16} />
-              <b>{empty || (optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, hồ sơ sẽ bị chặn gửi duyệt')}</b>
-            </>
-          )}
-          {divisions.length > 0 && <small>{divisions.join(', ')}</small>}
-        </p>
-      ))}
-      {shown.length < groups.length && <p className="tl-people muted">{`Còn ${groups.length - shown.length} nhóm Phòng ban, bấm Sửa để xem.`}</p>}
-    </>
-  );
-}
-
 // Nhãn giai đoạn dùng đúng 5 nhóm màu trạng thái.
 const STAGE = {
   start: ['Khởi tạo', 'IN_PROGRESS'],
@@ -95,6 +59,21 @@ const STAGE = {
   release: ['Ban hành', 'APPROVED'],
 };
 const two = (n) => String(n).padStart(2, '0');
+const SHOWN = 3;
+// Gộp các Phòng ban có cùng người phụ trách. Nhóm chưa có người đứng đầu. Phòng ban rỗng nghĩa là toàn công ty.
+function groupsOf(rows, { empty, optional } = {}) {
+  if (!rows) return null;
+  if (!rows.length) return [{ names: [], divisions: [], note: 'Không có Phòng ban nào đang dùng luồng này.' }];
+  const bySet = new Map();
+  for (const r of rows) {
+    const key = r.names.join(', ');
+    bySet.set(key, { names: r.names, divisions: [...(bySet.get(key)?.divisions || []), r.division].filter(Boolean) });
+  }
+  const warn = empty || (optional ? 'Chưa có ai, bước sẽ bỏ qua' : 'Chưa có ai, hồ sơ sẽ bị chặn gửi duyệt');
+  return [...bySet.values()].sort((a, b) => (a.names.length ? 1 : 0) - (b.names.length ? 1 : 0))
+    .map((g) => (g.names.length ? g : { ...g, warn }));
+}
+
 // Có Phòng ban nào chưa có người làm bước này.
 const lacking = (rows) => !!rows?.some((r) => !r.names.length);
 
@@ -126,6 +105,7 @@ export default function Workflows() {
   const [openId, setOpenId] = useState(null);
   const [sim, setSim] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [expanded, setExpanded] = useState('');
   const [people, setPeople] = useState(null);
   // Người nhận thư phát hành và mẫu mặc định.
   const [release, setRelease] = useState(null);
@@ -478,7 +458,39 @@ export default function Workflows() {
 
   // Bảng: mỗi bước một dòng, theo đúng thứ tự hồ sơ đi qua.
   const toggle = (id) => setOpenId(openId === id ? null : id);
-  const holders = (rows, props) => (people ? <Holders rows={rows} {...props} /> : <span className="muted">Đang tải</span>);
+  const holders = (rows, props) => (people ? groupsOf(rows, props) : [{ names: [], divisions: [], note: 'Đang tải' }]);
+  const unit = (code) => catalog.divisions.find((d) => d.code === code);
+  // Danh sách dài thì thu gọn, bấm để xem hết.
+  const more = (key, total, text) => total > SHOWN && (
+    <button type="button" className="link-btn" onClick={() => setExpanded(expanded === key ? '' : key)}>{expanded === key ? 'Thu gọn' : text}</button>
+  );
+  const who = (r) => (r.groups || [{ names: [], divisions: [] }]).map((g, n) => {
+    const key = `${r.id}|${n}`;
+    const names = expanded === `${key}|p` ? g.names : g.names.slice(0, SHOWN);
+    const divisions = expanded === `${key}|d` ? g.divisions : g.divisions.slice(0, SHOWN);
+    return (
+      <div className="who-group" key={key}>
+        <div>
+          {g.warn && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>{g.warn}</b></p>}
+          {g.note && <span className="muted">{g.note}</span>}
+          {names.length > 0 && (
+            <ul className="who-list">
+              {names.map((name, i) => <li key={`${name}|${i}`}><i aria-hidden="true">{initial(name)}</i><span>{name}</span></li>)}
+            </ul>
+          )}
+          {more(`${key}|p`, g.names.length, `Xem thêm ${g.names.length - SHOWN} người`)}
+          {!g.warn && !g.note && !g.names.length && <span className="muted">-</span>}
+        </div>
+        <div>
+          {divisions.map((code) => (
+            <p className="who-unit" key={code}><b title={unit(code)?.name}>{code}</b>{unit(code)?.groupName && <small>{unit(code).groupName}</small>}</p>
+          ))}
+          {more(`${key}|d`, g.divisions.length, `Xem thêm ${g.divisions.length - SHOWN} Phòng ban`)}
+          {!g.divisions.length && <span className="muted">{g.names.length ? 'Toàn công ty' : '-'}</span>}
+        </div>
+      </div>
+    );
+  });
   const textInput = (key, fallback) => (
     <label>Tên bước<input maxLength={100} value={options[key] || ''} placeholder={fallback} onChange={(e) => setOption({ [key]: e.target.value })} /></label>
   );
@@ -492,7 +504,7 @@ export default function Workflows() {
       name: options[nameKey] || fallbackName,
       stage,
       role: options[roleKey] ? roleName(current.cycleRoles, options[roleKey]) : 'Mọi vai trò quản lý kỳ ngân sách',
-      people: holders(rows, { empty: 'Chưa gán người phụ trách' }),
+      groups: holders(rows, { empty: 'Chưa gán người phụ trách' }),
       missing: !!people && lacking(rows),
       rules: [rule],
       remove: () => removeHead(`${id}Off`),
@@ -519,9 +531,10 @@ export default function Workflows() {
     name: 'GĐĐH, GĐNV/TPNV nhận thư phát hành',
     stage: STAGE.release,
     role: 'Hệ thống tự gửi',
-    people: mailLacking.length
-      ? <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Chưa có người nhận</b><small>{mailLacking.join(', ')}</small></p>
-      : <span>{release ? `GĐNV/TPNV và GĐĐH Khối của ${mailRows.length} Phòng ban` : 'Đang tải'}</span>,
+    groups: !release ? [{ names: [], divisions: [], note: 'Đang tải' }]
+      : [...mailRows].sort((a, b) => a.people.length - b.people.length).map((r) => ({
+        names: r.people.map((p) => p.name), divisions: [r.division], warn: r.people.length ? undefined : 'Chưa có người nhận',
+      })),
     missing: mailLacking.length > 0,
     sla: 'Tức thì',
     rules: ['Gửi thư kèm tệp tổng hợp của Phòng ban'],
@@ -544,7 +557,7 @@ export default function Workflows() {
       name: options.prepareName || 'GĐNV/TPNV rà soát và nộp',
       stage: STAGE.start,
       role: options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu',
-      people: holders(rows, { all: openId === 'prepare', empty: 'Chưa gán người phụ trách' }),
+      groups: holders(rows, { empty: 'Chưa gán người phụ trách' }),
       missing: !!people && lacking(rows),
       rules: ['Gửi duyệt phiếu dự toán'],
       remove: () => removeHead('prepareOff'),
@@ -573,7 +586,7 @@ export default function Workflows() {
       name: s.name || 'Chưa đặt tên',
       stage: s.part ? STAGE.review : s.kind !== 'APPROVE' ? STAGE.control : canExternal && s.externalRole ? STAGE.external : STAGE.approve,
       role: <><Duty kind={s.kind} /> {label(s.role)}</>,
-      people: holders(rows, { optional: s.optional, all: openId === s.id, empty }),
+      groups: holders(rows, { optional: s.optional, empty }),
       missing: !!people && !s.optional && lacking(rows),
       grant,
       sla: `${s.slaDays ?? '-'} ngày làm việc`,
@@ -597,9 +610,11 @@ export default function Workflows() {
     name,
     stage: STAGE.approve,
     role: 'Cấp toàn công ty',
-    people: people?.actors?.[key]?.length === 0
-      ? <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Chưa gán người phụ trách</b></p>
-      : <span>{chosenName(key) || 'Mọi người đủ quyền'}</span>,
+    groups: [{
+      divisions: [],
+      names: chosenName(key) ? [chosenName(key)] : [],
+      ...(people?.actors?.[key]?.length === 0 ? { warn: 'Chưa gán người phụ trách' } : chosenName(key) ? {} : { note: 'Mọi người đủ quyền' }),
+    }],
     missing: people?.actors?.[key]?.length === 0,
     rules: ['Làm ở màn Tổng hợp và áp dụng'],
     locked: scopeType !== 'DEFAULT',
@@ -625,7 +640,7 @@ export default function Workflows() {
       name: options.approveName || 'Áp dụng chính thức',
       stage: STAGE.release,
       role: 'Mọi vai trò được áp dụng ngân sách',
-      people: holders(rows, { empty: 'Chưa gán người phụ trách' }),
+      groups: holders(rows, { empty: 'Chưa gán người phụ trách' }),
       missing: !!people && lacking(rows),
       rules: ['Áp dụng sau bước Phê duyệt cuối trong luồng quyết định'],
       form: () => (
@@ -717,28 +732,30 @@ export default function Workflows() {
           <table className="list-table flow-table">
             <thead>
               <tr>
-                <th className="col-no">#</th>
+                <th className="col-no mid">#</th>
                 <th className="col-step">Bước và giai đoạn</th>
                 <th className="col-role">Vai trò</th>
                 <th className="col-people">Người phụ trách</th>
-                <th className="col-sla">Thời hạn</th>
+                <th className="col-unit">Khối / Phòng ban</th>
+                <th className="col-sla mid">Thời hạn</th>
                 <th>Cơ chế và điều kiện</th>
-                <th className="col-act">Trạng thái và thao tác</th>
+                <th className="col-state mid">Trạng thái</th>
+                <th className="col-act mid">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {table.map((r) => (
                 <Fragment key={r.id}>
                   <tr id={`flow-row-${r.id}`} className={`${r.missing ? 'missing' : ''} ${r.skip ? 'skipped' : ''} ${drag && over === r.index ? 'over' : ''}`} {...dragRow(r)}>
-                    <td className="num">{r.no === null ? '-' : two(r.no)}</td>
+                    <td className="mid">{r.no === null ? '-' : two(r.no)}</td>
                     <td><b>{r.name}</b><div><span className={`badge ${r.stage[1]}`}>{r.stage[0]}</span></div></td>
                     <td>{r.role}</td>
-                    <td>{r.people || <span className="muted">-</span>}</td>
-                    <td>{r.sla || <span className="muted">-</span>}</td>
+                    <td colSpan="2" className="who">{who(r)}</td>
+                    <td className="mid">{r.sla || <span className="muted">-</span>}</td>
                     <td>{r.rules.length ? r.rules.map((t) => <div key={t}>{t}</div>) : <span className="muted">-</span>}</td>
-                    <td>
-                      {state(r)}
-                      {!r.fixed && (
+                    <td className="mid">{state(r)}</td>
+                    <td className="mid">
+                      {r.fixed ? <span className="muted">-</span> : (
                         <span className="actions">
                           {r.index !== undefined && (
                             <>
@@ -754,7 +771,7 @@ export default function Workflows() {
                     </td>
                   </tr>
                   {openId === r.id && r.form && !r.locked && (
-                    <tr className="flow-edit"><td colSpan="7">{r.form()}</td></tr>
+                    <tr className="flow-edit"><td colSpan="9">{r.form()}</td></tr>
                   )}
                 </Fragment>
               ))}
