@@ -36,14 +36,28 @@ export default function AssignmentPanel({ d, catalog, editable, onDone, onError 
     }
   };
 
-  const assign = (e) => {
+  // Phần của người khác có dòng trùng, tính giống máy chủ.
+  const levelOf = (x) => (x.costCode ? catalog.costCodes.find((c) => c.code === x.costCode)?.budgetLevel : x.budgetLevel);
+  const clashesWith = (next) => d.assignments.filter((a) => a.userId !== next.userId && (a.costCode || a.budgetLevel) && (
+    (a.costCode && next.costCode) ? a.costCode === next.costCode : levelOf(a) && levelOf(a) === levelOf(next)
+  ));
+  const overlapped = d.assignments.filter((a) => clashesWith(a).length);
+
+  const assign = async (e) => {
     e.preventDefault();
     if (!form.userId || !form.value) {
       notify('Chọn người nhận và phần được giao.');
       return;
     }
-    void run('', { method: 'POST', body: { userId: Number(form.userId), [form.kind]: form.value, dueAt: form.dueAt || null } }, 'Đã giao việc.')
-      .then(() => setForm({ ...form, value: '' }));
+    const body = { userId: Number(form.userId), [form.kind]: form.value, dueAt: form.dueAt || null };
+    const taken = clashesWith(body);
+    if (taken.length) {
+      const list = taken.map((a) => `${a.costCode || a.budgetLevel} (${a.userName})`).join(', ');
+      if (!await ask(`Thu hồi phần đang trùng: ${list}, rồi giao phần mới?`)) return;
+      body.replace = true;
+    }
+    await run('', { method: 'POST', body }, 'Đã giao việc.');
+    setForm({ ...form, value: '' });
   };
 
   const giveBack = async (a) => {
@@ -58,6 +72,9 @@ export default function AssignmentPanel({ d, catalog, editable, onDone, onError 
   return (
     <div className="card">
       <h3>Phân công lập ngân sách</h3>
+      {manage && overlapped.length > 0 && (
+        <div className="alert warn">Có phần giao chồng nhau cho nhiều người, người lưu sau sẽ ghi đè số của người trước. Thu hồi bớt một phần ở bảng dưới.</div>
+      )}
       {d.assignments.length > 0 ? (
         <table>
           <thead><tr><th>Người lập</th><th>Phần được giao</th><th>Hạn</th><th>Tiến độ</th><th /></tr></thead>
@@ -65,7 +82,7 @@ export default function AssignmentPanel({ d, catalog, editable, onDone, onError 
             {d.assignments.map((a) => (
               <tr key={a.id}>
                 <td>{a.userName}</td>
-                <td>{a.costCode || a.budgetLevel}</td>
+                <td>{a.costCode || a.budgetLevel}{' '}{overlapped.includes(a) && <span className="badge PENDING">Giao chồng</span>}</td>
                 <td>{vnDate(a.dueAt)}</td>
                 <td>{a.submittedAt ? <span className="badge APPROVED">{`Đã nộp ${dayTime(a.submittedAt)}`}</span> : <span className="badge DRAFT">Đang lập</span>}</td>
                 <td>

@@ -11,7 +11,7 @@ export const askText = (message, initial = '') => open({ message, input: true, i
 
 // Nút xác nhận ghi đúng hành động, lấy từ động từ đầu câu hỏi.
 const VERB = /^(Xóa hẳn|Xóa|Từ chối|Thu hồi|Vô hiệu hóa|Hủy|Bỏ|Phát hành|Áp dụng|Duyệt|Nộp|Chốt|Lập|Ghi nhận|Thay|Chuyển)/;
-const DANGER = /^(Xóa|Từ chối|Thu hồi|Vô hiệu hóa|Hủy|Bỏ|Lý do từ chối|Lý do hủy)/;
+const DANGER = /^(Xóa|Từ chối|Thu hồi|Vô hiệu hóa|Hủy|Bỏ|Khóa|Lý do từ chối|Lý do hủy)/;
 
 function Dialog({ message, input, initial, onDone }) {
   const [value, setValue] = useState(initial || '');

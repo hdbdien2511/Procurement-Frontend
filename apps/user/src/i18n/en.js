@@ -2991,4 +2991,13 @@ export default {
   "Giá trị cũ → mới": "Old → new value",
   "Lọc thêm": "More filters",
   "Lọc thêm ({0})": "More filters ({0})",
+  "Khóa kỳ": "Lock cycle",
+  "Khóa kỳ ngân sách {0}? Sau khi khóa không phát hành thêm, không sửa hạn và tệp mẫu, ngừng thư nhắc hạn, và không mở lại được. Nhập lý do khóa.": "Lock the {0} budget cycle? After locking you cannot release more, cannot edit deadlines or templates, reminders stop, and it cannot be reopened. Enter the reason.",
+  "Cần nhập lý do khóa kỳ.": "Enter the reason for locking.",
+  "Đã khóa kỳ ngân sách {0}.": "Budget cycle {0} locked.",
+  "Thu hồi phần đang trùng: {0}, rồi giao phần mới?": "Revoke the overlapping parts: {0}, then assign the new one?",
+  "Có phần giao chồng nhau cho nhiều người, người lưu sau sẽ ghi đè số của người trước. Thu hồi bớt một phần ở bảng dưới.": "Some parts overlap between people; the last save overwrites the earlier one. Revoke one of them below.",
+  "Giao chồng": "Overlap",
+  "Còn phần được giao chưa nộp: ": "Assigned parts not yet submitted: ",
+  "Vẫn gửi duyệt được, số đang có trong phiếu sẽ được trình.": "You can still submit; the figures currently in the plan will be sent.",
 };

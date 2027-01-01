@@ -295,6 +295,13 @@ export default function PlanDetail() {
         <Modal title="Gửi duyệt phiếu" onClose={closeConfirm}>
           {route.problem && <div className="alert warn">{route.problem}</div>}
           {route.submitBlocked && <div className="alert warn">{route.submitBlocked}</div>}
+          {d.assignments.some((a) => !a.submittedAt) && (
+            <div className="alert warn">
+              <b>Còn phần được giao chưa nộp: </b>
+              <span>{d.assignments.filter((a) => !a.submittedAt).map((a) => `${a.costCode || a.budgetLevel} (${a.userName})`).join(', ')}</span>
+              <div>Vẫn gửi duyệt được, số đang có trong phiếu sẽ được trình.</div>
+            </div>
+          )}
           {!route.problem && <p>Phiếu sẽ đi lần lượt qua những người sau (theo nội dung đã lưu):</p>}
           <ol className="approvers">
             {route.steps.map((s) => (

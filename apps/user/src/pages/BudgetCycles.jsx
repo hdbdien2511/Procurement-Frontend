@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACTUAL_HEADERS, buildActuals } from '../actualsTemplate';
 import { api, money } from '../api';
 import { parseText } from '../budgetTemplate';
-import { ask } from '../dialog';
+import { ask, askText } from '../dialog';
 import { Icon } from '../icons';
+import { notify } from '../notify';
 import { CYCLE_STATUS, CycleBadge } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
 import { readXlsx } from '../xlsx';
@@ -186,6 +187,21 @@ export default function BudgetCycles() {
   }, []);
   useEffect(load, [load]);
 
+  const lock = async (r) => {
+    const reason = await askText(`Khóa kỳ ngân sách ${r.year}? Sau khi khóa không phát hành thêm, không sửa hạn và tệp mẫu, ngừng thư nhắc hạn, và không mở lại được. Nhập lý do khóa.`);
+    if (reason === null) return;
+    if (!reason.trim()) { notify('Cần nhập lý do khóa kỳ.'); return; }
+    setMsg('');
+    setError('');
+    try {
+      await api(`/budget-cycles/${r.id}/close`, { method: 'POST', body: { reason: reason.trim() } });
+      setMsg(`Đã khóa kỳ ngân sách ${r.year}.`);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   const remove = async (r) => {
     if (!await ask(`Xóa kỳ ngân sách ${r.year}? Các bản nháp FAD của năm này và số đã nhập trong đó cũng bị xóa, không khôi phục được.`)) return;
     setMsg('');
@@ -225,6 +241,7 @@ export default function BudgetCycles() {
                 <button type="button" onClick={() => { setMsg(''); setPublishing(r.id); }}>{r.publishRequest ? 'Chờ duyệt phát hành' : 'Phát hành'}</button>
                 <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>
                 {r.status === 'DRAFT' && <button type="button" className="danger" onClick={() => void remove(r)}>Xóa</button>}
+                {r.status === 'OPEN' && <button type="button" className="danger" onClick={() => void lock(r)}>Khóa kỳ</button>}
               </>
             )}
           </>
