@@ -315,16 +315,29 @@ export default function Workflows() {
   const parallel = steps.filter((s) => s.part).length;
   // Các bước đứng trước của phiếu dự toán. Gỡ hay thêm lại được theo từng phạm vi.
   const HEAD_STEPS = [
-    { off: 'draftOff', clear: { draftRole: null, draftName: '' }, name: 'FAD tổng hợp' },
-    { off: 'publishOff', clear: { publishRole: null, publishName: '' }, name: 'FAD phê duyệt và phát hành' },
+    { off: 'draftOff', clear: { draftRole: null, draftName: '', draftUserId: null }, name: 'FAD tổng hợp' },
+    { off: 'publishOff', clear: { publishRole: null, publishName: '', publishUserId: null }, name: 'FAD phê duyệt và phát hành' },
     { off: 'notifyOff', clear: {}, name: 'Thư phát hành' },
-    { off: 'prepareOff', clear: { creatorRole: null, prepareName: '' }, name: 'GĐNV/TPNV rà soát và nộp' },
+    { off: 'prepareOff', clear: { creatorRole: null, prepareName: '', prepareUserId: null }, name: 'GĐNV/TPNV rà soát và nộp' },
   ];
   const shown = (off) => isPlan && !options[off];
   const offset = HEAD_STEPS.filter((h) => shown(h.off)).length;
   const headMark = (off) => HEAD_STEPS.filter((h) => shown(h.off)).findIndex((h) => h.off === off) + 1;
   const removeHead = (off) => { setOpenId(null); setOption({ [off]: true, ...HEAD_STEPS.find((h) => h.off === off).clear }); };
   const stepNo = (s, i) => (s.part ? 1 : parallel ? i - parallel + 2 : i + 1 + offset);
+  // Ô chọn người cho bước ngoài các bước duyệt; bỏ trống là mọi người đủ quyền.
+  const peopleFor = (key, role) => (role ? people?.members?.[role] : people?.actors?.[key]) || [];
+  const chosenName = (key) => people?.actors?.[key]?.find((m) => m.id === options?.[key])?.name;
+  const personPick = (key, role) => (
+    <label>Người thực hiện
+      <select value={options[key] || ''} onChange={(e) => setOption({ [key]: e.target.value ? Number(e.target.value) : null })}>
+        <option value="">Mọi người đủ quyền</option>
+        {peopleFor(key, role).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        {options[key] && people && !peopleFor(key, role).some((m) => m.id === options[key]) && <option value={options[key]}>Người không còn giữ vai trò</option>}
+      </select>
+    </label>
+  );
+  const pickedRows = (key) => [{ division: null, names: chosenName(key) ? [chosenName(key)] : [] }];
   const cycleStep = (id, nameKey, roleKey, fallbackName) => shown(`${id}Off`) && (
     <Stop mark={headMark(`${id}Off`)}>
       <EndStep
@@ -335,21 +348,22 @@ export default function Workflows() {
         onToggle={() => setOpenId(openId === id ? null : id)}
         note={id === 'publish' ? 'Người duyệt phải khác người trình. Làm ở màn Kỳ ngân sách.' : 'Tạo bản nháp và trình phát hành ở màn Kỳ ngân sách.'}
         people={people?.cycleHolders && (
-          <Holders empty="Chưa có ai" rows={[{ division: null, names: options[roleKey] ? people.cycleHolders[options[roleKey]] || [] : [...new Set(Object.values(people.cycleHolders).flat())].sort() }]} />
+          <Holders empty="Chưa có ai" rows={options[`${id}UserId`] ? pickedRows(`${id}UserId`) : [{ division: null, names: options[roleKey] ? people.cycleHolders[options[roleKey]] || [] : [...new Set(Object.values(people.cycleHolders).flat())].sort() }]} />
         )}
       >
         <label>Tên bước<input maxLength={100} value={options[nameKey] || ''} placeholder={fallbackName} onChange={(e) => setOption({ [nameKey]: e.target.value })} /></label>
         <label>Vai trò thực hiện
-          <select value={options[roleKey] || ''} onChange={(e) => setOption({ [roleKey]: e.target.value || null })}>
+          <select value={options[roleKey] || ''} onChange={(e) => setOption({ [roleKey]: e.target.value || null, [`${id}UserId`]: null })}>
             <option value="">Mọi vai trò quản lý kỳ ngân sách</option>
             {(current.cycleRoles || []).map((r) => <option key={r.code} value={r.code}>{roleName(current.cycleRoles, r.code)}</option>)}
           </select>
         </label>
+        {personPick(`${id}UserId`, options[roleKey])}
       </EndStep>
     </Stop>
   );
-  // Các bước cấp toàn công ty sau khi Khối duyệt, chưa cấu hình được ở đây.
-  const COMPANY_STEPS = ['FAD lập gói trình', 'CEO duyệt', 'HĐQT duyệt', 'ĐHĐCĐ duyệt'];
+  // Các bước cấp toàn công ty sau khi Khối duyệt: chỉ chọn người, ở mẫu mặc định.
+  const COMPANY_STEPS = [['FAD lập gói trình', 'packageUserId'], ['CEO duyệt', 'ceoUserId'], ['HĐQT duyệt', 'boardUserId'], ['ĐHĐCĐ duyệt', 'agmUserId']];
   const personName = (s) => people?.members?.[s.role]?.find((m) => m.id === s.userId)?.name;
   // Bước chỉ định người: người đó duyệt mọi Phòng ban, chỉ cảnh báo khi họ không còn giữ vai trò.
   const holderRows = (s) => {
@@ -372,6 +386,12 @@ export default function Workflows() {
     if (isPlan && options.publishOff) list.push('Đã gỡ bước phê duyệt phát hành: một người phát hành được ngay, không có người thứ hai kiểm.');
     if (isPlan && options.notifyOff) list.push('Đã gỡ bước thư phát hành: Phòng ban không nhận thư và tệp tổng hợp.');
     if (isPlan && options.prepareOff) list.push('Đã gỡ bước Phòng ban nộp: phiếu vẫn cần người gửi duyệt, ai có quyền lập đều gửi được.');
+    if (isPlan && options.publishUserId && options.publishUserId === options.draftUserId) {
+      list.push('Người tổng hợp và người phê duyệt phát hành là một: người trình không tự duyệt được nên sẽ không phát hành được.');
+    }
+    if (isPlan && options.prepareUserId && scopeType !== 'DIVISION') {
+      list.push('Bước Phòng ban nộp đang chỉ định một người cho nhiều Phòng ban: chỉ người đó gửi duyệt được. Muốn mỗi Phòng ban một người thì tạo mẫu riêng cho từng Phòng ban.');
+    }
     const flowSteps = steps.filter((s) => !s.part);
     const always = (s) => s.kind === 'APPROVE' && !conditional(s) && s.minAmount === null && !has(s.maxAmount);
     if (!isReview && steps.length && !flowSteps.some(always)) {
@@ -607,15 +627,16 @@ export default function Workflows() {
               role={options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu'}
               open={openId === 'prepare'}
               onToggle={() => setOpenId(openId === 'prepare' ? null : 'prepare')}
-              people={<Holders rows={people?.creators && (options.creatorRole ? people.creators[options.creatorRole] : unionByDivision(people.creators))} />}
+              people={<Holders rows={options.prepareUserId ? pickedRows('prepareUserId') : people?.creators && (options.creatorRole ? people.creators[options.creatorRole] : unionByDivision(people.creators))} />}
             >
               <label>Tên bước<input maxLength={100} value={options.prepareName} placeholder="GĐNV/TPNV rà soát và nộp" onChange={(e) => setOption({ prepareName: e.target.value })} /></label>
               <label>Vai trò được gửi duyệt
-                <select value={options.creatorRole || ''} onChange={(e) => setOption({ creatorRole: e.target.value || null })}>
+                <select value={options.creatorRole || ''} onChange={(e) => setOption({ creatorRole: e.target.value || null, prepareUserId: null })}>
                   <option value="">Mọi vai trò được lập phiếu</option>
                   {current.creatorRoles.map((r) => <option key={r.code} value={r.code}>{roleName(current.creatorRoles, r.code)}</option>)}
                 </select>
               </label>
+              {personPick('prepareUserId', options.creatorRole)}
             </EndStep>
           ) : <div className="card step tl-plain"><b>{isReview ? 'Gửi hồ sơ' : 'Lập và gửi duyệt'}</b></div>}
           </Stop>
@@ -624,9 +645,13 @@ export default function Workflows() {
           {steps.map((s, i) => (
             <Stop key={s.id} mark={stepNo(s, i)} after={dropZone(i + 1)}>{stepCard(s, i)}</Stop>
           ))}
-          {isPlan && COMPANY_STEPS.map((name, i) => (
+          {isPlan && COMPANY_STEPS.map(([name, key], i) => (
             <Stop key={name} mark={offset + steps.length + 1 + i}>
-              <div className="card step tl-plain"><b>{name}</b><span className="tl-role">Bước cấp toàn công ty, làm ở màn Tổng hợp và áp dụng. Chưa đổi được ở đây.</span></div>
+              <div className="card step tl-plain">
+                <b>{name}</b>
+                <span className="tl-role">Bước cấp toàn công ty, làm ở màn Tổng hợp và áp dụng.</span>
+                {scopeType === 'DEFAULT' ? personPick(key) : <span className="muted">Chọn người ở mẫu mặc định.</span>}
+              </div>
             </Stop>
           ))}
           <Stop mark={<Icon name="check" size={16} />} tone="done">
@@ -642,6 +667,7 @@ export default function Workflows() {
               )}
             >
               <label>Tên bước<input maxLength={100} value={options.approveName} placeholder="Áp dụng chính thức" onChange={(e) => setOption({ approveName: e.target.value })} /></label>
+              {scopeType === 'DEFAULT' ? personPick('applyUserId') : <span className="muted">Chọn người ở mẫu mặc định.</span>}
             </EndStep>
           )
           : isReview && steps.length === parallel

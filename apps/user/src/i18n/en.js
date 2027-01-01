@@ -3382,4 +3382,9 @@ export default {
   "Nhập hoặc rà soát các dòng, ghi diễn giải, đính minh chứng.": "Enter or review lines, justify them and attach evidence.",
   "Bấm Lưu thay đổi.": "Click Save changes.",
   "Bấm Gửi duyệt, đọc danh sách người duyệt rồi xác nhận.": "Click Submit, check the approvers and confirm.",
+  "Mọi người đủ quyền": "Anyone with permission",
+  "Chọn người ở mẫu mặc định.": "Pick the person in the default template.",
+  "Bước cấp toàn công ty, làm ở màn Tổng hợp và áp dụng.": "Company-level step, done on the consolidation screen.",
+  "Người tổng hợp và người phê duyệt phát hành là một: người trình không tự duyệt được nên sẽ không phát hành được.": "Preparer and release approver are the same person: submitters cannot approve their own request, so nothing can be released.",
+  "Bước Phòng ban nộp đang chỉ định một người cho nhiều Phòng ban: chỉ người đó gửi duyệt được. Muốn mỗi Phòng ban một người thì tạo mẫu riêng cho từng Phòng ban.": "The department submit step names one person for several departments: only they can submit. Create a template per department to name one each.",
 };
