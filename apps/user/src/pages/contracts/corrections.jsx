@@ -24,9 +24,11 @@ const show = (field, v) => {
 const columns = [
   { key: 'number', label: 'Hợp đồng', value: (x) => x.number },
   { key: 'field', label: 'Nội dung sửa', value: (x) => LABEL[x.field] || x.field },
-  { key: 'old', label: 'Giá trị cũ', wrap: true, value: (x) => show(x.field, x.old) },
-  { key: 'next', label: 'Giá trị mới', wrap: true, value: (x) => show(x.field, x.next) },
-  { key: 'reason', label: 'Lý do', wrap: true, value: (x) => x.reason || '-' },
+  {
+    key: 'change', label: 'Giá trị cũ → mới', wrap: true, value: (x) => `${show(x.field, x.old)} → ${show(x.field, x.next)}`,
+    render: (x) => <><small className="muted">{show(x.field, x.old)}</small><br /><b>{show(x.field, x.next)}</b></>,
+  },
+  { key: 'reason', label: 'Lý do', value: (x) => x.reason || '-' },
   {
     key: 'who', label: 'Người sửa / duyệt', value: (x) => `${x.requestedName || '-'} / ${x.decidedName || '-'}`,
     render: (x) => <>{x.requestedName || '-'}<br /><small className="muted">{x.decidedName || '-'}</small></>,

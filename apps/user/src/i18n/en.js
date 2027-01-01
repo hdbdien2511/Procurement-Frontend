@@ -2988,4 +2988,5 @@ export default {
   "Bắt buộc khi sửa giá trị, loại tiền, nhà cung cấp hoặc mã L8 đã có. Các thay đổi này chờ FAD duyệt mới có hiệu lực.": "Required when changing an existing value, currency, supplier or L8 code. These changes take effect only after FAD approval.",
   "Đã xử lý đề nghị đính chính.": "Correction request processed.",
   "Đã lưu. Phần đính chính đang chờ FAD duyệt.": "Saved. The correction is awaiting FAD approval.",
+  "Giá trị cũ → mới": "Old → new value",
 };
