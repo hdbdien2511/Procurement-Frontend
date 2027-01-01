@@ -6,7 +6,7 @@ const CURRENCIES = ['VND', 'USD', 'HKD'];
 
 export const daysLeft = (date) => Math.round((new Date(`${date}T00:00:00`) - new Date(new Date().toDateString())) / 86400000);
 
-export default function SubmissionFormColumn({ form, setForm, docTypes, contractKinds, suppliers, sources, source, linked, onSource, onDocType }) {
+export default function SubmissionFormColumn({ form, setForm, docTypes, contractKinds, suppliers, budgetCodes, sources, source, linked, onSource, onDocType }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const isContract = form.docType === 'HOP_DONG' || form.docType === 'PHU_LUC';
   const name = form.supplierName.trim().toLowerCase();
@@ -82,7 +82,9 @@ export default function SubmissionFormColumn({ form, setForm, docTypes, contract
             {!matched && name && suppliers.length > 0 && <small><span className="badge PENDING">Chưa có trong danh mục</span></small>}
           </label>
           <label>Mã yêu cầu mua sắm (PR)<input maxLength={50} value={form.prCode} onChange={set('prCode')} /></label>
-          <label><span>Mã ngân sách / chi phí (L8)<Req /></span><input maxLength={50} value={form.budgetCode} onChange={set('budgetCode')} /></label>
+          <label><span>Mã ngân sách / chi phí (L8)<Req /></span><input list="budget-code-options" maxLength={50} value={form.budgetCode} onChange={set('budgetCode')} />
+            <datalist id="budget-code-options">{budgetCodes.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</datalist>
+          </label>
         </div>
       </section>
     </div>

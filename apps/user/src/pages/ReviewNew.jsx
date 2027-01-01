@@ -181,7 +181,7 @@ export default function ReviewNew() {
       <Alerts error={error} />
       <div className="split">
         <SubmissionFormColumn
-          form={form} setForm={change} docTypes={docTypes} contractKinds={meta.contractKinds || []} suppliers={suppliers}
+          form={form} setForm={change} docTypes={docTypes} contractKinds={meta.contractKinds || []} suppliers={suppliers} budgetCodes={form.docType === 'TO_TRINH' ? meta.budgetCodes || [] : []}
           sources={sources} source={source} linked={linked} onSource={inherit} onDocType={changeType}
         />
         <DocumentPreviewHub

@@ -3007,7 +3007,7 @@ export default {
   "Bổ sung thông tin hồ sơ": "Complete the file details",
   "Đã bổ sung hồ sơ.": "File details saved.",
   "Hồ sơ còn thiếu giá trị. ": "The file has no value. ",
-  "Hồ sơ còn thiếu mã ngân sách đang dùng trong danh mục. ": "The file has no budget code that is active in the catalog. ",
+  "Hồ sơ còn thiếu mã ngân sách đang dùng của Phòng ban. ": "The file has no active budget code of its department. ",
   "Bổ sung thì mới trình duyệt, phê duyệt hay ký được. ": "Fill it in before it can be submitted, approved or signed. ",
   "Còn người chưa nộp phiếu, phiếu chưa nộp sẽ không được tính. Lý do trình duyệt (tối thiểu 10 ký tự):": "Some raters have not submitted; their sheets will not count. Reason for submitting (at least 10 characters):",
   "Chốt điểm và trình duyệt?": "Lock the scores and submit for approval?",

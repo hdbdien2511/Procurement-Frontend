@@ -42,7 +42,9 @@ export default function FillValueModal({ item, onClose, onDone }) {
           </>
         )}
         {gap.budgetCode && (
-          <label className="full"><span>Mã ngân sách / chi phí (L8)<Req /></span><input maxLength={50} value={budgetCode} onChange={(e) => setBudgetCode(e.target.value)} /></label>
+          <label className="full"><span>Mã ngân sách / chi phí (L8)<Req /></span><input list="fill-code-options" maxLength={50} value={budgetCode} onChange={(e) => setBudgetCode(e.target.value)} />
+            <datalist id="fill-code-options">{gap.codes.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</datalist>
+          </label>
         )}
         <div className="full"><Alerts error={error} /></div>
         <div className="full form-actions">

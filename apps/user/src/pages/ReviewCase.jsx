@@ -463,7 +463,7 @@ function CaseView({ id }) {
           {item.valueGap && (
             <div className="alert warn">
               {item.valueGap.amount && <span>Hồ sơ còn thiếu giá trị. </span>}
-              {item.valueGap.budgetCode && <span>Hồ sơ còn thiếu mã ngân sách đang dùng trong danh mục. </span>}
+              {item.valueGap.budgetCode && <span>Hồ sơ còn thiếu mã ngân sách đang dùng của Phòng ban. </span>}
               <span>Bổ sung thì mới trình duyệt, phê duyệt hay ký được. </span>
               {item.canFillValue && <button type="button" className="outline" onClick={open('fillValue')}>Bổ sung</button>}
             </div>
