@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ACTUAL_HEADERS, buildActuals } from '../actualsTemplate';
 import { api, money } from '../api';
 import { parseText } from '../budgetTemplate';
@@ -6,8 +7,8 @@ import { useAuth } from '../auth';
 import { ask, askText } from '../dialog';
 import { Icon } from '../icons';
 import { notify } from '../notify';
-import { CYCLE_STATUS, CycleBadge } from '../status';
-import { Alerts, DataTable, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
+import { CycleBadge } from '../status';
+import { Alerts, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
 import { readXlsx } from '../xlsx';
 import CycleFiles from './plan/CycleFiles';
 import PublishCycleModal from './plan/PublishCycleModal';
@@ -18,7 +19,6 @@ const DEADLINES = [
   ['groupApproval', 'Hạn GĐĐH duyệt'],
   ['seniorApproval', 'Hạn trình cấp cao'],
 ];
-// Trạng thái kỳ dùng chung mã với hồ sơ, nhãn riêng cho đúng nghĩa.
 const vnDate = (s) => (s ? s.split('-').reverse().join('/') : '-');
 
 function CycleForm({ cycle, onClose, onSaved }) {
@@ -61,8 +61,8 @@ function CycleForm({ cycle, onClose, onSaved }) {
   );
 }
 
-function Actuals() {
-  const [year, setYear] = useState(new Date().getFullYear());
+function Actuals({ initialYear, onImported }) {
+  const [year, setYear] = useState(initialYear);
   const [data, setData] = useState(null);
   const [upload, setUpload] = useState(null);
   const [check, setCheck] = useState(null);
@@ -108,6 +108,7 @@ function Actuals() {
         setUpload(null);
         setCheck(null);
         load();
+        onImported();
       } else setCheck(r);
     } catch (e) {
       setError(e.message);
@@ -116,11 +117,10 @@ function Actuals() {
     }
   };
 
-  const years = [-3, -2, -1, 0].map((n) => new Date().getFullYear() + n);
+  const years = [...new Set([...[-3, -2, -1, 0].map((n) => new Date().getFullYear() + n), initialYear])].sort();
 
   return (
-    <div className="card">
-      <h3>Thực chi theo tháng</h3>
+    <>
       <p className="muted">Nạp tệp .xlsx hoặc CSV có các cột {ACTUAL_HEADERS.join(', ')}. Nạp lại một tháng của Phòng ban thì số cũ của tháng đó được thay.</p>
       <div className="head-actions">
         <select aria-label="Năm thực chi" value={year} onChange={(e) => setYear(Number(e.target.value))}>
@@ -167,20 +167,111 @@ function Actuals() {
           </tbody>
         </table>
       )}
-    </div>
+    </>
+  );
+}
+
+// Bốn việc của FAD trong một kỳ, làm từ trên xuống. Chỉ việc kế tiếp có nút nổi.
+function CycleTasks({ cycle, divisions, onEdit, onActuals, onPublish, onLock }) {
+  const { user } = useAuth();
+  const closed = cycle.status === 'CLOSED';
+  const request = cycle.publishRequest;
+  const total = divisions.length;
+  const released = divisions.filter((d) => d.planId && !d.fadDraft).length;
+  const drafts = divisions.filter((d) => d.fadDraft).length;
+  const due = cycle.deadlines.departmentSubmit;
+  const hasActuals = cycle.previousActualDivisions > 0;
+  const allReleased = total > 0 && released === total;
+  let current = 4;
+  if (closed) current = 0;
+  else if (request) current = 3;
+  else if (!due && !released) current = 1;
+  else if (!hasActuals && !released) current = 2;
+  else if (!allReleased) current = 3;
+
+  const look = (n) => (n === current ? '' : 'outline');
+  let publishLabel = 'Chọn Phòng ban để phát hành';
+  if (request) publishLabel = request.by === user.id ? 'Xem yêu cầu đã trình' : 'Xem và duyệt phát hành';
+
+  const tasks = [
+    {
+      title: 'Đặt hạn nộp và ngưỡng giải trình',
+      done: Boolean(due),
+      detail: (
+        <>
+          <p>{due ? `Phòng ban nộp trước ${vnDate(due)}.` : 'Chưa đặt hạn Phòng ban nộp.'} {`Lệch quá ${cycle.variancePct}% so với thực chi thì phải giải trình.`}</p>
+          <p className="muted">{DEADLINES.slice(1).map(([key, label]) => <span key={key}><span>{label}</span>{`: ${vnDate(cycle.deadlines[key])}. `}</span>)}</p>
+        </>
+      ),
+      actions: !closed && <button type="button" className={look(1)} onClick={onEdit}>Sửa hạn và ngưỡng</button>,
+    },
+    {
+      title: 'Nạp thực chi năm trước làm số so sánh',
+      done: hasActuals,
+      detail: <p>{hasActuals
+        ? `Đã có thực chi năm ${cycle.year - 1} của ${cycle.previousActualDivisions} Phòng ban, tổng ${money(cycle.previousActual)} VND.`
+        : `Chưa có thực chi năm ${cycle.year - 1}. Vẫn phát hành được, nhưng phiếu không có số để so sánh.`}</p>,
+      actions: <button type="button" className={look(2)} onClick={onActuals}>Nạp thực chi</button>,
+    },
+    {
+      title: 'Phát hành cho Phòng ban lập dự toán',
+      done: allReleased,
+      detail: (
+        <>
+          <p>{total ? `Đã phát hành ${released}/${total} Phòng ban. Bản nháp FAD: ${drafts}.` : 'Chưa Phòng ban nào bật Lập ngân sách. Bật ở màn Khối, Phòng ban.'}</p>
+          {request && <p><b>{request.by === user.id ? 'Bạn đã trình, đang chờ người FAD khác duyệt.' : `${request.byName} đã trình phát hành, đang chờ duyệt.`}</b></p>}
+          {!closed && !request && !allReleased && <p className="muted">Cần 2 người FAD: một người trình, một người duyệt. Muốn điền số trước thì tạo bản nháp.</p>}
+        </>
+      ),
+      actions: !closed && <button type="button" className={look(3)} onClick={onPublish}>{publishLabel}</button>,
+    },
+    {
+      title: 'Theo dõi, tổng hợp và khóa kỳ',
+      done: closed,
+      detail: <p>{closed ? 'Kỳ đã khóa, không mở lại được.' : 'Xem Phòng ban nào đã nộp, lập gói trình. Khóa kỳ khi không chờ thêm Phòng ban nào.'}</p>,
+      actions: (
+        <>
+          <Link className={`btn ${look(4)}`} to="/consolidation">Xem tổng hợp</Link>
+          {cycle.status === 'OPEN' && <button type="button" className="danger" onClick={onLock}>Khóa kỳ</button>}
+        </>
+      ),
+    },
+  ];
+
+  return (
+    <ol className="task-list">
+      {tasks.map((t, i) => {
+        const now = i + 1 === current;
+        return (
+          <li key={t.title} className={now ? 'is-current' : t.done ? 'is-done' : ''} aria-current={now ? 'step' : undefined}>
+            <b aria-hidden="true">{t.done && !now ? <Icon name="check" size={14} /> : i + 1}</b>
+            <div className="task-text">
+              <h4>{t.title}{now && <span className="badge IN_PROGRESS">Việc cần làm</span>}</h4>
+              {t.detail}
+            </div>
+            <div className="task-actions">{t.actions}</div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
 export default function BudgetCycles() {
   const { can } = useAuth();
-  const [cycles, setCycles] = useState([]);
+  const [cycles, setCycles] = useState(null);
+  const [year, setYear] = useState(null);
+  const [divisions, setDivisions] = useState(null);
+  const [actualsYear, setActualsYear] = useState(null);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
 
   const [publishing, setPublishing] = useState(null);
   const closePublish = useCallback(() => setPublishing(null), []);
-  const publishCycle = cycles.find((c) => c.id === publishing);
+  const closeActuals = useCallback(() => setActualsYear(null), []);
+  const publishCycle = cycles?.find((c) => c.id === publishing);
+  const cycle = cycles && (cycles.find((c) => c.year === year) || cycles.find((c) => c.status !== 'CLOSED') || cycles[0]);
   const [filesOf, setFilesOf] = useState(null);
   const closeFiles = useCallback(() => setFilesOf(null), []);
 
@@ -188,6 +279,15 @@ export default function BudgetCycles() {
     api('/budget-cycles').then(setCycles).catch((e) => setError(e.message));
   }, []);
   useEffect(load, [load]);
+  // Tải lại cùng danh sách kỳ để số Phòng ban đã phát hành đúng sau mỗi thao tác.
+  useEffect(() => {
+    if (!cycle) return undefined;
+    let live = true;
+    api(`/budget-cycles/${cycle.id}/divisions`)
+      .then((list) => { if (live) setDivisions({ id: cycle.id, list }); })
+      .catch((e) => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, [cycle]);
 
   const lock = async (r) => {
     const reason = await askText(`Khóa kỳ ngân sách ${r.year}? Sau khi khóa không phát hành thêm, ngừng thư nhắc hạn, chỉ Quản trị mua sắm hoặc FAD sửa được, và không mở lại được. Nhập lý do khóa.`);
@@ -217,40 +317,46 @@ export default function BudgetCycles() {
     }
   };
 
-  const columns = [
-    { key: 'year', label: 'Năm' },
-    { key: 'status', label: 'Trạng thái', value: (r) => CYCLE_STATUS[r.status], render: (r) => <CycleBadge status={r.status} /> },
-    ...DEADLINES.map(([key, label]) => ({ key, label, value: (r) => vnDate(r.deadlines[key]) })),
-    { key: 'variancePct', label: 'Ngưỡng (%)', num: true },
-  ];
-
   return (
     <>
       <PageHead title="Kỳ ngân sách">
-        <button type="button" onClick={() => setEditing({})}>+ Tạo kỳ ngân sách</button>
+        <button type="button" className={cycles?.length ? 'outline' : ''} onClick={() => setEditing({})}>+ Tạo kỳ ngân sách</button>
       </PageHead>
       <Alerts error={error} msg={msg} />
-      <DataTable
-        columns={columns}
-        rows={cycles}
-        exportName="ky-ngan-sach"
-        empty="Chưa có kỳ ngân sách."
-        actions={(r) => (
-          <>
-            <button type="button" className="outline" onClick={() => setFilesOf(r)}>Mẫu và hướng dẫn</button>
-            {r.status !== 'CLOSED' && (
-              <>
-                <button type="button" onClick={() => { setMsg(''); setPublishing(r.id); }}>{r.publishRequest ? 'Chờ duyệt phát hành' : 'Phát hành'}</button>
-                <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>
-                {r.status === 'DRAFT' && <button type="button" className="danger" onClick={() => void remove(r)}>Xóa</button>}
-                {r.status === 'OPEN' && <button type="button" className="danger" onClick={() => void lock(r)}>Khóa kỳ</button>}
-              </>
+      {!cycles && !error && <Skeleton />}
+      {cycles && !cycle && <div className="card empty">Chưa có kỳ ngân sách. Bấm Tạo kỳ ngân sách để bắt đầu.</div>}
+      {cycle && (
+        <>
+          {cycles.length > 1 && (
+            <div className="tabs" role="group" aria-label="Chọn kỳ ngân sách">
+              {cycles.map((c) => <button key={c.id} type="button" className={c.id === cycle.id ? 'on' : ''} onClick={() => { setYear(c.year); setMsg(''); setError(''); }}>{`Năm ${c.year}`}</button>)}
+            </div>
+          )}
+          <div className="card">
+            <h3>{`Kỳ ngân sách ${cycle.year}`} <CycleBadge status={cycle.status} /></h3>
+            <div className="head-actions">
+              <button type="button" className="outline" onClick={() => setFilesOf(cycle)}>Mẫu và hướng dẫn</button>
+              {cycle.status === 'DRAFT' && <button type="button" className="danger" onClick={() => void remove(cycle)}>Xóa kỳ</button>}
+              {cycle.status === 'CLOSED' && can('budget_locked.edit') && <button type="button" className="outline" onClick={() => setEditing({ cycle })}>Sửa hạn và ngưỡng</button>}
+            </div>
+            {divisions?.id !== cycle.id ? <Skeleton /> : (
+              <CycleTasks
+                cycle={cycle}
+                divisions={divisions.list}
+                onEdit={() => setEditing({ cycle })}
+                onActuals={() => setActualsYear(cycle.year - 1)}
+                onPublish={() => { setMsg(''); setPublishing(cycle.id); }}
+                onLock={() => void lock(cycle)}
+              />
             )}
-            {r.status === 'CLOSED' && can('budget_locked.edit') && <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>}
-          </>
-        )}
-      />
-      <Actuals />
+          </div>
+        </>
+      )}
+      {actualsYear && (
+        <Modal title="Thực chi theo tháng" wide onClose={closeActuals}>
+          <Actuals initialYear={actualsYear} onImported={load} />
+        </Modal>
+      )}
       {filesOf && <CycleFiles cycle={filesOf} onClose={closeFiles} />}
       {publishCycle && <PublishCycleModal cycle={publishCycle} onClose={closePublish} onDone={(text) => { setMsg(text); load(); }} />}
       {editing && <CycleForm cycle={editing.cycle} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}

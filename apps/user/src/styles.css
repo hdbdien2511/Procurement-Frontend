@@ -910,3 +910,15 @@ label.btn.file-btn { position: relative; flex-direction: row; margin: 0; }
 
 /* Cột tên mã trong bảng lập ngân sách không bị bóp hẹp. */
 td.name-col { min-width: 220px; }
+
+/* Danh sách việc theo thứ tự (màn Kỳ ngân sách) */
+.task-list { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
+.task-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); }
+.task-list li > b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 13px; }
+.task-list li.is-done > b { background: var(--solid-ok); border-color: var(--solid-ok); color: var(--text-inverse); }
+.task-list li.is-current { border-color: var(--accent-primary); background: var(--accent-soft-bg); }
+.task-list li.is-current > b { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--text-inverse); }
+.task-text { flex: 1 1 320px; min-width: 0; }
+.task-text h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; }
+.task-text p { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+.task-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
