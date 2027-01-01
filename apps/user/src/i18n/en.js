@@ -3498,6 +3498,8 @@ export default {
   'Bật thuyết minh': 'Play narration (Vietnamese)',
   'Tắt thuyết minh': 'Stop narration',
   'Trình duyệt này chưa có giọng đọc tiếng Việt. Mở bằng Microsoft Edge để nghe thuyết minh.': 'This browser has no Vietnamese voice. Open it in Microsoft Edge to hear the narration.',
+  'Tắt thuyết minh': 'Stop narration',
+  'Trình duyệt này chưa có giọng đọc tiếng Việt. Mở bằng Microsoft Edge để nghe thuyết minh.': 'This browser has no Vietnamese voice. Open it in Microsoft Edge to hear the narration.',
   'Bật tiếng': 'Unmute',
   'Tắt tiếng': 'Mute',
   'Giọng đọc': 'Voice',

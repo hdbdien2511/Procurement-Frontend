@@ -3,6 +3,7 @@ import Screen from './Screen';
 import { SCENES } from './scenes';
 import './intro.css';
 
+const MUTE_KEY = 'eproc.introMuted';
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
 const LINES = SCENES.flatMap((s, scene) => s.lines.map((text, step) => ({ scene, step, text })));
 // Phát không tiếng thì phụ đề tự chạy: khoảng 14 ký tự mỗi giây, cả phim khoảng 4 phút.
@@ -41,8 +42,10 @@ function useScale(ref) {
 export default function IntroPlayer() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
-  // Trình duyệt chặn tự phát tiếng khi người xem chưa bấm gì, nên bắt đầu không tiếng.
-  const [sound, setSound] = useState(false);
+  // Thuyết minh bật sẵn; người xem tắt thì nhớ cho lần sau.
+  const [sound, setSound] = useState(() => localStorage.getItem(MUTE_KEY) !== '1');
+  // Trình duyệt chỉ cho phát tiếng sau khi người xem bấm chuột hoặc gõ phím trên trang.
+  const [blocked, setBlocked] = useState(() => navigator.userActivation?.hasBeenActive === false);
   const [voiceName, setVoiceName] = useState('');
   const voices = useVietnameseVoices();
   const voice = voices.find((v) => v.name === voiceName) || voices[0];
@@ -67,16 +70,30 @@ export default function IntroPlayer() {
 
   const next = useCallback(() => {
     if (index < LINES.length - 1) setIndex(index + 1);
-    else {
-      // Hết phim thì phát lại từ đầu, tắt tiếng để không đọc lặp mãi.
-      setSound(false);
-      setIndex(0);
-    }
+    else setIndex(0);
   }, [index]);
 
   useEffect(() => {
+    if (!blocked) return undefined;
+    const allow = () => setBlocked(false);
+    window.addEventListener('pointerup', allow);
+    window.addEventListener('keydown', allow);
+    return () => {
+      window.removeEventListener('pointerup', allow);
+      window.removeEventListener('keydown', allow);
+    };
+  }, [blocked]);
+
+  const speaking = sound && !blocked && Boolean(voice);
+  const switchSound = (on) => {
+    setSound(on);
+    setBlocked(false);
+    localStorage.setItem(MUTE_KEY, on ? '0' : '1');
+  };
+
+  useEffect(() => {
     if (!playing) return undefined;
-    if (!sound || !voice) {
+    if (!speaking) {
       const timer = setTimeout(next, readingMs(line.text));
       return () => clearTimeout(timer);
     }
@@ -92,8 +109,9 @@ export default function IntroPlayer() {
     u.voice = voice;
     u.lang = voice.lang;
     u.onend = advance;
-    u.onerror = () => {
+    u.onerror = (e) => {
       if (!live) return;
+      if (e.error === 'not-allowed') setBlocked(true);
       clearTimeout(guard);
       guard = setTimeout(advance, readingMs(line.text));
     };
@@ -104,7 +122,7 @@ export default function IntroPlayer() {
       clearTimeout(guard);
       synth.cancel();
     };
-  }, [playing, sound, voice, line.text, next]);
+  }, [playing, speaking, voice, line.text, next]);
 
   const goScene = (n) => {
     setIndex(LINES.findIndex((l) => l.scene === n));
@@ -122,8 +140,8 @@ export default function IntroPlayer() {
           {leaving && <div className="tour-layer out" key={leaving.scene}><Screen scene={SCENES[leaving.scene]} step={leaving.step} /></div>}
           <div className="tour-layer" key={line.scene}><Screen scene={SCENES[line.scene]} step={line.step} /></div>
         </div>
-        {!sound && voice && (
-          <button type="button" className="tour-sound" onClick={() => { setSound(true); goScene(0); }}>Bật thuyết minh</button>
+        {voice && !speaking && (
+          <button type="button" className="tour-sound" onClick={() => switchSound(true)}>Bật thuyết minh</button>
         )}
       </div>
       <p className="tour-caption" lang="vi">{line.text}</p>
@@ -134,7 +152,7 @@ export default function IntroPlayer() {
       </div>
       <div className="tour-controls">
         <button type="button" onClick={() => setPlaying(!playing)}>{playing ? 'Tạm dừng' : 'Phát tiếp'}</button>
-        {voice && <button type="button" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? 'Tắt tiếng' : 'Bật tiếng'}</button>}
+        <button type="button" aria-pressed={speaking} disabled={!voice} data-why="Trình duyệt này chưa có giọng đọc tiếng Việt. Mở bằng Microsoft Edge để nghe thuyết minh." onClick={() => switchSound(!speaking)}>{speaking ? 'Tắt thuyết minh' : 'Bật thuyết minh'}</button>
         {voices.length > 1 && (
           <select value={voice.name} onChange={(e) => setVoiceName(e.target.value)} aria-label="Giọng đọc">
             {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft | - Vietnamese.*$/g, '')}</option>)}
