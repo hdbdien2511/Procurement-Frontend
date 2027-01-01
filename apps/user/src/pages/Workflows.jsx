@@ -473,12 +473,12 @@ export default function Workflows() {
     const names = expanded === `${key}|p` ? g.names : g.names.slice(0, SHOWN);
     const divisions = expanded === `${key}|d` ? g.divisions : g.divisions.slice(0, SHOWN);
     return (
-      <div className="who-group" key={key}>
+      <div className="flow-group" key={key}>
         <div>
           {g.warn && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>{g.warn}</b></p>}
           {g.note && <span className="muted">{g.note}</span>}
           {names.length > 0 && (
-            <ul className="who-list">
+            <ul className="flow-names">
               {names.map((name, i) => <li key={`${name}|${i}`}><i aria-hidden="true">{initial(name)}</i><span>{name}</span></li>)}
             </ul>
           )}
@@ -487,7 +487,7 @@ export default function Workflows() {
         </div>
         <div>
           {divisions.map((code) => (
-            <p className="who-unit" key={code}><b title={unit(code)?.name}>{code}</b>{unit(code)?.groupName && <small>{unit(code).groupName}</small>}</p>
+            <p className="flow-unit" key={code}><b title={unit(code)?.name}>{code}</b>{unit(code)?.groupName && <small>{unit(code).groupName}</small>}</p>
           ))}
           {more(`${key}|d`, g.divisions.length, `Xem thêm ${g.divisions.length - SHOWN} Phòng ban`)}
           {!g.divisions.length && <span className="muted">{g.names.length ? 'Toàn công ty' : '-'}</span>}
@@ -801,7 +801,7 @@ export default function Workflows() {
                     <td className="mid">{r.no === null ? '-' : two(r.no)}</td>
                     <td><b>{r.name}</b><div><span className={`badge ${r.stage[1]}`}>{r.stage[0]}</span></div></td>
                     <td>{r.role}</td>
-                    <td colSpan="2" className="who">{who(r)}</td>
+                    <td colSpan="2" className="flow-who">{who(r)}</td>
                     <td className="mid">{r.sla || <span className="muted">-</span>}</td>
                     <td>{r.rules.length ? r.rules.map((t) => <div key={t}>{t}</div>) : <span className="muted">-</span>}</td>
                     <td className="mid">{state(r)}</td>
