@@ -213,7 +213,7 @@ export default function App() {
   const myAccess = ['/my-access', 'Tài khoản của tôi', 'lock', true, <MyAccess sections={sections} />];
   const items = [...sections.flatMap(([, list]) => list), myAccess];
   // Đăng nhập xong vào thẳng nơi có việc của vai trò, không phải trang đầu danh sách.
-  const landing = (can('review.finance', 'review.legal', 'review.coordinate', 'review.confirm', 'review.confirm_contract', 'review_case.approve') && !can('budget_plan.edit') && '/review/queue')
+  const landing = (can('review.finance', 'review.legal', 'review.coordinate', 'review.confirm', 'review.confirm_contract', 'review_case.approve') && !can('budget_plan.edit', 'budget_plan.approve') && '/review/queue')
     || (can('review.submit', 'review.submit_contract') && !can('budget_plan.edit') && '/review')
     || (canControl && '/dashboard')
     || items.find(([path]) => !['/evaluations', '/feedback', '/my-access'].includes(path))?.[0]

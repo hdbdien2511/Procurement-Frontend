@@ -21,7 +21,7 @@ function Owner({ d, route, steps }) {
   );
 }
 
-export default function ApprovalActionBar({ d, route, steps, canReopen, onDecision, onReopen, onDialog }) {
+export default function ApprovalActionBar({ d, route, steps, canReopen, unsaved, onDecision, onReopen, onDialog }) {
   const [comment, setComment] = useState('');
   // '' là trả về người lập; số là vị trí bước trước.
   const [returnTo, setReturnTo] = useState('');
@@ -54,7 +54,8 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
           </select>
         </label>
       )}
-      <div className="action-buttons">
+      {unsaved && <p className="neg action-owner">Có số điều chỉnh chưa lưu. Bấm Lưu điều chỉnh hoặc Đóng điều chỉnh trước khi quyết định.</p>}
+      <fieldset className="plain action-buttons" disabled={unsaved}>
         {d.canDecide && (
           <>
             <button type="button" onClick={async () => { if (await ask(`Duyệt phiếu ${d.division} năm ${d.year}?`)) onDecision('APPROVE', comment || null); }}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
@@ -76,7 +77,7 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
         <button type="button" className="outline" disabled title="Chưa có chức năng thảo luận trên phiếu"><Icon name="message" size={16} />Thảo luận</button>
         {d.canUploadSigned && <button type="button" className="outline" onClick={() => onDialog('upload')}><Icon name="clip" size={16} />Đính kèm bản ký</button>}
         {d.canApproveImported && <button type="button" className="outline" title="Ngân sách đã được duyệt ngoài hệ thống: đính bản duyệt để chuyển thẳng sang Đã duyệt" onClick={() => onDialog('upload')}><Icon name="clip" size={16} />Đính bản đã duyệt</button>}
-      </div>
+      </fieldset>
     </div>
   );
 }

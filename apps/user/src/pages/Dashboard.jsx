@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth';
 import { api, money } from '../api';
 import { Icon } from '../icons';
 import { Skeleton } from '../ui';
@@ -90,6 +91,7 @@ function Bars({ items }) {
 }
 
 export default function Dashboard({ todo = [] }) {
+  const { can } = useAuth();
   const [data, setData] = useState(null);
   const [pending, setPending] = useState([]);
   const [year, setYear] = useState('');
@@ -99,7 +101,7 @@ export default function Dashboard({ todo = [] }) {
     api('/budget-control')
       .then(setData)
       .catch((e) => setError(e.message));
-    Promise.all([api('/budget-plans?status=PENDING'), api('/budget-adjustments')])
+    Promise.all([api('/budget-plans?status=PENDING'), can('budget_adjustment.view') ? api('/budget-adjustments') : []])
       .then(([plans, adjustments]) => setPending([
         ...plans.filter((p) => p.canDecide).map((p) => ({ key: `p${p.id}`, to: `/plans/${p.id}`, title: `Dự toán ${p.division} ${p.year}`, note: `${money(p.total)} VND` })),
         ...adjustments.filter((a) => a.canDecide).map((a) => ({ key: `a${a.id}`, to: '/adjustments', title: `Điều chỉnh #${a.id}`, note: `${money(a.amount)} VND` })),

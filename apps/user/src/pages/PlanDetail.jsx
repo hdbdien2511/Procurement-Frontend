@@ -156,7 +156,7 @@ export default function PlanDetail() {
               <input type="file" accept=".xlsx,.csv,.txt" hidden onChange={(e) => { void importFile(e.target.files[0]); e.target.value = ''; }} />
             </label>
           )}
-          {canAdjust && <button type="button" className="outline" onClick={() => setAdjusting(!adjusting)}>{adjusting ? 'Đóng điều chỉnh' : 'Điều chỉnh số (FAD)'}</button>}
+          {canAdjust && <button type="button" className="outline" onClick={async () => { if (!(adjusting && unsaved) || await ask('Bỏ các số điều chỉnh chưa lưu?')) setAdjusting(!adjusting); }}>{adjusting ? 'Đóng điều chỉnh' : 'Điều chỉnh số (FAD)'}</button>}
           <button type="button" className="outline" onClick={() => exportPlan(d)}>Xuất Excel</button>
         </div>
       </div>
@@ -241,12 +241,13 @@ export default function PlanDetail() {
                 divisions={[]}
                 lockHeader
                 submitLabel="Lưu điều chỉnh"
+                onDirty={setUnsaved}
                 initial={{ year: d.year, division: d.division, note: d.note || '', lines: d.lines.map(toForm) }}
                 onSubmit={async (v) => {
                   const note = (await askText('Lý do FAD điều chỉnh số?'))?.trim();
                   if (!note) {
                     notify('Cần nhập lý do điều chỉnh.');
-                    return;
+                    return false;
                   }
                   await api(`/budget-plans/${id}/fad-adjust`, {
                     method: 'POST',
@@ -270,19 +271,22 @@ export default function PlanDetail() {
 
           <AttachmentsSection planId={d.id} files={d.signedFiles}
             onError={setError}
-            onDropFiles={d.canUploadSigned || d.canApproveImported ? (files) => { setDropped(files); setDialog('upload'); } : null}
+            onDropFiles={!unsaved && (d.canUploadSigned || d.canApproveImported) ? (files) => { setDropped(files); setDialog('upload'); } : null}
           />
           {d.versions.length > 0 && <Versions versions={d.versions} lines={d.lines} />}
 
           {d.external && (
+            <fieldset className="plain" disabled={unsaved}>
             <ExternalApproval info={d.external} path={`/budget-plans/${d.id}`}
               onOpen={(f) => void saveFile(`/budget-plans/${d.id}/signed-files/${f.id}`).catch((e) => setError(e.message))}
               onDone={(ok) => { setMsg(ok); load(); }} />
+            </fieldset>
           )}
           {!editable && (
             <ApprovalActionBar
               key={`${d.status}-${d.stepIndex}`}
               d={d}
+              unsaved={unsaved}
               route={route}
               steps={steps}
               canReopen={!frozen && d.status === 'APPROVED' && can('budget_plan.apply')}

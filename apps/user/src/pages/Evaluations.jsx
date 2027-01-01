@@ -124,6 +124,8 @@ function Detail({ id, options, onChanged }) {
     }),
     'Đã lưu điểm FAD.',
   );
+  // Điểm FAD sửa mà chưa lưu thì không được chốt, kẻo trình đi số cũ.
+  const fadUnsaved = scoreFad && (String(fad.document) !== String(d.fadDocument ?? '') || String(fad.credit) !== String(d.fadCredit ?? '') || fad.note !== (d.fadNote || ''));
   const fadInput = (key, label) => (
     <label><span>{label}{scoreFad && <Req />}</span>
       <input type="number" min={1} max={10} step={1} disabled={!scoreFad} value={fad[key]} onChange={(e) => setFad({ ...fad, [key]: e.target.value })} />
@@ -256,7 +258,7 @@ function Detail({ id, options, onChanged }) {
           <div className="form-actions">
             <button
               type="button"
-              disabled={!d.submittedCount || !d.fadDocument} data-why="Cần có phiếu đã nộp và điểm FAD trước khi chốt."
+              disabled={!d.submittedCount || !d.fadDocument || fadUnsaved} data-why={fadUnsaved ? 'Bấm Lưu điểm FAD trước khi chốt.' : 'Cần có phiếu đã nộp và điểm FAD trước khi chốt.'}
               onClick={async () => {
                 let reason = null;
                 if (d.submittedCount < d.raterCount) {

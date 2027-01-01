@@ -26,6 +26,8 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
 
   const open = (list || []).filter((d) => !released(d));
   const groups = [...new Set((list || []).map((d) => d.groupName || ''))];
+  // Mọi Phòng ban đã tự lập phiếu trước khi phát hành: chỉ còn việc mở kỳ.
+  const openOnly = cycle.status === 'DRAFT' && Boolean(list?.some((d) => d.planId)) && !open.length;
   const toggle = (codes, on) => setPicked(on ? [...new Set([...picked, ...codes])] : picked.filter((c) => !codes.includes(c)));
   const allOn = (items) => items.length > 0 && items.every((d) => picked.includes(d.code));
 
@@ -52,9 +54,16 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
     if (!await ask(`Trình phát hành ngân sách năm ${cycle.year} cho ${picked.length} Phòng ban?`)) return;
     await run('publish', { divisions: picked }, (r) => `Đã trình phát hành ${r.requested} Phòng ban, chờ người FAD khác duyệt.`);
   };
+  const submitOpen = async () => {
+    if (!await ask(`Trình mở kỳ ngân sách năm ${cycle.year}? Phiếu các Phòng ban đã lập giữ nguyên.`)) return;
+    await run('publish', {}, () => 'Đã trình mở kỳ, chờ người FAD khác duyệt.');
+  };
   const approve = async () => {
-    if (!await ask(`Phát hành ngân sách năm ${cycle.year} cho ${request.divisions.length} Phòng ban?`)) return;
-    await run('publish/approve', {}, (r) => `Đã phát hành ${r.created} phiếu.`);
+    const question = request.openOnly
+      ? `Mở kỳ ngân sách năm ${cycle.year}? Phiếu các Phòng ban đã lập giữ nguyên.`
+      : `Phát hành ngân sách năm ${cycle.year} cho ${request.divisions.length} Phòng ban?`;
+    if (!await ask(question)) return;
+    await run('publish/approve', {}, (r) => (request.openOnly ? 'Đã mở kỳ.' : `Đã phát hành ${r.created} phiếu.`));
   };
   const sendBack = async () => {
     const reason = await askText('Lý do trả lại');
@@ -72,7 +81,9 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
       <Alerts error={error} msg={msg} />
       {request && (
         <div className="alert warn">
-          {`Chờ duyệt phát hành ${request.divisions.length} Phòng ban, do ${request.byName} trình lúc ${new Date(request.at).toLocaleString('vi-VN')}.`}
+          {request.openOnly
+            ? `Chờ duyệt mở kỳ, do ${request.byName} trình lúc ${new Date(request.at).toLocaleString('vi-VN')}.`
+            : `Chờ duyệt phát hành ${request.divisions.length} Phòng ban, do ${request.byName} trình lúc ${new Date(request.at).toLocaleString('vi-VN')}.`}
           {' '}{mine ? 'Cần một người FAD khác duyệt.' : 'Mở phiếu xem số rồi duyệt hoặc trả lại.'}
         </div>
       )}
@@ -120,7 +131,8 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
       )}
       <div className="form-actions">
         <button type="button" className="outline" onClick={onClose}>Đóng</button>
-        {!request && (
+        {!request && openOnly && <button type="button" disabled={busy} data-why="Đang xử lý." onClick={() => void submitOpen()}>Trình mở kỳ</button>}
+        {!request && !openOnly && (
           <>
             <button type="button" className="outline" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void draft()}>Tạo bản nháp</button>
             <button type="button" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void submit()}>Trình phát hành</button>

@@ -917,3 +917,4 @@ td.name-col { min-width: 220px; }
   .card.pinned.action-bar { max-height: 40vh; overflow-y: auto; }
   .card.pinned.action-bar .action-owner p { display: none; }
 }
+fieldset.plain { border: 0; margin: 0; padding: 0; min-width: 0; }
