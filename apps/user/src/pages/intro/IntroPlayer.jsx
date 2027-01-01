@@ -68,7 +68,7 @@ export default function IntroPlayer() {
   }
   useEffect(() => {
     if (!leaving) return undefined;
-    const timer = setTimeout(() => setLeaving(null), 900);
+    const timer = setTimeout(() => setLeaving(null), 1100);
     return () => clearTimeout(timer);
   }, [leaving]);
 
