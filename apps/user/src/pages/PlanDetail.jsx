@@ -75,7 +75,15 @@ export default function PlanDetail() {
   if (!d || !user) return <>{error ? <div className="alert error">{error}</div> : <Skeleton />}</>;
 
   const open = ['DRAFT', 'RETURNED'].includes(d.status);
-  const editable = open && can('budget_plan.edit');
+  // Kỳ đã khóa: chỉ người có quyền sửa sau khóa (Backend trả canEditLocked) mới sửa được, kèm lý do.
+  const frozen = d.locked && !d.canEditLocked;
+  const editable = open && (d.locked ? d.canEditLocked : can('budget_plan.edit'));
+  const lockReason = async () => {
+    if (!d.locked) return undefined;
+    const reason = (await askText('Kỳ đã khóa. Lý do sửa?'))?.trim();
+    if (!reason) notify('Cần nhập lý do sửa.');
+    return reason || null;
+  };
   // Người được giao việc (myAssignments khác null) chỉ thấy và sửa dòng trong phần chưa nộp của mình.
   const restricted = Boolean(d.myAssignments);
   const myOpen = (d.myAssignments || []).filter((a) => !a.submittedAt);
@@ -88,7 +96,7 @@ export default function PlanDetail() {
   // Chỉnh số khi phiếu đang ở bước cho phép (theo cấu hình luồng), hoặc đã duyệt mà chưa áp dụng.
   const step = d.status === 'PENDING' ? d.flow[d.stepIndex] : null;
   const atStep = Boolean(step) && (step.canAdjust ?? step.role === 'FAD_BUDGET');
-  const canAdjust = (can('budget_plan.apply') && (d.status === 'APPROVED' || atStep)) || (atStep && d.canDecide);
+  const canAdjust = !frozen && ((can('budget_plan.apply') && (d.status === 'APPROVED' || atStep)) || (atStep && d.canDecide));
   const toForm = (l) => ({
     costCode: l.costCode, costCenter: l.costCenter, projectCode: l.projectCode || '', expenseType: l.expenseType,
     justification: l.justification || '',
@@ -106,7 +114,9 @@ export default function PlanDetail() {
       const rows = /\.xlsx$/i.test(file.name) ? await readXlsx(await file.arrayBuffer()) : parseText(await file.text());
       const lines = linesForPlan(buildLines(rows), d);
       if (!await ask(`Thay toàn bộ dòng của phiếu bằng ${lines.length} dòng trong tệp?`)) return;
-      await api(`/budget-plans/${d.id}`, { method: 'PUT', body: { note: d.note || null, revision: d.revision, lines } });
+      const reason = await lockReason();
+      if (reason === null) return;
+      await api(`/budget-plans/${d.id}`, { method: 'PUT', body: { note: d.note || null, revision: d.revision, lines, reason } });
       setMsg('Đã nhập dòng ngân sách từ tệp.');
       load();
     } catch (e) {
@@ -153,6 +163,9 @@ export default function PlanDetail() {
       {msg && <div className="alert ok">{msg}</div>}
       {d.fadDraft && <div className="alert warn">Bản nháp FAD: Phòng ban chưa thấy phiếu này. Điền số, lưu, rồi phát hành ở màn Kỳ ngân sách.</div>}
 
+      {d.locked && open && (
+        <div className="alert warn">{d.canEditLocked ? 'Kỳ đã khóa. Bạn vẫn sửa được, mỗi lần lưu phải nhập lý do và số cũ được giữ ở lịch sử phiên bản.' : 'Kỳ ngân sách đã khóa. Chỉ Quản trị mua sắm hoặc FAD sửa được.'}</div>
+      )}
       {d.scoped && <div className="alert warn">Bạn đang xem phần được giao. Tổng tiền và các dòng dưới đây chỉ gồm phần đó.</div>}
       {d.stage && <StageStrip stage={d.stage} />}
 
@@ -161,7 +174,7 @@ export default function PlanDetail() {
         <div className="detail-main">
           <RecordInfoSection d={d} total={total} route={route} division={catalog?.divisions.find((x) => x.code === d.division)} />
 
-          {catalog && <AssignmentPanel d={d} catalog={catalog} editable={open} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
+          {catalog && <AssignmentPanel d={d} catalog={catalog} editable={open && !frozen} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
 
           {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} />}
 
@@ -188,14 +201,16 @@ export default function PlanDetail() {
                   lines: formLines.map(toForm),
                 }}
                 onSubmit={async (v) => {
+                  const reason = await lockReason();
+                  if (reason === null) return;
                   await api(`/budget-plans/${id}`, {
                     method: 'PUT',
-                    body: { note: v.note || null, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
+                    body: { reason, note: v.note || null, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
                   });
                   setMsg('Đã lưu.');
                   load();
                 }}
-                actions={restricted ? null : (
+                actions={restricted || !can('budget_plan.edit') ? null : (
                   <>
                     {!d.fadDraft && <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>}
                     <button
@@ -249,7 +264,7 @@ export default function PlanDetail() {
             <BudgetReference planId={d.id} reference={d.reference} year={d.year} division={d.division} lines={d.lines} />
           )}
 
-          {catalog && <BudgetFiles d={d} editable={open} codes={[...new Set(formLines.map((l) => l.costCode))]} onError={setError} />}
+          {catalog && <BudgetFiles d={d} editable={open && !frozen} codes={[...new Set(formLines.map((l) => l.costCode))]} onError={setError} />}
 
           <AttachmentsSection planId={d.id} files={d.signedFiles}
             onError={setError}
@@ -268,7 +283,7 @@ export default function PlanDetail() {
               d={d}
               route={route}
               steps={steps}
-              canReopen={d.status === 'APPROVED' && can('budget_plan.apply')}
+              canReopen={!frozen && d.status === 'APPROVED' && can('budget_plan.apply')}
               onDecision={(decision, comment, returnTo) => void act('decision', { decision, comment, returnTo })}
               onReopen={async () => {
                 const reason = await askText('Lý do yêu cầu điều chỉnh?');

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACTUAL_HEADERS, buildActuals } from '../actualsTemplate';
 import { api, money } from '../api';
 import { parseText } from '../budgetTemplate';
+import { useAuth } from '../auth';
 import { ask, askText } from '../dialog';
 import { Icon } from '../icons';
 import { notify } from '../notify';
@@ -171,6 +172,7 @@ function Actuals() {
 }
 
 export default function BudgetCycles() {
+  const { can } = useAuth();
   const [cycles, setCycles] = useState([]);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
@@ -188,7 +190,7 @@ export default function BudgetCycles() {
   useEffect(load, [load]);
 
   const lock = async (r) => {
-    const reason = await askText(`Khóa kỳ ngân sách ${r.year}? Sau khi khóa không phát hành thêm, không sửa hạn và tệp mẫu, ngừng thư nhắc hạn, và không mở lại được. Nhập lý do khóa.`);
+    const reason = await askText(`Khóa kỳ ngân sách ${r.year}? Sau khi khóa không phát hành thêm, ngừng thư nhắc hạn, chỉ Quản trị mua sắm hoặc FAD sửa được, và không mở lại được. Nhập lý do khóa.`);
     if (reason === null) return;
     if (!reason.trim()) { notify('Cần nhập lý do khóa kỳ.'); return; }
     setMsg('');
@@ -244,6 +246,7 @@ export default function BudgetCycles() {
                 {r.status === 'OPEN' && <button type="button" className="danger" onClick={() => void lock(r)}>Khóa kỳ</button>}
               </>
             )}
+            {r.status === 'CLOSED' && can('budget_locked.edit') && <button type="button" className="outline" onClick={() => setEditing({ cycle: r })}>Sửa</button>}
           </>
         )}
       />

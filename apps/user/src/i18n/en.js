@@ -2994,7 +2994,7 @@ export default {
   "Lọc thêm": "More filters",
   "Lọc thêm ({0})": "More filters ({0})",
   "Khóa kỳ": "Lock cycle",
-  "Khóa kỳ ngân sách {0}? Sau khi khóa không phát hành thêm, không sửa hạn và tệp mẫu, ngừng thư nhắc hạn, và không mở lại được. Nhập lý do khóa.": "Lock the {0} budget cycle? After locking you cannot release more, cannot edit deadlines or templates, reminders stop, and it cannot be reopened. Enter the reason.",
+  "Khóa kỳ ngân sách {0}? Sau khi khóa không phát hành thêm, ngừng thư nhắc hạn, chỉ Quản trị mua sắm hoặc FAD sửa được, và không mở lại được. Nhập lý do khóa.": "Lock the {0} budget cycle? After locking you cannot release more, reminders stop, only the procurement administrator or FAD can edit, and it cannot be reopened. Enter the reason.",
   "Cần nhập lý do khóa kỳ.": "Enter the reason for locking.",
   "Đã khóa kỳ ngân sách {0}.": "Budget cycle {0} locked.",
   "Thu hồi phần đang trùng: {0}, rồi giao phần mới?": "Revoke the overlapping parts: {0}, then assign the new one?",
@@ -3017,4 +3017,9 @@ export default {
   "Xung đột vai trò: vừa lập, vừa duyệt phiếu ngân sách.": "Role conflict: both prepares and approves budget plans.",
   "Xung đột vai trò: vừa lập, vừa duyệt điều chỉnh ngân sách.": "Role conflict: both requests and approves budget adjustments.",
   "Xung đột vai trò: vừa thêm, vừa duyệt nhà cung cấp.": "Role conflict: both adds and approves suppliers.",
+  "Kỳ đã khóa. Lý do sửa?": "The cycle is locked. Reason for the change?",
+  "Cần nhập lý do sửa.": "Enter the reason for the change.",
+  "Kỳ đã khóa. Bạn vẫn sửa được, mỗi lần lưu phải nhập lý do và số cũ được giữ ở lịch sử phiên bản.": "The cycle is locked. You can still edit; each save needs a reason and the previous figures are kept in version history.",
+  "Kỳ ngân sách đã khóa. Chỉ Quản trị mua sắm hoặc FAD sửa được.": "The budget cycle is locked. Only the procurement administrator or FAD can edit.",
+  "Sửa phiếu, hạn sau khi khóa kỳ": "Edit plans and deadlines after the cycle is locked",
 };
