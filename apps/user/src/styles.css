@@ -126,7 +126,7 @@ fieldset { border: 1px solid var(--border-default); border-radius: 8px; display:
 .route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--border-default); }
 .route > b { min-width: 240px; }
 .overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: var(--overlay); }
-.modal { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); }
+.modal { width: 100%; max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-popover); overflow: hidden; }
 .modal.wide { max-width: 1040px; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border-default); }
 .modal-head h3 { margin: 0; }
@@ -634,6 +634,8 @@ button.link-btn.role-more, button.link-btn.role-more:hover:not(:disabled) { marg
 .wf-steps li > b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--bg-surface); font-size: 12px; }
 .wf-steps li span { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; }
 .wf-steps li small { color: inherit; font-size: 11px; }
+.wf-steps.stages li { flex-basis: 120px; min-height: 40px; }
+.wf-steps.stages li span { font-size: 12px; }
 .wf-steps li.is-done { color: var(--text-primary); }
 .wf-steps li.is-done > b { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--text-inverse); }
 .wf-steps li.is-current { background: var(--brand); color: var(--text-inverse); }

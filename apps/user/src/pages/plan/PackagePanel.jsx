@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, money } from '../../api';
 import { useAuth } from '../../auth';
 import { Icon } from '../../icons';
@@ -87,6 +87,56 @@ function DecisionModal({ pack, onClose, onDone }) {
   );
 }
 
+// Đối chiếu hai phiên bản gói trình: chỉ hiện dòng có số thay đổi.
+function CompareVersions({ packages, onError }) {
+  const [from, setFrom] = useState(packages[1].id);
+  const [to, setTo] = useState(packages[0].id);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    setResult(null);
+    api(`/budget-packages/compare?from=${from}&to=${to}`).then(setResult).catch((e) => onError(e.message));
+  }, [from, to, onError]);
+
+  const pick = (label, value, set) => (
+    <label>{label}
+      <select value={value} onChange={(e) => set(Number(e.target.value))}>
+        {packages.map((p) => <option key={p.id} value={p.id}>{`v${p.version}`}</option>)}
+      </select>
+    </label>
+  );
+
+  return (
+    <section>
+      <h4>So sánh phiên bản</h4>
+      <div className="head-actions">{pick('Bản cũ', from, setFrom)}{pick('Bản mới', to, setTo)}</div>
+      {result && (
+        <>
+          <p className="muted">{`Tổng v${result.fromVersion}: ${money(result.from)} · v${result.toVersion}: ${money(result.to)} · Chênh lệch: ${money(result.diff)} VND`}</p>
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th>Phòng ban</th><th>Mã chi phí</th><th>BAU/NEW</th><th className="num">{`v${result.fromVersion}`}</th><th className="num">{`v${result.toVersion}`}</th><th className="num">Chênh lệch</th></tr></thead>
+              <tbody>
+                {result.rows.map((r) => (
+                  <tr key={`${r.division}|${r.costCode}|${r.expenseType}`}>
+                    <td>{r.division}</td>
+                    <td>{r.costCode}{r.costName && <><br /><small className="muted">{r.costName}</small></>}</td>
+                    <td>{r.expenseType}</td>
+                    <td className="num">{r.from === null ? '-' : money(r.from)}</td>
+                    <td className="num">{r.to === null ? '-' : money(r.to)}</td>
+                    <td className={`num ${r.diff < 0 ? 'neg' : ''}`}>{money(r.diff)}</td>
+                  </tr>
+                ))}
+                {!result.rows.length && <tr><td colSpan="6" className="empty">Hai bản giống nhau về số.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 // Gói trình CEO, HĐQT, ĐHĐCĐ của một năm.
 export default function PackagePanel({ year, info, onChange, onError }) {
   const { can, user } = useAuth();
@@ -145,6 +195,7 @@ export default function PackagePanel({ year, info, onChange, onError }) {
       )}
       <input ref={picker} type="file" multiple accept=".docx,.xlsx,.pdf,.msg" hidden onChange={(e) => { upload([...e.target.files]); e.target.value = ''; }} />
       {!info.packages.length && <p className="muted">Chưa lập gói trình cho năm này.</p>}
+      {info.packages.length > 1 && <CompareVersions key={info.packages[0].id} packages={info.packages} onError={onError} />}
       {info.packages.map((p) => (
         <section key={p.id}>
           <h4>{`Gói v${p.version} · ${money(p.total)} VND`} <Badge status={p.status} /></h4>

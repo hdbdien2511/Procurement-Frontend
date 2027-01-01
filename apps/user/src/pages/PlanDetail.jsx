@@ -19,6 +19,7 @@ import BudgetReference from './plan/BudgetReference';
 import AuditTrailDrawer from './plan/AuditTrailDrawer';
 import L8AllocationTable from './plan/L8AllocationTable';
 import RecordInfoSection from './plan/RecordInfoSection';
+import StageStrip from './plan/StageStrip';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
 import { progress } from './plan/flow';
 import FilePreviewModal from './plan/FilePreviewModal';
@@ -151,6 +152,9 @@ export default function PlanDetail() {
       {error && <div className="alert error" role="alert">{error}</div>}
       {msg && <div className="alert ok">{msg}</div>}
       {d.fadDraft && <div className="alert warn">Bản nháp FAD: Phòng ban chưa thấy phiếu này. Điền số, lưu, rồi phát hành ở màn Kỳ ngân sách.</div>}
+
+      {d.scoped && <div className="alert warn">Bạn đang xem phần được giao. Tổng tiền và các dòng dưới đây chỉ gồm phần đó.</div>}
+      {d.stage && <StageStrip stage={d.stage} />}
 
       <div className="detail">
         <WorkflowProgressPanel status={d.status} route={route} steps={steps} onAudit={() => setAudit(true)} />

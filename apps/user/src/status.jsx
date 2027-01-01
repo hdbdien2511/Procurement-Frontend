@@ -72,6 +72,10 @@ export const ROLE_LABEL = {
   SUPPLIER_USER: 'Bên ngoài - Tài khoản nhà cung cấp (NCC)',
 };
 
+// Trạng thái kỳ ngân sách có nhãn riêng (OPEN của kỳ khác OPEN của đợt đánh giá).
+export const CYCLE_STATUS = { DRAFT: 'Đang chuẩn bị', OPEN: 'Đang lập', CLOSED: 'Đã khóa' };
+export const CycleBadge = ({ status }) => <span className={`badge ${status}`}>{CYCLE_STATUS[status] || status}</span>;
+
 export const Badge = ({ status }) => <span className={`badge ${status}`}>{STATUS_LABEL[status] || status}</span>;
 
 export const DUTY = { L: ['L', 'Lập'], CONTROL: ['KS', 'Kiểm soát'], APPROVE: ['PD', 'Phê duyệt'] };

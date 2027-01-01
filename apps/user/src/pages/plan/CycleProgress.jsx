@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../../api';
-import { Badge } from '../../status';
+import { Badge, CycleBadge } from '../../status';
 import { LEVEL_LABEL } from './PackagePanel';
 
 const DEADLINES = [
@@ -34,12 +34,126 @@ function Changes({ title, rows }) {
   );
 }
 
-// Tiến độ kỳ ngân sách trong phạm vi người xem.
+const VIEW_LABEL = { FAD: 'FAD điều phối', LEADER: 'Trưởng đơn vị', DELEGATE: 'Việc được giao', DIRECTOR: 'Giám đốc Khối', SENIOR: 'Phê duyệt cấp cao', VIEWER: 'Theo dõi' };
+const ACTIONS = {
+  FAD: [['/budget-cycles', 'Tạo kỳ, phát hành'], ['/consolidation', 'Tổng hợp, gói trình']],
+  LEADER: [], DELEGATE: [], VIEWER: [],
+  DIRECTOR: [['/consolidation', 'Xem bảng tổng hợp']],
+  SENIOR: [['/consolidation', 'Mở gói trình, ghi quyết định']],
+};
+const LEVELS = ['CEO', 'BOARD', 'AGM'];
+const proofs = (pack) => (pack ? `${pack.decisions.length}/${LEVELS.length}` : '-');
+
+const totalStat = (f) => stat('Tổng ngân sách (VND)', money(f.total), `Thực chi năm trước ${money(f.actual)} (${f.actualMonths} tháng)`);
+const changeStat = (f) => stat('So với thực chi năm trước', change(f.changePct), 'Tính trên các phiếu đã lập');
+const noteStat = (f) => stat('Dòng chưa giải trình', f.missingNotes, 'Lệch quá ngưỡng hoặc mã mới', f.missingNotes > 0);
+
+function PlanTable({ rows }) {
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead><tr><th>Phiếu</th><th>Trạng thái</th><th className="num">Kế hoạch</th><th className="num">Thực chi năm trước</th><th className="num">Chênh lệch</th><th className="num">Chưa giải trình</th><th className="num">Minh chứng</th><th className="num">Ủy quyền đã nộp</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td><Link to={`/plans/${r.id}`}>{`#${r.id} ${r.division}`}</Link></td>
+              <td><Badge status={r.status} /></td>
+              <td className="num">{money(r.total)}</td>
+              <td className="num">{money(r.actual)}</td>
+              <td className="num">{change(r.changePct)}</td>
+              <td className={`num ${r.missingNotes ? 'neg' : ''}`}>{r.missingNotes}</td>
+              <td className="num">{r.evidence}</td>
+              <td className="num">{r.parts ? `${r.partsSubmitted}/${r.parts}` : '-'}</td>
+            </tr>
+          ))}
+          {!rows.length && <tr><td colSpan="8" className="empty">Chưa có phiếu nào.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// Chuyên viên được ủy quyền: phần của mình, hạn và trạng thái nộp.
+function DelegateView({ d, today }) {
+  const open = d.parts.filter((p) => !p.submitted);
+  const next = open.map((p) => p.dueAt).filter(Boolean).sort()[0];
+  return (
+    <>
+      <div className="stats">
+        {stat('Phần được giao', d.parts.length, `${d.parts.length - open.length} phần đã nộp`)}
+        {stat('Chưa nộp', open.length, 'Nhập số, minh chứng rồi nộp', open.length > 0)}
+        {noteStat(d.figures)}
+        {stat('Hạn gần nhất', next ? day(next) : '-', next && next < today ? 'Đã quá hạn' : 'Theo phân công', next && next <= today)}
+      </div>
+      <div className="table-scroll">
+        <table>
+          <thead><tr><th>Phiếu</th><th>Phần được giao</th><th>Hạn</th><th className="num">Đã lập (VND)</th><th>Tiến độ</th></tr></thead>
+          <tbody>
+            {d.parts.map((p) => (
+              <tr key={`${p.planId}|${p.scope}`}>
+                <td><Link to={`/plans/${p.planId}`}>{`#${p.planId} ${p.division}`}</Link></td>
+                <td>{p.scope}</td>
+                <td className={!p.submitted && p.dueAt && p.dueAt < today ? 'neg' : ''}>{p.dueAt ? day(p.dueAt) : '-'}</td>
+                <td className="num">{money(p.total)}</td>
+                <td>{p.submitted ? 'Đã nộp' : 'Chưa nộp'}</td>
+              </tr>
+            ))}
+            {!d.parts.length && <tr><td colSpan="5" className="empty">Bạn chưa được giao phần nào.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+// CEO, HĐQT, ĐHĐCĐ hoặc đầu mối ghi nhận.
+function SeniorView({ d }) {
+  const { pack, figures: f } = d;
+  if (!pack) return <p className="muted">Chưa có gói trình cho năm này.</p>;
+  return (
+    <>
+      <div className="stats">
+        {stat('Tổng gói trình (VND)', money(pack.total), `Phiên bản v${pack.version}`)}
+        {stat('Chênh lệch so với thực chi', money(pack.total - f.actual), `Thực chi năm trước ${money(f.actual)}`)}
+        {stat('Bằng chứng đã đính', proofs(pack), pack.status === 'PENDING' ? `Chờ ${LEVEL_LABEL[pack.level]}` : 'Đã có kết quả', pack.status === 'PENDING')}
+        {stat('Lần bị từ chối', pack.rejections.length, 'Các phiên bản trước và hiện tại')}
+      </div>
+      <table>
+        <thead><tr><th>Cấp</th><th>Kết quả</th><th>Văn bản</th></tr></thead>
+        <tbody>
+          {LEVELS.map((level) => {
+            const done = pack.decisions.find((x) => x.level === level);
+            return (
+              <tr key={level}>
+                <td>{LEVEL_LABEL[level]}</td>
+                <td>{done ? <Badge status={done.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED'} /> : 'Chưa có bằng chứng'}</td>
+                <td>{done ? done.documentNo : '-'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {pack.rejections.length > 0 && (
+        <>
+          <h4>Lịch sử bị từ chối</h4>
+          <ul>{pack.rejections.map((r) => <li key={`${r.version}|${r.level}`}>{`v${r.version}, ${LEVEL_LABEL[r.level]}: ${r.reason}`}</li>)}</ul>
+        </>
+      )}
+      <div className="grid-2">
+        <Changes title="Main Item tăng nhiều nhất" rows={f.up} />
+        <Changes title="Main Item giảm nhiều nhất" rows={f.down} />
+      </div>
+    </>
+  );
+}
+
+// Tổng quan kỳ ngân sách theo vai trò, trong phạm vi người xem.
 export default function CycleProgress() {
   const [cycles, setCycles] = useState([]);
   const [year, setYear] = useState(null);
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
+  const [view, setView] = useState(null);
 
   useEffect(() => {
     api('/budget-cycles').then((list) => {
@@ -56,17 +170,24 @@ export default function CycleProgress() {
   if (error) return <div className="alert error" role="alert">{error}</div>;
   if (!d) return null;
   const today = new Date().toLocaleDateString('en-CA');
-
+  const views = d.views || ['VIEWER'];
+  const current = views.includes(view) ? view : views[0];
   const f = d.figures;
 
   return (
     <div className="card">
-      <h3>{`Tiến độ kỳ ngân sách ${year}`} {d.cycle && <Badge status={d.cycle.status} />}</h3>
+      <h3>{`Tổng quan kỳ ngân sách ${year}`} {d.cycle && <CycleBadge status={d.cycle.status} />}</h3>
       <div className="head-actions">
         <select aria-label="Kỳ ngân sách" value={year} onChange={(e) => setYear(Number(e.target.value))}>
           {cycles.map((c) => <option key={c.year} value={c.year}>{`Năm ${c.year}`}</option>)}
         </select>
+        {ACTIONS[current].map(([to, label]) => <Link key={to} className="btn outline" to={to}>{label}</Link>)}
       </div>
+      {views.length > 1 && (
+        <div className="tabs" role="group" aria-label="Góc nhìn">
+          {views.map((v) => <button key={v} type="button" className={v === current ? 'on' : ''} onClick={() => setView(v)}>{VIEW_LABEL[v]}</button>)}
+        </div>
+      )}
       <p className="muted">
         {DEADLINES.filter(([k]) => d.cycle?.deadlines[k]).map(([k, label]) => (
           <span key={k} className={d.cycle.status === 'OPEN' && d.cycle.deadlines[k] < today ? 'neg' : ''}>
@@ -74,53 +195,67 @@ export default function CycleProgress() {
             <span>{label}</span>{`: ${day(d.cycle.deadlines[k])} · `}
           </span>
         ))}
-        {d.pack && <span>{`Gói trình v${d.pack.version}, ${LEVEL_LABEL[d.pack.level]}: `}<Badge status={d.pack.status} /></span>}
-        {d.pack?.status === 'PENDING' && <span className="neg">{` · Chờ bằng chứng ký duyệt của ${LEVEL_LABEL[d.pack.level]}`}</span>}
       </p>
-      <p>
-        {Object.entries(d.counts).map(([status, n]) => <span key={status}><Badge status={status} />{` ${n}  `}</span>)}
-        {d.notStarted.length > 0 && <span>{`Chưa lập: ${d.notStarted.join(', ')}`}</span>}
-      </p>
-      {f.rows.length > 0 && (
+      {d.mine.length > 0 && (
+        <div className="alert warn">
+          <b>Chờ bạn: </b>
+          {d.mine.map((p) => <span key={p.id}><Link to={`/plans/${p.id}`}>{`#${p.id} ${p.division}`}</Link>{'  '}</span>)}
+        </div>
+      )}
+      {current === 'DELEGATE' && <DelegateView d={d} today={today} />}
+      {current === 'SENIOR' && <SeniorView d={d} />}
+      {current === 'FAD' && (
+        <>
+          <p>
+            {Object.entries(d.counts).map(([status, n]) => <span key={status}><Badge status={status} />{` ${n}  `}</span>)}
+            {d.notStarted.length > 0 && <span>{`Chưa lập: ${d.notStarted.join(', ')}`}</span>}
+          </p>
+          <div className="stats">
+            {stat('Phòng ban đã nộp', `${f.submitted}/${d.divisionCount}`, `${f.returned} phiếu bị trả lại`)}
+            {totalStat(f)}
+            {changeStat(f)}
+            {stat('Bằng chứng cấp cao', proofs(d.pack), d.pack ? `Gói v${d.pack.version}` : 'Chưa lập gói trình', d.pack?.status === 'PENDING')}
+          </div>
+          <PlanTable rows={f.rows} />
+        </>
+      )}
+      {current === 'LEADER' && (
         <>
           <div className="stats">
-            {stat('Tổng ngân sách (VND)', money(f.total), `Thực chi năm trước ${money(f.actual)} (${f.actualMonths} tháng)`)}
-            {stat('So với thực chi năm trước', change(f.changePct), 'Tính trên các phiếu đã lập')}
-            {stat('Phòng ban đã nộp', `${f.submitted}/${d.divisionCount}`, `${f.returned} phiếu bị trả lại`)}
-            {stat('Dòng chưa giải trình', f.missingNotes, 'Lệch quá ngưỡng hoặc mã mới', f.missingNotes > 0)}
-            {stat('Phiếu chưa có minh chứng', f.withoutEvidence, `Trên ${f.rows.length} phiếu`, f.withoutEvidence > 0)}
             {stat('Phần ủy quyền đã nộp', `${f.partsSubmitted}/${f.parts}`, 'Theo Main Item hoặc mã chi phí')}
+            {noteStat(f)}
+            {stat('Phiếu chưa có minh chứng', f.withoutEvidence, `Trên ${f.rows.length} phiếu`, f.withoutEvidence > 0)}
+            {stat('Phiếu bị trả lại', f.returned, 'Cần xử lý và gửi lại', f.returned > 0)}
           </div>
-          <div className="table-scroll">
-            <table>
-              <thead><tr><th>Phiếu</th><th>Trạng thái</th><th className="num">Kế hoạch</th><th className="num">Thực chi năm trước</th><th className="num">Chênh lệch</th><th className="num">Chưa giải trình</th><th className="num">Minh chứng</th><th className="num">Ủy quyền đã nộp</th></tr></thead>
-              <tbody>
-                {f.rows.map((r) => (
-                  <tr key={r.id}>
-                    <td><Link to={`/plans/${r.id}`}>{`#${r.id} ${r.division}`}</Link></td>
-                    <td><Badge status={r.status} /></td>
-                    <td className="num">{money(r.total)}</td>
-                    <td className="num">{money(r.actual)}</td>
-                    <td className="num">{change(r.changePct)}</td>
-                    <td className={`num ${r.missingNotes ? 'neg' : ''}`}>{r.missingNotes}</td>
-                    <td className="num">{r.evidence}</td>
-                    <td className="num">{r.parts ? `${r.partsSubmitted}/${r.parts}` : '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <PlanTable rows={f.rows} />
+        </>
+      )}
+      {current === 'DIRECTOR' && (
+        <>
+          <div className="stats">
+            {totalStat(f)}
+            {changeStat(f)}
+            {stat('Phiếu đã qua GĐNV', `${f.submitted}/${f.rows.length}`, 'Đang duyệt hoặc đã duyệt')}
+            {noteStat(f)}
           </div>
+          <PlanTable rows={f.rows} />
           <div className="grid-2">
             <Changes title="Main Item tăng nhiều nhất" rows={f.up} />
             <Changes title="Main Item giảm nhiều nhất" rows={f.down} />
           </div>
         </>
       )}
-      {d.mine.length > 0 && (
-        <p>
-          <b>Chờ bạn: </b>
-          {d.mine.map((p) => <span key={p.id}><Link to={`/plans/${p.id}`}>{`#${p.id} ${p.division}`}</Link>{'  '}</span>)}
-        </p>
+      {current === 'VIEWER' && (
+        <>
+          <div className="stats">{totalStat(f)}{changeStat(f)}</div>
+          <PlanTable rows={f.rows} />
+        </>
+      )}
+      {current === 'FAD' && (
+        <div className="grid-2">
+          <Changes title="Main Item tăng nhiều nhất" rows={f.up} />
+          <Changes title="Main Item giảm nhiều nhất" rows={f.down} />
+        </div>
       )}
     </div>
   );

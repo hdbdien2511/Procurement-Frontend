@@ -4,6 +4,7 @@ import { api, money } from '../api';
 import { parseText } from '../budgetTemplate';
 import { ask } from '../dialog';
 import { Icon } from '../icons';
+import { CYCLE_STATUS, CycleBadge } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
 import { readXlsx } from '../xlsx';
 import CycleFiles from './plan/CycleFiles';
@@ -16,7 +17,6 @@ const DEADLINES = [
   ['seniorApproval', 'Hạn trình cấp cao'],
 ];
 // Trạng thái kỳ dùng chung mã với hồ sơ, nhãn riêng cho đúng nghĩa.
-const CYCLE_STATUS = { DRAFT: 'Đang chuẩn bị', OPEN: 'Đang lập', CLOSED: 'Đã khóa' };
 const vnDate = (s) => (s ? s.split('-').reverse().join('/') : '-');
 
 function CycleForm({ cycle, onClose, onSaved }) {
@@ -201,7 +201,7 @@ export default function BudgetCycles() {
 
   const columns = [
     { key: 'year', label: 'Năm' },
-    { key: 'status', label: 'Trạng thái', value: (r) => CYCLE_STATUS[r.status], render: (r) => <span className={`badge ${r.status}`}>{CYCLE_STATUS[r.status]}</span> },
+    { key: 'status', label: 'Trạng thái', value: (r) => CYCLE_STATUS[r.status], render: (r) => <CycleBadge status={r.status} /> },
     ...DEADLINES.map(([key, label]) => ({ key, label, value: (r) => vnDate(r.deadlines[key]) })),
     { key: 'variancePct', label: 'Ngưỡng (%)', num: true },
   ];
