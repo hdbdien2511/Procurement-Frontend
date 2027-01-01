@@ -33,7 +33,7 @@ function useMenu() {
   return [open, (name) => setOpen(open === name ? null : name), ref, () => setOpen(null)];
 }
 
-// tabs: [{ name, groups: [[tiêu đề, [[đường dẫn, nhãn, icon]]]] }]
+// tabs: [{ name, badge, groups: [[tiêu đề, [[đường dẫn, nhãn, icon]]]] }]
 export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme, onTheme, onReport, user, roles, account, pending, version, onLogout }) {
   const [open, toggle, ref, close] = useMenu();
 
@@ -59,15 +59,16 @@ export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme,
       <span className="bar-crumbs">{crumb}</span>
 
       <nav className="top-tabs" aria-label="Điều hướng chính">
-        {tabs.map(({ name, groups }) => {
+        {tabs.map(({ name, groups, badge }) => {
+          const count = badge > 0 && <b className="tab-badge">{badge}</b>;
           const list = groups.flatMap(([, items]) => items);
           if (list.length === 1) {
-            return <Link key={name} to={list[0][0]} className={`top-tab ${isOn(groups) ? 'on' : ''}`}>{name}</Link>;
+            return <Link key={name} to={list[0][0]} className={`top-tab ${isOn(groups) ? 'on' : ''}`}>{name}{count}</Link>;
           }
           return (
             <div key={name} className="menu-wrap" data-open={open === name || undefined}>
               <button type="button" className={`top-tab ${isOn(groups) ? 'on' : ''}`} aria-expanded={open === name} onClick={() => toggle(name)}>
-                {name}<Icon name="down" size={12} />
+                {name}{count}<Icon name="down" size={12} />
               </button>
               {open === name && <div className="menu">{groups.length > 1 ? groups.map(group) : links(list)}</div>}
             </div>

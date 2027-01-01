@@ -5,20 +5,20 @@ function todo({ d, can, editable, restricted, myOpen, canAdjust, frozen }) {
   if (d.status === 'ACTIVE') return ['Ngân sách đã có hiệu lực. Cần thay đổi thì lập đề nghị ở màn Điều chỉnh, bổ sung.'];
   if (d.status === 'APPROVED') {
     return can('budget_plan.apply')
-      ? ['Vào màn Tổng hợp ngân sách, lập gói trình cấp cao rồi áp dụng chính thức.', 'Nếu số chưa đúng, bấm Mở điều chỉnh ở cuối màn và ghi lý do.']
+      ? ['Vào màn Tổng hợp ngân sách, lập gói trình cấp cao rồi áp dụng chính thức.', 'Nếu số chưa đúng, bấm Mở điều chỉnh ở cột Phê duyệt và ghi lý do.']
       : ['Phiếu đã duyệt. Bạn không cần làm gì, FAD sẽ trình cấp cao và áp dụng.'];
   }
   if (d.status === 'CHO_KY') {
     return d.canUploadSigned
-      ? ['Đính bản đã ký đủ chữ ký bằng nút Ký duyệt bằng bản ký ở cuối màn.']
+      ? ['Đính bản đã ký đủ chữ ký bằng nút Ký duyệt bằng bản ký ở cột Phê duyệt.']
       : ['Phiếu đang chờ bản ký. Bạn không cần làm gì.'];
   }
   if (d.status === 'PENDING') {
-    if (!d.canDecide) return ['Phiếu đang chờ người khác xử lý. Xem tên người phụ trách ở cuối màn.'];
+    if (!d.canDecide) return ['Phiếu đang chờ người khác xử lý. Xem tên người phụ trách ở cột Phê duyệt.'];
     return [
       'Xem tổng tiền, từng dòng, diễn giải và tệp minh chứng.',
       ...(canAdjust ? ['Cần sửa số thì bấm Điều chỉnh số (FAD) ở đầu màn.'] : []),
-      'Đạt: bấm Duyệt (hoặc Đồng ý) ở cuối màn.',
+      'Đạt: bấm Xác nhận phê duyệt (hoặc Đồng ý) ở cột Phê duyệt.',
       'Chưa đạt: ghi Nhận xét rồi bấm Trả lại / Yêu cầu làm rõ.',
     ];
   }

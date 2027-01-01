@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../api';
+import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { exportPlan, linesForPlan } from '../budgetExport';
 import { buildLines, parseText } from '../budgetTemplate';
@@ -16,13 +16,14 @@ import AssignmentPanel from './plan/AssignmentPanel';
 import BudgetFiles from './plan/BudgetFiles';
 import AttachmentsSection from './plan/AttachmentsSection';
 import BudgetReference from './plan/BudgetReference';
+import CompareGrid from './plan/CompareGrid';
 import AuditTrailDrawer from './plan/AuditTrailDrawer';
 import L8AllocationTable from './plan/L8AllocationTable';
 import PlanNext from './plan/PlanNext';
 import RecordInfoSection from './plan/RecordInfoSection';
 import StageStrip from './plan/StageStrip';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
-import { progress } from './plan/flow';
+import { dayTime, progress } from './plan/flow';
 import FilePreviewModal from './plan/FilePreviewModal';
 import { serverFile } from './plan/openFile';
 import PlanForm from './PlanForm';
@@ -50,6 +51,8 @@ export default function PlanDetail() {
   const [adjusting, setAdjusting] = useState(false);
   const [audit, setAudit] = useState(false);
   const closeAudit = useCallback(() => setAudit(false), []);
+  // null: tự chọn theo việc đang làm (đang nhập số thì mở bảng chi tiết).
+  const [tab, setTab] = useState(null);
 
   const load = useCallback(() => {
     api(`/budget-plans/${id}`)
@@ -104,6 +107,10 @@ export default function PlanDetail() {
     currency: l.currency, amount: l.originalAmount, months: l.months, attributes: l.attributes, costName: l.costName,
   });
   const steps = progress(d, route);
+  const divisionName = catalog?.divisions.find((x) => x.code === d.division)?.name || d.division;
+  const entering = editable && catalog && (!restricted || myOpen.length > 0);
+  const editing = entering || (adjusting && canAdjust && catalog);
+  const shownTab = editing ? tab || 'grid' : tab || 'compare';
   const title = `#${d.id} - ${d.year} - ${d.division}`;
   const signedPath = (f) => `/budget-plans/${d.id}/signed-files/${f.id}`;
 
@@ -171,15 +178,34 @@ export default function PlanDetail() {
       {d.stage && <StageStrip stage={d.stage} />}
       <PlanNext d={d} can={can} editable={editable} restricted={restricted} myOpen={myOpen} canAdjust={canAdjust} frozen={frozen} />
 
-      <div className="detail">
-        <WorkflowProgressPanel status={d.status} route={route} steps={steps} onAudit={() => setAudit(true)} />
-        <div className="detail-main">
-          <RecordInfoSection d={d} total={total} route={route} division={catalog?.divisions.find((x) => x.code === d.division)} />
+      <RecordInfoSection d={d} total={total} route={route} division={catalog?.divisions.find((x) => x.code === d.division)} />
+      {catalog && <AssignmentPanel d={d} catalog={catalog} editable={open && !frozen} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
 
-          {catalog && <AssignmentPanel d={d} catalog={catalog} editable={open && !frozen} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
+      <div className={`detail workspace ${editing ? 'editing' : ''}`}>
+        <div className="ws-col ws-left">
+          <h3 className="ws-title">Hồ sơ đính kèm</h3>
+          <AttachmentsSection planId={d.id} files={d.signedFiles}
+            onError={setError}
+            onDropFiles={d.canUploadSigned || d.canApproveImported ? (files) => { setDropped(files); setDialog('upload'); } : null}
+          />
+          {catalog && <BudgetFiles d={d} editable={open && !frozen} codes={[...new Set(formLines.map((l) => l.costCode))]} onError={setError} />}
+        </div>
 
-          {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} />}
+        <div className="ws-col ws-main">
+          <h3 className="ws-title">Bàn làm việc và so sánh</h3>
+          <div className="tabs">
+            {[['compare', 'Bản so sánh'], ['grid', 'Bảng chi tiết (Grid)'], ['history', 'Lịch sử phiên bản']].map(([key, label]) => (
+              <button key={key} type="button" className={shownTab === key ? 'on' : ''} aria-pressed={shownTab === key} onClick={() => setTab(key)}>{label}</button>
+            ))}
+          </div>
 
+          {/* Ẩn thay vì gỡ để không mất số đang nhập khi đổi tab. */}
+          <div hidden={shownTab !== 'compare'}>
+            <CompareGrid d={d} division={divisionName} />
+            {d.versions.length > 0 && <Versions versions={d.versions} lines={d.lines} />}
+          </div>
+          <div hidden={shownTab !== 'grid'}>
+            {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} />}
           {editable && catalog && (!restricted || myOpen.length > 0) ? (
             <div className="card">
               {restricted && <div className="alert warn">Bạn chỉ sửa được phần được giao. Lưu xong, bấm Nộp phần của tôi ở bảng phân công.</div>}
@@ -266,14 +292,27 @@ export default function PlanDetail() {
             <BudgetReference planId={d.id} reference={d.reference} year={d.year} division={d.division} lines={d.lines} />
           )}
 
-          {catalog && <BudgetFiles d={d} editable={open && !frozen} codes={[...new Set(formLines.map((l) => l.costCode))]} onError={setError} />}
+          </div>
+          <div hidden={shownTab !== 'history'}>
+            <section className="card">
+              {!d.versions.length && <p className="muted">Chưa có phiên bản cũ. Phiên bản được lưu khi phiếu bị trả lại hoặc bị điều chỉnh số.</p>}
+              <ul className="version-list">
+                {d.versions.map((v) => (
+                  <li key={v.version}>
+                    <b>{`v${v.version} - ${v.createdBy}`}</b>
+                    <small>{dayTime(v.createdAt)}</small>
+                    <small>{`${money(v.total)} VND`}</small>
+                    {v.reason && <p>{v.reason}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </div>
 
-          <AttachmentsSection planId={d.id} files={d.signedFiles}
-            onError={setError}
-            onDropFiles={d.canUploadSigned || d.canApproveImported ? (files) => { setDropped(files); setDialog('upload'); } : null}
-          />
-          {d.versions.length > 0 && <Versions versions={d.versions} lines={d.lines} />}
-
+        <div className="ws-col ws-right">
+          <h3 className="ws-title">Phê duyệt và tương tác nhanh</h3>
+          <WorkflowProgressPanel status={d.status} route={route} steps={steps} onAudit={() => setAudit(true)} />
           {d.external && (
             <ExternalApproval info={d.external} path={`/budget-plans/${d.id}`}
               onOpen={(f) => void saveFile(`/budget-plans/${d.id}/signed-files/${f.id}`).catch((e) => setError(e.message))}

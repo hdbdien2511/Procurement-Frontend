@@ -33,7 +33,7 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
   const fixedText = fixedAt >= 0 && fixedAt < d.stepIndex ? stepText(d.flow[fixedAt], fixedAt) : 'Người lập (sửa lại phiếu)';
   const kind = d.flow[d.stepIndex]?.kind;
   return (
-    <div className="card pinned action-bar">
+    <div className="card action-bar">
       <div className="action-owner">
         <Owner d={d} route={route} steps={steps} />
         {d.blockedMessage && <p className="neg">{d.blockedMessage}</p>}
@@ -57,7 +57,7 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
       <div className="action-buttons">
         {d.canDecide && (
           <>
-            <button type="button" onClick={() => onDecision('APPROVE', comment || null)}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Duyệt'}</button>
+            <button type="button" className="approve" onClick={async () => { if (await ask(kind === 'CONTROL' ? 'Đồng ý phiếu này và chuyển bước tiếp?' : 'Xác nhận phê duyệt phiếu này?')) onDecision('APPROVE', comment || null); }}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Xác nhận phê duyệt'}</button>
             {canReturn && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment, fixed || returnTo === '' ? null : Number(returnTo))}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
             {d.failActions?.includes('REJECT') && (
               <button type="button" className="danger" onClick={async () => { if (await ask('Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.')) onDecision('REJECT', comment); }}>
@@ -73,7 +73,6 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
           </>
         )}
         {canReopen && <button type="button" className="outline" onClick={onReopen}><Icon name="undo" size={16} />Mở điều chỉnh</button>}
-        <button type="button" className="outline" disabled title="Chưa có chức năng thảo luận trên phiếu"><Icon name="message" size={16} />Thảo luận</button>
         {d.canUploadSigned && <button type="button" className="outline" onClick={() => onDialog('upload')}><Icon name="clip" size={16} />Đính kèm bản ký</button>}
         {d.canApproveImported && <button type="button" className="outline" title="Ngân sách đã được duyệt ngoài hệ thống: đính bản duyệt để chuyển thẳng sang Đã duyệt" onClick={() => onDialog('upload')}><Icon name="clip" size={16} />Đính bản đã duyệt</button>}
       </div>

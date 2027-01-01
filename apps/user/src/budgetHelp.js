@@ -158,7 +158,7 @@ export default {
      ],
      [
       "Duyệt hoặc trả lại",
-      "Kéo xuống cuối màn chi tiết, đọc số và minh chứng, rồi bấm Duyệt hoặc Trả lại / Yêu cầu làm rõ (phải ghi nhận xét)."
+      "Đọc số và minh chứng ở màn chi tiết, rồi ở cột Phê duyệt bấm Xác nhận phê duyệt hoặc Trả lại / Yêu cầu làm rõ (phải ghi nhận xét)."
      ]
     ]
    }
@@ -261,7 +261,7 @@ export default {
      ],
      [
       "Đồng ý",
-      "Ở thanh cuối màn bấm Duyệt (hoặc Đồng ý). Phiếu chuyển sang người ở bước kế tiếp."
+      "Ở cột Phê duyệt bấm Xác nhận phê duyệt (hoặc Đồng ý). Phiếu chuyển sang người ở bước kế tiếp."
      ],
      [
       "Không đồng ý",

@@ -1,7 +1,7 @@
 /* Token theo .claude/skills/design-system.md (Nordic Glacial x Sapphire Monolith). Không viết hex ngoài khối này, trừ minh họa. */
 :root {
   --brand: #0A2463;
-  --bg-canvas: #F4F8FD; --bg-surface: #FFFFFF; --bg-surface-subtle: #F8FBFF;
+  --bg-canvas: #F4F8FD; --bg-surface: #FFFFFF; --bg-surface-subtle: #F8FBFF; --bg-topbar: #EEF4FC;
   --border-default: #DCE9F8; --border-strong: #C2D7F0; --border-input: #7A93B5; --border-dropzone: #B8D0EC;
   --text-primary: #0F2B4C; --text-secondary: #526A85; --text-muted: #829AB1; --text-inverse: #FFFFFF;
   --accent-primary: #1E5EFF; --accent-primary-hover: #1546C7; --accent-primary-active: #113AA8;
@@ -22,7 +22,7 @@
 }
 :root[data-theme='dark'] {
   --brand: #13347A; --disabled-bg: #2A3650; --disabled-ink: #8D9DB6;
-  --bg-canvas: #0B1322; --bg-surface: #141F35; --bg-surface-subtle: #1A2741;
+  --bg-canvas: #0B1322; --bg-surface: #141F35; --bg-surface-subtle: #1A2741; --bg-topbar: #1A2741;
   --border-default: #253350; --border-strong: #34456A; --border-input: #5F79A8; --border-dropzone: #34456A;
   --text-primary: #E6EDF7; --text-secondary: #B6C3D8; --text-muted: #8D9DB6;
   --accent-soft-bg: #1C2A45; --accent-secondary: #8EC0F5; --link: #8EC0F5; --focus-ring: rgba(30, 94, 255, .35);

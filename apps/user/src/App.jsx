@@ -219,7 +219,7 @@ export default function App() {
   const dashboard = all['Ngân sách']?.filter(([path]) => path === '/dashboard') || [];
   const tabs = [
     ['Tổng quan', [['Tổng quan', dashboard]]],
-    ['Ngân sách', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')]]],
+    ['Ngân sách (QT-02)', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')]]],
     ['Chi tiêu', [['Theo dõi chi tiêu', all['Theo dõi chi tiêu']]]],
     ['Nhà cung cấp', [['Nhà cung cấp', all['Nhà cung cấp']]]],
     ['Rà soát hồ sơ', [['Rà soát hồ sơ', all['Rà soát hồ sơ']]]],
@@ -227,7 +227,12 @@ export default function App() {
     ['Hệ thống', [['Hệ thống', all['Hệ thống']]]],
   ]
     .map(([name, groups]) => ({ name, groups: groups.filter(([, list]) => list?.length) }))
-    .filter((t) => t.groups.length);
+    .filter((t) => t.groups.length)
+    // Số việc đang chờ của tab: cộng các mục trên chuông thuộc đường dẫn trong tab.
+    .map((t) => {
+      const paths = new Set(t.groups.flatMap(([, list]) => list.map(([path]) => path)));
+      return { ...t, badge: todo.reduce((sum, [path, , n]) => sum + (paths.has(path) ? n : 0), 0) };
+    });
 
   const tab = tabs.find((t) => t.groups.some(([, list]) => list.some(([path]) => path === match?.[0])));
   const crumb = !isDetail && (
