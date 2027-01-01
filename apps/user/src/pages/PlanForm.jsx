@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { readAmount, showAmount, CURRENCY_DECIMALS } from '../amount';
 import { money } from '../api';
 import { MONTHS, buildLines, lineTotal, parseText } from '../budgetTemplate';
 import { Icon } from '../icons';
@@ -7,11 +8,16 @@ import { readXlsx } from '../xlsx';
 import { downloadTemplate } from './Import';
 import { ask } from '../dialog';
 
-export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice, comparison, allowed, extra }) {
+export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice, comparison, allowed, extra, onDirty }) {
   const [v, setV] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState([]);
+  const dirty = JSON.stringify(v) !== JSON.stringify(initial);
+  useEffect(() => {
+    onDirty?.(dirty);
+    return () => onDirty?.(false);
+  }, [dirty]);
 
   // Mã ngừng dùng chỉ còn hiện ở dòng đang chọn nó, để người lập thấy và đổi.
   const options = (list, current) => list.filter((c) => c.active || c.code === current);
@@ -86,15 +92,27 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
     setError('');
     setBusy(true);
     try {
-      await onSubmit({
+      return await onSubmit({
         ...v,
         lines: v.lines.map((l) => ({ ...l, amount: Number(l.amount), months: l.months ? l.months.map((m) => Number(m) || 0) : null })),
-      });
+      }) !== false;
     } catch (e) {
       setError(e.message);
+      return false;
     } finally {
       setBusy(false);
     }
+  };
+
+  const invalid = (!allowed && v.lines.length === 0) || v.lines.some((l) => !(Number(l.amount) > 0));
+  // Hành động đi sau (gửi duyệt) phải lưu số đang sửa trước, để không gửi đi số cũ.
+  const saveIfDirty = async () => {
+    if (!dirty) return true;
+    if (invalid) {
+      setError('Đang có thay đổi chưa lưu và chưa hợp lệ: mỗi dòng cần số tiền lớn hơn 0.');
+      return false;
+    }
+    return submit();
   };
 
   const divisionOptions = options(catalog.divisions, v.division).filter((d) => divisions.length === 0 || divisions.includes(d.code));
@@ -157,7 +175,10 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
                     {options(catalog.currencies, l.currency).map((c) => <option key={c.code}>{c.code}</option>)}
                   </select>
                 </td>
-                <td className="num"><input aria-label="Số tiền" type="number" min={0} value={l.amount} readOnly={Boolean(l.months)} onChange={(e) => setLine(i, { amount: e.target.value })} /></td>
+                <td className="num"><input aria-label="Số tiền" inputMode="decimal" className="money" value={showAmount(String(l.amount))} readOnly={Boolean(l.months)} onChange={(e) => {
+                  const next = readAmount(e.target.value, CURRENCY_DECIMALS[l.currency || 'VND'] ?? 2);
+                  if (next !== null) setLine(i, { amount: next });
+                }} /></td>
                 <td className="num">{money(inVnd(l))}</td>
                 <td><button type="button" className="danger" onClick={() => setV({ ...v, lines: v.lines.filter((_, idx) => idx !== i) })} aria-label="Xóa dòng">✕</button></td>
               </tr>
@@ -200,8 +221,9 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       <div className="form-actions pinned">
         {error && <div className="alert error">{error}</div>}
         <button type="button" className="outline" onClick={() => addLine()}>+ Thêm dòng</button>
-        <button type="button" disabled={busy || (!allowed && v.lines.length === 0) || v.lines.some((l) => !(Number(l.amount) > 0))} data-why="Thêm ít nhất một dòng, mỗi dòng có số tiền lớn hơn 0." onClick={() => void submit()}>{submitLabel}</button>
-        {actions}
+        <button type="button" disabled={busy || invalid} data-why="Thêm ít nhất một dòng, mỗi dòng có số tiền lớn hơn 0." onClick={() => void submit()}>{submitLabel}</button>
+        {dirty && <span className="muted">Có thay đổi chưa lưu.</span>}
+        {typeof actions === 'function' ? actions(saveIfDirty) : actions}
       </div>
     </>
   );

@@ -60,6 +60,7 @@ export default function PlanDetail() {
   }, [id]);
   useEffect(load, [load]);
 
+  const [unsaved, setUnsaved] = useState(false);
   const act = async (path, body) => {
     setError('');
     setMsg('');
@@ -174,7 +175,7 @@ export default function PlanDetail() {
         <div className="detail-main">
           <RecordInfoSection d={d} total={total} route={route} division={catalog?.divisions.find((x) => x.code === d.division)} />
 
-          {catalog && <AssignmentPanel d={d} catalog={catalog} editable={open && !frozen} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
+          {catalog && <AssignmentPanel unsaved={unsaved} d={d} catalog={catalog} editable={open && !frozen} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
 
           {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} />}
 
@@ -194,6 +195,7 @@ export default function PlanDetail() {
                 divisions={[]}
                 lockHeader
                 submitLabel="Lưu thay đổi"
+                onDirty={setUnsaved}
                 initial={{
                   year: d.year,
                   division: d.division,
@@ -202,7 +204,7 @@ export default function PlanDetail() {
                 }}
                 onSubmit={async (v) => {
                   const reason = await lockReason();
-                  if (reason === null) return;
+                  if (reason === null) return false;
                   await api(`/budget-plans/${id}`, {
                     method: 'PUT',
                     body: { reason, note: v.note || null, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
@@ -210,9 +212,9 @@ export default function PlanDetail() {
                   setMsg('Đã lưu.');
                   load();
                 }}
-                actions={restricted || !can('budget_plan.edit') ? null : (
+                actions={restricted || !can('budget_plan.edit') ? null : (saveFirst) => (
                   <>
-                    {!d.fadDraft && <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>}
+                    {!d.fadDraft && <button onClick={async () => { if (await saveFirst()) { load(); setConfirming(true); } }}>Gửi duyệt</button>}
                     <button
                       className="danger"
                       onClick={async () => {

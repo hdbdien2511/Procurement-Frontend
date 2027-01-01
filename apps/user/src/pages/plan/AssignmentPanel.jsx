@@ -8,7 +8,7 @@ import { ask, askText } from '../../dialog';
 const vnDate = (s) => (s ? s.split('-').reverse().join('/') : '-');
 
 // Giao Main Item / mã chi phí cho chuyên viên, theo dõi ai đã nộp phần mình.
-export default function AssignmentPanel({ d, catalog, editable, onDone, onError }) {
+export default function AssignmentPanel({ d, catalog, editable, unsaved, onDone, onError }) {
   const { user, can } = useAuth();
   const manage = editable && can('budget_plan.assign');
   const [people, setPeople] = useState([]);
@@ -87,7 +87,7 @@ export default function AssignmentPanel({ d, catalog, editable, onDone, onError 
                 <td>{a.submittedAt ? <span className="badge APPROVED">{`Đã nộp ${dayTime(a.submittedAt)}`}</span> : <span className="badge DRAFT">Đang lập</span>}</td>
                 <td>
                   {editable && a.userId === user.id && !a.submittedAt && (
-                    <button type="button" disabled={busy} data-why="Đang xử lý." onClick={() => void run(`/${a.id}/submit`, { method: 'POST', body: {} }, 'Đã nộp phần của bạn.')}>Nộp phần của tôi</button>
+                    <button type="button" disabled={busy || unsaved} data-why={unsaved ? 'Bấm Lưu thay đổi trước khi nộp.' : 'Đang xử lý.'} onClick={() => void run(`/${a.id}/submit`, { method: 'POST', body: {} }, 'Đã nộp phần của bạn.')}>Nộp phần của tôi</button>
                   )}
                   {manage && a.submittedAt && <button type="button" className="outline" onClick={() => giveBack(a)}>Trả lại</button>}
                   {manage && (
