@@ -57,8 +57,8 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
       <div className="action-buttons">
         {d.canDecide && (
           <>
-            <button type="button" className="approve" onClick={async () => { if (await ask(kind === 'CONTROL' ? 'Đồng ý phiếu này và chuyển bước tiếp?' : 'Xác nhận phê duyệt phiếu này?')) onDecision('APPROVE', comment || null); }}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đồng ý' : 'Xác nhận phê duyệt'}</button>
-            {canReturn && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment, fixed || returnTo === '' ? null : Number(returnTo))}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>}
+            <button type="button" className="approve" onClick={async () => { if (await ask(kind === 'CONTROL' ? 'Xác nhận đạt phiếu này và chuyển bước tiếp?' : 'Xác nhận phê duyệt phiếu này?')) onDecision('APPROVE', comment || null); }}><Icon name="check" size={16} />{kind === 'CONTROL' ? 'Đạt' : 'Xác nhận phê duyệt'}</button>
+            {canReturn && <button type="button" className="outline" onClick={() => onDecision('RETURN', comment, fixed || returnTo === '' ? null : Number(returnTo))}><Icon name="undo" size={16} />Trả lại / Yêu cầu bổ sung</button>}
             {d.failActions?.includes('REJECT') && (
               <button type="button" className="danger" onClick={async () => { if (await ask('Từ chối phiếu này? Phiếu kết thúc, không sửa lại được.')) onDecision('REJECT', comment); }}>
                 <Icon name="close" size={16} />Từ chối
@@ -69,7 +69,7 @@ export default function ApprovalActionBar({ d, route, steps, canReopen, onDecisi
         {d.canUploadSigned && (
           <>
             <button type="button" onClick={() => onDialog('upload')}><Icon name="pencil" size={16} />Ký duyệt bằng bản ký</button>
-            <button type="button" className="outline" onClick={() => onDialog('confirm')}><Icon name="undo" size={16} />Trả lại / Yêu cầu làm rõ</button>
+            <button type="button" className="outline" onClick={() => onDialog('confirm')}><Icon name="undo" size={16} />Trả lại / Yêu cầu bổ sung</button>
           </>
         )}
         {canReopen && <button type="button" className="outline" onClick={onReopen}><Icon name="undo" size={16} />Mở điều chỉnh</button>}

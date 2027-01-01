@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ACTUAL_HEADERS, buildActuals } from '../actualsTemplate';
 import { api, money } from '../api';
 import { parseText } from '../budgetTemplate';
@@ -11,6 +11,7 @@ import { CycleBadge } from '../status';
 import { Alerts, Modal, PageHead, Req, Skeleton, downloadCsv } from '../ui';
 import { readXlsx } from '../xlsx';
 import CycleFiles from './plan/CycleFiles';
+import DeadlineCard from './plan/DeadlineCard';
 import PublishCycleModal from './plan/PublishCycleModal';
 
 const DEADLINES = [
@@ -200,7 +201,6 @@ function CycleTasks({ cycle, divisions, onEdit, onActuals, onPublish, onLock }) 
       detail: (
         <>
           <p>{due ? `Phòng ban nộp trước ${vnDate(due)}.` : 'Chưa đặt hạn Phòng ban nộp.'} {`Lệch quá ${cycle.variancePct}% so với thực chi thì phải giải trình.`}</p>
-          <p className="muted">{DEADLINES.slice(1).map(([key, label]) => <span key={key}><span>{label}</span>{`: ${vnDate(cycle.deadlines[key])}. `}</span>)}</p>
         </>
       ),
       actions: !closed && <button type="button" className={look(1)} onClick={onEdit}>Sửa hạn và ngưỡng</button>,
@@ -275,6 +275,21 @@ export default function BudgetCycles() {
   const [filesOf, setFilesOf] = useState(null);
   const closeFiles = useCallback(() => setFilesOf(null), []);
 
+  // Nút ở màn Tổng quan kỳ mở thẳng đúng việc: ?year=2027&do=edit|actuals|publish.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const todo = params.get('do');
+    if (!todo || !cycles) return;
+    const wanted = cycles.find((c) => String(c.year) === params.get('year'));
+    if (wanted && wanted.status !== 'CLOSED') {
+      setYear(wanted.year);
+      if (todo === 'edit') setEditing({ cycle: wanted });
+      if (todo === 'actuals') setActualsYear(wanted.year - 1);
+      if (todo === 'publish') setPublishing(wanted.id);
+    }
+    setParams({}, { replace: true });
+  }, [cycles, params]);
+
   const load = useCallback(() => {
     api('/budget-cycles').then(setCycles).catch((e) => setError(e.message));
   }, []);
@@ -332,6 +347,7 @@ export default function BudgetCycles() {
               {cycles.map((c) => <button key={c.id} type="button" className={c.id === cycle.id ? 'on' : ''} onClick={() => { setYear(c.year); setMsg(''); setError(''); }}>{`Năm ${c.year}`}</button>)}
             </div>
           )}
+          <div className="overview-grid">
           <div className="card">
             <h3>{`Kỳ ngân sách ${cycle.year}`} <CycleBadge status={cycle.status} /></h3>
             <div className="head-actions">
@@ -352,6 +368,8 @@ export default function BudgetCycles() {
                 onLock={() => void lock(cycle)}
               />
             )}
+          </div>
+          <aside><DeadlineCard cycle={cycle} /></aside>
           </div>
         </>
       )}

@@ -158,7 +158,7 @@ export default {
      ],
      [
       "Duyệt hoặc trả lại",
-      "Đọc số và minh chứng ở màn chi tiết, rồi ở cột Phê duyệt bấm Xác nhận phê duyệt hoặc Trả lại / Yêu cầu làm rõ (phải ghi nhận xét)."
+      "Đọc số và minh chứng ở màn chi tiết, rồi ở cột Phê duyệt bấm Xác nhận phê duyệt hoặc Trả lại / Yêu cầu bổ sung (phải ghi nhận xét)."
      ]
     ]
    }
@@ -261,11 +261,11 @@ export default {
      ],
      [
       "Đồng ý",
-      "Ở cột Phê duyệt bấm Xác nhận phê duyệt (hoặc Đồng ý). Phiếu chuyển sang người ở bước kế tiếp."
+      "Ở cột Phê duyệt bấm Xác nhận phê duyệt (hoặc Đạt). Phiếu chuyển sang người ở bước kế tiếp."
      ],
      [
       "Không đồng ý",
-      "Ghi Nhận xét, chọn Khi trả lại chuyển về ai (nếu được chọn), bấm Trả lại / Yêu cầu làm rõ. Từ chối (nếu có) kết thúc phiếu, không sửa lại được."
+      "Ghi Nhận xét, chọn Khi trả lại chuyển về ai (nếu được chọn), bấm Trả lại / Yêu cầu bổ sung. Từ chối (nếu có) kết thúc phiếu, không sửa lại được."
      ]
     ]
    },

@@ -3,7 +3,9 @@ import { api, money } from '../../api';
 import { useAuth } from '../../auth';
 import { Icon } from '../../icons';
 import { encodeFiles, saveFile } from '../../review';
+import DocumentBox from './DocumentBox';
 import { dayTime } from './flow';
+import { serverFile } from './openFile';
 
 const CATEGORY = { TEMPLATE: 'Mẫu phát hành', EVIDENCE: 'Minh chứng' };
 const size = (n) => `${money(Math.max(1, Math.round(n / 1024)))} KB`;
@@ -35,10 +37,24 @@ export default function BudgetFiles({ d, codes, editable, onError }) {
     }
   };
 
+  const canUpload = editable && can('budget_plan.edit');
+  // Xếp theo loại để các tệp cùng nhóm nằm liền nhau.
+  const rows = [...files].sort((a, b) => a.category.localeCompare(b.category)).map((f) => {
+    const url = `/budget-attachments/${f.id}/download`;
+    return {
+      id: f.id,
+      name: f.name,
+      group: CATEGORY[f.category] || f.category,
+      info: <>{size(f.size)} · {`v${f.version}`} · {f.costCode || 'Cả phiếu'}</>,
+      by: <>{f.uploadedByName} · {dayTime(f.uploadedAt)}</>,
+      load: serverFile(url),
+      onDownload: () => saveFile(url).catch((e) => onError(e.message)),
+    };
+  });
+
   return (
-    <div className="card">
-      <h3>{`Minh chứng và mẫu của kỳ (${files.length})`}</h3>
-      {editable && can('budget_plan.edit') && (
+    <DocumentBox title={`Minh chứng và mẫu của kỳ (${files.length})`} files={rows} onDropFiles={canUpload ? upload : null}>
+      {canUpload && (
         <div className="head-actions">
           <select aria-label="Mã chi phí của tệp" value={costCode} onChange={(e) => setCostCode(e.target.value)}>
             <option value="">Cả phiếu</option>
@@ -50,23 +66,6 @@ export default function BudgetFiles({ d, codes, editable, onError }) {
           <input ref={picker} type="file" multiple accept=".docx,.xlsx,.pdf,.msg" hidden onChange={(e) => { void upload([...e.target.files]); e.target.value = ''; }} />
         </div>
       )}
-      <table>
-        <thead><tr><th>Tệp</th><th>Loại</th><th>Mã chi phí</th><th className="num">Phiên bản</th><th>Người tải lên</th><th className="num">Dung lượng</th><th /></tr></thead>
-        <tbody>
-          {files.map((f) => (
-            <tr key={f.id}>
-              <td>{f.name}</td>
-              <td>{CATEGORY[f.category] || f.category}</td>
-              <td>{f.costCode || '-'}</td>
-              <td className="num">{f.version}</td>
-              <td>{f.uploadedByName}<br /><small className="muted">{dayTime(f.uploadedAt)}</small></td>
-              <td className="num">{size(f.size)}</td>
-              <td><button type="button" className="outline" onClick={() => saveFile(`/budget-attachments/${f.id}/download`).catch((e) => onError(e.message))}>Tải về</button></td>
-            </tr>
-          ))}
-          {!files.length && <tr><td colSpan="7" className="empty">Chưa có tệp nào.</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    </DocumentBox>
   );
 }

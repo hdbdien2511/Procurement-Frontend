@@ -61,7 +61,7 @@ export default {
       ['table', 'eye', 'Xem đủ cột'],
       ['card', 'pencil', 'Điều chỉnh số (FAD)'],
       ['side', 'check', 'Xác nhận phê duyệt'],
-      ['side', 'undo', 'Trả lại / Yêu cầu làm rõ'],
+      ['side', 'undo', 'Trả lại / Yêu cầu bổ sung'],
     ],
     fad: [
       ['table', 'list', 'Tổng hợp ngân sách'],

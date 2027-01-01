@@ -113,10 +113,11 @@ export function GuideButton({ route, allowed = [] }) {
   const help = HELP[shown];
   return (
     <>
-      <button type="button" className="outline" onClick={() => setOpen(true)}><Icon name="file" size={16} /> Xem hướng dẫn</button>
+      <button type="button" className="outline" onClick={() => setOpen(true)}><Icon name="help" size={16} /> Hướng dẫn nhanh</button>
       {open && help && (
-        <Modal wide title={route ? help.title : 'Hướng dẫn quy trình ngân sách'} onClose={() => setOpen(false)}>
+        <Modal drawer title={route ? help.title : 'Hướng dẫn quy trình ngân sách'} onClose={() => setOpen(false)}>
           <div className="guide">
+            {!route && <ProcessSteps allowed={allowed} />}
             {!route && (
               <div className="shot-topics" role="group" aria-label="Chọn màn cần hướng dẫn">
                 {topics.map((path) => (
@@ -138,6 +139,7 @@ export function GuideButton({ route, allowed = [] }) {
 
 export default function BudgetGuide({ path }) {
   const route = routeOf(path);
-  if (!GUIDED.includes(route) || !HELP[route]) return null;
+  // Màn chi tiết phiếu đặt nút cạnh tiêu đề, để Flowbar nằm sát thanh trên.
+  if (route === '/plans/:id' || !GUIDED.includes(route) || !HELP[route]) return null;
   return <div className="guide-show"><GuideButton key={route} route={route} /></div>;
 }

@@ -16,18 +16,18 @@ import AssignmentPanel from './plan/AssignmentPanel';
 import BudgetFiles from './plan/BudgetFiles';
 import AttachmentsSection from './plan/AttachmentsSection';
 import BudgetReference from './plan/BudgetReference';
-import CompareGrid from './plan/CompareGrid';
 import AuditTrailDrawer from './plan/AuditTrailDrawer';
 import L8AllocationTable from './plan/L8AllocationTable';
 import PlanNext from './plan/PlanNext';
 import RecordInfoSection from './plan/RecordInfoSection';
 import StageStrip from './plan/StageStrip';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
-import { dayTime, progress } from './plan/flow';
+import WorkspaceDiffAndGrid from './plan/WorkspaceDiffAndGrid';
+import { progress } from './plan/flow';
 import FilePreviewModal from './plan/FilePreviewModal';
 import { serverFile } from './plan/openFile';
 import PlanForm from './PlanForm';
-import Versions from './Versions';
+import { GuideButton } from './BudgetGuide';
 import { Modal, Skeleton } from '../ui';
 import { notify } from '../notify';
 import { ask, askText } from '../dialog';
@@ -134,6 +134,7 @@ export default function PlanDetail() {
 
   return (
     <>
+      {d.stage && <StageStrip stage={d.stage} />}
       <nav className="crumbs" aria-label="Đường dẫn">
         <Link to="/plans">Lập và duyệt phiếu</Link><span aria-hidden="true">/</span><span>{`Chi tiết phiếu ${title}`}</span>
       </nav>
@@ -143,6 +144,7 @@ export default function PlanDetail() {
           <small>{`Hồ sơ dự toán ngân sách năm ${d.year}, đơn vị ${catalog?.divisions.find((x) => x.code === d.division)?.name || d.division}`}</small>
         </div>
         <div className="head-actions">
+          <GuideButton route="/plans/:id" />
           {can('record.cancel') && ['DRAFT', 'PENDING', 'RETURNED', 'CHO_KY'].includes(d.status) && (
             <button
               type="button"
@@ -175,10 +177,8 @@ export default function PlanDetail() {
         <div className="alert warn">{d.canEditLocked ? 'Kỳ đã khóa. Bạn vẫn sửa được, mỗi lần lưu phải nhập lý do và số cũ được giữ ở lịch sử phiên bản.' : 'Kỳ ngân sách đã khóa. Chỉ Quản trị mua sắm hoặc FAD sửa được.'}</div>
       )}
       {d.scoped && <div className="alert warn">Bạn đang xem phần được giao. Tổng tiền và các dòng dưới đây chỉ gồm phần đó.</div>}
-      {d.stage && <StageStrip stage={d.stage} />}
       <PlanNext d={d} can={can} editable={editable} restricted={restricted} myOpen={myOpen} canAdjust={canAdjust} frozen={frozen} />
 
-      <RecordInfoSection d={d} total={total} route={route} division={catalog?.divisions.find((x) => x.code === d.division)} />
       {catalog && <AssignmentPanel d={d} catalog={catalog} editable={open && !frozen} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
 
       <div className={`detail workspace ${editing ? 'editing' : ''}`}>
@@ -191,21 +191,8 @@ export default function PlanDetail() {
           {catalog && <BudgetFiles d={d} editable={open && !frozen} codes={[...new Set(formLines.map((l) => l.costCode))]} onError={setError} />}
         </div>
 
-        <div className="ws-col ws-main">
-          <h3 className="ws-title">Bàn làm việc và so sánh</h3>
-          <div className="tabs">
-            {[['compare', 'Bản so sánh'], ['grid', 'Bảng chi tiết (Grid)'], ['history', 'Lịch sử phiên bản']].map(([key, label]) => (
-              <button key={key} type="button" className={shownTab === key ? 'on' : ''} aria-pressed={shownTab === key} onClick={() => setTab(key)}>{label}</button>
-            ))}
-          </div>
-
-          {/* Ẩn thay vì gỡ để không mất số đang nhập khi đổi tab. */}
-          <div hidden={shownTab !== 'compare'}>
-            <CompareGrid d={d} division={divisionName} />
-            {d.versions.length > 0 && <Versions versions={d.versions} lines={d.lines} />}
-          </div>
-          <div hidden={shownTab !== 'grid'}>
-            {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} />}
+        <WorkspaceDiffAndGrid d={d} division={divisionName} shown={shownTab} onTab={setTab}>
+          {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} />}
           {editable && catalog && (!restricted || myOpen.length > 0) ? (
             <div className="card">
               {restricted && <div className="alert warn">Bạn chỉ sửa được phần được giao. Lưu xong, bấm Nộp phần của tôi ở bảng phân công.</div>}
@@ -292,27 +279,12 @@ export default function PlanDetail() {
             <BudgetReference planId={d.id} reference={d.reference} year={d.year} division={d.division} lines={d.lines} />
           )}
 
-          </div>
-          <div hidden={shownTab !== 'history'}>
-            <section className="card">
-              {!d.versions.length && <p className="muted">Chưa có phiên bản cũ. Phiên bản được lưu khi phiếu bị trả lại hoặc bị điều chỉnh số.</p>}
-              <ul className="version-list">
-                {d.versions.map((v) => (
-                  <li key={v.version}>
-                    <b>{`v${v.version} - ${v.createdBy}`}</b>
-                    <small>{dayTime(v.createdAt)}</small>
-                    <small>{`${money(v.total)} VND`}</small>
-                    {v.reason && <p>{v.reason}</p>}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-        </div>
+        </WorkspaceDiffAndGrid>
 
         <div className="ws-col ws-right">
           <h3 className="ws-title">Phê duyệt và tương tác nhanh</h3>
-          <WorkflowProgressPanel status={d.status} route={route} steps={steps} onAudit={() => setAudit(true)} />
+          <RecordInfoSection d={d} total={total} route={route} division={catalog?.divisions.find((x) => x.code === d.division)} />
+          <WorkflowProgressPanel status={d.status} route={route} steps={steps} />
           {d.external && (
             <ExternalApproval info={d.external} path={`/budget-plans/${d.id}`}
               onOpen={(f) => void saveFile(`/budget-plans/${d.id}/signed-files/${f.id}`).catch((e) => setError(e.message))}
@@ -334,6 +306,7 @@ export default function PlanDetail() {
               onDialog={setDialog}
             />
           )}
+          <button type="button" className="link-btn audit-link" onClick={() => setAudit(true)}>Xem lịch sử chi tiết (Audit Trail) →</button>
         </div>
       </div>
 

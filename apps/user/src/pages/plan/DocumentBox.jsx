@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useState } from 'react';
 import { Icon } from '../../icons';
+import RowMenu from '../../RowMenu';
 import { Alerts } from '../../ui';
 import FilePreviewModal, { canPreview } from './FilePreviewModal';
 import { openPreviewTab } from './openPreview';
@@ -10,7 +11,7 @@ const hasFiles = (e) => e.dataTransfer.types.includes('Files');
 // files: { id, name, info, by, badges, load, onDownload, onRemove, onEditWord, onCompare, group, move: { label, run } }.
 // Các tệp cùng group nằm liền nhau, có dòng tiêu đề nhóm.
 // onDropFiles: bỏ trống khi người dùng không được thêm tệp.
-export default function DocumentBox({ title, files, onAdd, onDropFiles }) {
+export default function DocumentBox({ title, files, onAdd, onDropFiles, children }) {
   const [query, setQuery] = useState('');
   const [viewing, setViewing] = useState(null);
   const [dragging, setDragging] = useState(false);
@@ -49,6 +50,7 @@ export default function DocumentBox({ title, files, onAdd, onDropFiles }) {
         </label>
         {onAdd && <button type="button" onClick={onAdd}><Icon name="plus" size={16} />Thêm tài liệu</button>}
       </div>
+      {children}
       <Alerts error={error} />
       {onDropFiles && <p className="docbox-hint"><Icon name="upload" size={16} /><span>Kéo thả tệp vào khung này để tải lên.</span></p>}
       <ul className="docbox-list">
@@ -56,6 +58,13 @@ export default function DocumentBox({ title, files, onAdd, onDropFiles }) {
         {shown.map((f, index) => {
           const ext = extension(f.name);
           const viewable = canPreview(f.name);
+          const more = [
+            viewable && { label: 'Mở tab mới', run: () => openPreviewTab(f.name, f.load).catch((e) => setError(e.message)) },
+            f.onCompare && { label: 'So sánh', run: f.onCompare },
+            { label: 'Tải về', run: f.onDownload },
+            f.move && { label: f.move.label, run: f.move.run },
+            f.onRemove && { label: 'Xóa', run: f.onRemove, danger: true },
+          ].filter(Boolean);
           return (
             <Fragment key={f.id}>
             {f.group && f.group !== shown[index - 1]?.group && <li className="doc-group">{f.group}</li>}
@@ -70,15 +79,11 @@ export default function DocumentBox({ title, files, onAdd, onDropFiles }) {
                 {f.badges && <span className="file-badges">{f.badges}</span>}
               </div>
               <span className="doc-actions">
-                {viewable && <button type="button" className="outline" onClick={() => setViewing(f)}><Icon name="eye" size={16} />Xem nhanh</button>}
-                {viewable && <button type="button" className="outline" onClick={() => openPreviewTab(f.name, f.load).catch((e) => setError(e.message))}><Icon name="external" size={16} />Mở tab mới</button>}
+                {viewable && <button type="button" className="outline" onClick={() => setViewing(f)}><Icon name="eye" size={16} />Xem</button>}
                 {f.onEditWord && (
                   <button type="button" className="outline" onClick={f.onEditWord}><Icon name="pencil" size={16} />{ext === 'xlsx' ? 'Sửa bằng Excel' : 'Sửa bằng Word'}</button>
                 )}
-                {f.onCompare && <button type="button" className="outline" onClick={f.onCompare}><Icon name="swap" size={16} />So sánh</button>}
-                <button type="button" className="outline" onClick={f.onDownload}><Icon name="download" size={16} />Tải về</button>
-                {f.move && <button type="button" className="outline" onClick={f.move.run}><Icon name="swap" size={16} />{f.move.label}</button>}
-                {f.onRemove && <button type="button" className="danger" onClick={f.onRemove}><Icon name="trash" size={16} />Xóa</button>}
+                <RowMenu items={more} label={`Thao tác khác với ${f.name}`} />
               </span>
             </li>
             </Fragment>

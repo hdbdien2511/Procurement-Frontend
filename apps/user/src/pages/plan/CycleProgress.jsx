@@ -3,20 +3,14 @@ import { Link } from 'react-router-dom';
 import { api, money } from '../../api';
 import { Badge, CycleBadge } from '../../status';
 import { Skeleton } from '../../ui';
+import { Icon } from '../../icons';
+import DeadlineCard from './DeadlineCard';
 import { LEVEL_LABEL } from './PackagePanel';
 
-const DEADLINES = [
-  ['departmentSubmit', 'Phòng ban nộp'],
-  ['fadReview', 'FAD rà soát'],
-  ['groupApproval', 'Khối duyệt'],
-  ['seniorApproval', 'Phê duyệt cấp cao'],
-];
 const day = (s) => s.split('-').reverse().join('/');
 
 const change = (v) => (v === null ? '-' : `${v > 0 ? '+' : ''}${v.toLocaleString('vi-VN')}%`);
 const stat = (label, value, note, bad) => <div className="card kpi"><small>{label}</small><h2 className={bad ? 'bad' : ''}>{value}</h2><small>{note}</small></div>;
-// Còn từ 7 ngày trở xuống.
-const soon = (date, today) => date >= today && (Date.parse(date) - Date.parse(today)) / 86400000 <= 7;
 
 function Changes({ title, rows }) {
   return (
@@ -148,8 +142,39 @@ function SeniorView({ d }) {
   );
 }
 
+// Kỳ chưa có phiếu nào: thay hàng thẻ số 0 bằng các việc khởi tạo. Chỉ việc kế tiếp có nút nổi.
+function StartTasks({ cycle, canManage }) {
+  if (cycle.status === 'CLOSED') return <p className="empty">Kỳ đã khóa, không có phiếu nào.</p>;
+  const due = cycle.deadlines.departmentSubmit;
+  const actuals = cycle.previousActualDivisions > 0;
+  const tasks = [
+    ['edit', 'Đặt hạn nộp và ngưỡng giải trình', Boolean(due), due ? `Phòng ban nộp trước ${day(due)}.` : 'Chưa đặt hạn Phòng ban nộp.', 'Sửa hạn & ngưỡng'],
+    ['actuals', 'Nạp thực chi năm trước làm số so sánh', actuals, actuals ? 'Đã có thực chi năm trước.' : 'Chưa có thực chi năm trước. Vẫn phát hành được, nhưng phiếu không có số để so sánh.', 'Nạp thực chi Excel'],
+    ['publish', 'Phát hành cho Phòng ban lập dự toán', false, 'Chưa có phiếu nào trong kỳ này.', 'Phát hành kỳ'],
+  ];
+  const next = tasks.findIndex((t) => !t[2]);
+  return (
+    <ol className="task-list">
+      {tasks.map(([key, title, done, detail, label], i) => (
+        <li key={key} className={i === next ? 'is-current' : done ? 'is-done' : ''} aria-current={i === next ? 'step' : undefined}>
+          <b aria-hidden="true">{done ? <Icon name="check" size={14} /> : i + 1}</b>
+          <div className="task-text">
+            <h4>{title}{i === next && <span className="badge IN_PROGRESS">Việc cần làm</span>}</h4>
+            <p>{detail}</p>
+          </div>
+          {canManage && (
+            <div className="task-actions">
+              <Link className={`btn ${i === next ? '' : 'outline'}`} to={`/budget-cycles?year=${cycle.year}&do=${key}`}>{label}</Link>
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 // Tổng quan kỳ ngân sách theo vai trò, trong phạm vi người xem.
-export default function CycleProgress() {
+export default function CycleProgress({ canManage }) {
   const [cycles, setCycles] = useState([]);
   const [year, setYear] = useState(null);
   const [d, setD] = useState(null);
@@ -177,8 +202,11 @@ export default function CycleProgress() {
   const views = d.views || ['VIEWER'];
   const current = views.includes(view) ? view : views[0];
   const f = d.figures;
+  const cycle = cycles.find((c) => c.year === year);
+  const noPlans = !f?.rows?.length;
 
   return (
+    <div className="overview-grid">
     <div className="card">
       <h3>{`Tổng quan kỳ ngân sách ${year}`} {d.cycle && <CycleBadge status={d.cycle.status} />}</h3>
       <div className="head-actions">
@@ -192,23 +220,11 @@ export default function CycleProgress() {
           {views.map((v) => <button key={v} type="button" className={v === current ? 'on' : ''} onClick={() => setView(v)}>{VIEW_LABEL[v]}</button>)}
         </div>
       )}
-      <p className="muted">
-        {DEADLINES.filter(([k]) => d.cycle?.deadlines[k]).map(([k, label]) => (
-          <span key={k} className={d.cycle.status === 'OPEN' && d.cycle.deadlines[k] < today ? 'neg' : ''}>
-            {d.cycle.status === 'OPEN' && soon(d.cycle.deadlines[k], today) && <b>Sắp đến hạn: </b>}
-            <span>{label}</span>{`: ${day(d.cycle.deadlines[k])} · `}
-          </span>
-        ))}
-      </p>
-      {d.mine.length > 0 && (
-        <div className="alert warn">
-          <b>Chờ bạn: </b>
-          {d.mine.map((p) => <span key={p.id}><Link to={`/plans/${p.id}`}>{`#${p.id} ${p.division}`}</Link>{'  '}</span>)}
-        </div>
-      )}
       {current === 'DELEGATE' && <DelegateView d={d} today={today} />}
       {current === 'SENIOR' && <SeniorView d={d} />}
-      {current === 'FAD' && (
+      {noPlans && current === 'FAD' && cycle && <StartTasks cycle={cycle} canManage={canManage} />}
+      {noPlans && ['LEADER', 'DIRECTOR', 'VIEWER'].includes(current) && <p className="empty">Chưa có phiếu nào trong kỳ này.</p>}
+      {!noPlans && current === 'FAD' && (
         <>
           <p>
             {Object.entries(d.counts).map(([status, n]) => <span key={status}><Badge status={status} />{` ${n}  `}</span>)}
@@ -223,7 +239,7 @@ export default function CycleProgress() {
           <PlanTable rows={f.rows} />
         </>
       )}
-      {current === 'LEADER' && (
+      {!noPlans && current === 'LEADER' && (
         <>
           <div className="stats">
             {stat('Phần ủy quyền đã nộp', `${f.partsSubmitted}/${f.parts}`, 'Theo Main Item hoặc mã chi phí')}
@@ -234,7 +250,7 @@ export default function CycleProgress() {
           <PlanTable rows={f.rows} />
         </>
       )}
-      {current === 'DIRECTOR' && (
+      {!noPlans && current === 'DIRECTOR' && (
         <>
           <div className="stats">
             {totalStat(f)}
@@ -249,18 +265,29 @@ export default function CycleProgress() {
           </div>
         </>
       )}
-      {current === 'VIEWER' && (
+      {!noPlans && current === 'VIEWER' && (
         <>
           <div className="stats">{totalStat(f)}{changeStat(f)}</div>
           <PlanTable rows={f.rows} />
         </>
       )}
-      {current === 'FAD' && (
+      {!noPlans && current === 'FAD' && (
         <div className="grid-2">
           <Changes title="Main Item tăng nhiều nhất" rows={f.up} />
           <Changes title="Main Item giảm nhiều nhất" rows={f.down} />
         </div>
       )}
+    </div>
+    <aside>
+      <section className="card">
+        <h3>Việc đang chờ bạn</h3>
+        {!d.mine.length && <p className="muted">Không có hồ sơ nào đang chờ bạn.</p>}
+        <ul className="side-list">
+          {d.mine.map((p) => <li key={p.id}><Link to={`/plans/${p.id}`}>{`#${p.id} ${p.division}`}</Link></li>)}
+        </ul>
+      </section>
+      <DeadlineCard cycle={d.cycle} />
+    </aside>
     </div>
   );
 }

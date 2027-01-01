@@ -18,8 +18,8 @@ function todo({ d, can, editable, restricted, myOpen, canAdjust, frozen }) {
     return [
       'Xem tổng tiền, từng dòng, diễn giải và tệp minh chứng.',
       ...(canAdjust ? ['Cần sửa số thì bấm Điều chỉnh số (FAD) ở đầu màn.'] : []),
-      'Đạt: bấm Xác nhận phê duyệt (hoặc Đồng ý) ở cột Phê duyệt.',
-      'Chưa đạt: ghi Nhận xét rồi bấm Trả lại / Yêu cầu làm rõ.',
+      'Đạt: bấm Xác nhận phê duyệt (hoặc Đạt) ở cột Phê duyệt.',
+      'Chưa đạt: ghi Nhận xét rồi bấm Trả lại / Yêu cầu bổ sung.',
     ];
   }
   if (d.fadDraft) return ['Điền số vào các dòng rồi bấm Lưu thay đổi.', 'Sang màn Kỳ ngân sách để phát hành cho Phòng ban.'];

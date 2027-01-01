@@ -19,12 +19,14 @@ export default function RecordInfoSection({ d, total, division, route }) {
         <Item label="Ngày tạo">{day(d.createdAt)}</Item>
         <Item label="Trạng thái"><Badge status={d.status} /></Item>
         <Item label="Tổng giá trị"><strong className="plan-total">{`${money(total)} VND`}</strong></Item>
-        <Item label="Mục chi phí">{levels.slice(0, 3).join(', ') || '-'}{levels.length > 3 && <small>{`và ${levels.length - 3} mục khác`}</small>}</Item>
-        <Item label="Người lập">{d.createdByName || '-'}</Item>
-        <Item label="SLA tổng">
-          {sla ? `${sla} ngày làm việc` : '-'}
-          {due && <small className={new Date(due) < new Date() ? 'neg' : ''}>{`Bước hiện tại hạn ${day(due)}`}</small>}
-        </Item>
+        {levels.length > 0 && <Item label="Mục chi phí">{levels.slice(0, 3).join(', ')}{levels.length > 3 && <small>{`và ${levels.length - 3} mục khác`}</small>}</Item>}
+        {d.createdByName && <Item label="Người lập">{d.createdByName}</Item>}
+        {(sla > 0 || due) && (
+          <Item label="SLA tổng">
+            {sla ? `${sla} ngày làm việc` : '-'}
+            {due && <small className={new Date(due) < new Date() ? 'neg' : ''}>{`Bước hiện tại hạn ${day(due)}`}</small>}
+          </Item>
+        )}
         {d.note && <Item label="Ghi chú" wide>{d.note}</Item>}
       </dl>
     </section>

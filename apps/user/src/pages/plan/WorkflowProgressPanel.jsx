@@ -32,7 +32,7 @@ export default function WorkflowProgressPanel({ status, route, steps, onAudit })
       </ol>
       <div className="flow-end">
         {steps.length > 0 && <small>{`Hồ sơ đã qua ${done}/${steps.length} bước`}</small>}
-        <button type="button" className="link-btn" onClick={onAudit}>Xem lịch sử chi tiết (Audit Trail) →</button>
+        {onAudit && <button type="button" className="link-btn" onClick={onAudit}>Xem lịch sử chi tiết (Audit Trail) →</button>}
       </div>
     </section>
   );
