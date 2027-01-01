@@ -56,6 +56,7 @@ details .row { margin-top: 10px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 12px; align-content: start; margin-bottom: 10px; }
 .form-grid .full { grid-column: 1 / -1; }
 .form-grid .form-actions { margin: 0; }
+.form-grid .filter-more { align-self: end; justify-self: start; }
 
 .table-card { padding: 0; overflow: hidden; }
 .toolbar, .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }

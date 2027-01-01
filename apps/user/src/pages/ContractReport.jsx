@@ -132,6 +132,7 @@ export default function ContractReport() {
   const [tab, setTab] = useState('overview');
   const [filters, setFilters] = useState({ division: '', supplier: '', kind: '', currency: '', year: '', party: '', form: '', reviewed: '', state: 'ACTIVE' });
   const [codes, setCodes] = useState(null);
+  const [more, setMore] = useState(false);
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(false);
   const [reviewing, setReviewing] = useState(null);
@@ -163,6 +164,8 @@ export default function ContractReport() {
     </label>
   );
   const same = (list) => list.map((v) => [v, v]);
+  // Số bộ lọc phụ đang chọn, để thu gọn vẫn biết danh sách đang bị lọc.
+  const extra = ['kind', 'currency', 'year', 'party', 'form'].filter((key) => filters[key] !== '').length;
   const jump = (next) => { setCodes(next); setTab('alerts'); };
 
   const open = (c) => () => { setMsg(''); setEditing(c); };
@@ -262,13 +265,20 @@ export default function ContractReport() {
       <div className="card form-grid">
         {select('division', 'Khối, Phòng ban', same(options((c) => c.division || '-')))}
         {select('supplier', 'Nhà cung cấp', same(options((c) => c.supplierName || '-')))}
-        {select('kind', 'Loại', Object.entries(KIND))}
-        {select('currency', 'Tiền tệ', same(options((c) => c.currency)))}
-        {select('year', 'Năm ký', same([...new Set(data.contracts.map(year))].sort()))}
-        {select('party', 'Loại đối tác', Object.entries(PARTY))}
-        {select('form', 'Hình thức', Object.entries(FORM))}
         {select('reviewed', 'Rà soát', Object.entries(REVIEWED))}
         {select('state', 'Tình trạng', Object.entries(STATE).map(([k, v]) => [k, v[1]]))}
+        <button type="button" className="outline filter-more" aria-expanded={more} onClick={() => setMore(!more)}>
+          {more ? 'Thu gọn' : extra ? `Lọc thêm (${extra})` : 'Lọc thêm'}
+        </button>
+        {more && (
+          <>
+            {select('kind', 'Loại', Object.entries(KIND))}
+            {select('currency', 'Tiền tệ', same(options((c) => c.currency)))}
+            {select('year', 'Năm ký', same([...new Set(data.contracts.map(year))].sort()))}
+            {select('party', 'Loại đối tác', Object.entries(PARTY))}
+            {select('form', 'Hình thức', Object.entries(FORM))}
+          </>
+        )}
       </div>
       <div className="tabs">
         {TABS.map(([key, label]) => (

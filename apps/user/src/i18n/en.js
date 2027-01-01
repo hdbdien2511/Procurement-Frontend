@@ -2989,4 +2989,6 @@ export default {
   "Đã xử lý đề nghị đính chính.": "Correction request processed.",
   "Đã lưu. Phần đính chính đang chờ FAD duyệt.": "Saved. The correction is awaiting FAD approval.",
   "Giá trị cũ → mới": "Old → new value",
+  "Lọc thêm": "More filters",
+  "Lọc thêm ({0})": "More filters ({0})",
 };
