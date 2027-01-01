@@ -21,7 +21,7 @@ function Start() {
 export const FLOW_GROUPS = [
   ['budget_plan', TYPES.budget_plan, ['budget_plan']],
   ['budget_adjustment', TYPES.budget_adjustment, ['budget_adjustment']],
-  ['supplier', 'Nhà cung cấp', ['supplier', 'supplier_evaluation']],
+  ['supplier', 'Nhà cung cấp', ['supplier', 'supplier_list', 'supplier_evaluation']],
   ['to_trinh', TYPES.to_trinh, ['to_trinh']],
   ['hop_dong', 'Hợp đồng, phụ lục', ['hop_dong', 'phu_luc']],
 ];

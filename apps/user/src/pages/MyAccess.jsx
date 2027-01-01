@@ -18,6 +18,7 @@ const LIMIT_TYPE = {
   budget_adjustment: 'Điều chỉnh ngân sách',
   supplier: 'Nhà cung cấp',
   supplier_evaluation: 'Đánh giá NCC',
+  supplier_list: 'Danh sách NCC năm',
 };
 const TABS = [['info', 'Thông tin và mật khẩu'], ['roles', 'Vai trò và quyền'], ['screens', 'Chức năng được dùng']];
 

@@ -1,5 +1,6 @@
 // Mô tả bằng lời thường cho người dùng. Thêm trang hoặc vai trò mới thì thêm mô tả ở đây.
 export const ROLE_ABOUT = {
+  BMS_COMMITTEE: 'Biểu quyết danh sách nhà cung cấp năm và bổ sung.',
   FAD_SUPPLIER: 'Duyệt nhà cung cấp về tài chính, chấm phần chứng từ và công nợ.',
   PURCHASE_REQUESTER: 'Cập nhật danh sách nhà cung cấp của Phòng.',
   CONTRACT_CONFIRMER: 'Xác nhận bản ký hợp đồng, phụ lục.',
@@ -41,6 +42,7 @@ export const SCREEN_ABOUT = {
   '/adjustments': 'Xin bổ sung, chuyển tiền giữa hai dòng, hoặc giảm ngân sách.',
   '/ledger': 'Lịch sử từng lần tăng, giảm, tạm giữ, thực chi.',
   '/suppliers': 'Hồ sơ nhà cung cấp: thêm mới, gửi duyệt và tra cứu.',
+  '/supplier-annual': 'Phòng ban trình danh sách nhà cung cấp, rà soát rồi Ban mua sắm biểu quyết.',
   '/supplier-lists': 'Mỗi Phòng ban đang dùng những nhà cung cấp nào, cho dịch vụ gì.',
   '/criteria': 'Các tiêu chí dùng để chấm điểm nhà cung cấp.',
   '/evaluations': 'Chấm điểm và xếp hạng nhà cung cấp theo đợt.',
@@ -71,7 +73,7 @@ export const ROLE_GROUPS = [
   ['Ngân sách', ['REQUESTER', 'BUDGET_OWNER', 'GROUP_DIRECTOR', 'FAD_BUDGET', 'CEO', 'BOARD', 'AGM']],
   ['Tờ trình', ['SUBMISSION_REQUESTER', 'FAD_CHECKER_1', 'SUBMISSION_CONFIRMER']],
   ['Hợp đồng', ['CONTRACT_REQUESTER', 'FAD_ACCOUNTANT', 'LEGAL_REVIEWER', 'CONTRACT_CONFIRMER']],
-  ['Mua sắm', ['PURCHASE_REQUESTER', 'BMS_OFFICER', 'BMS_MANAGER', 'FAD_SUPPLIER']],
+  ['Mua sắm', ['PURCHASE_REQUESTER', 'BMS_OFFICER', 'BMS_MANAGER', 'FAD_SUPPLIER', 'BMS_COMMITTEE']],
   ['Điều phối, phê duyệt và giám sát', ['REVIEW_LEAD', 'APPROVER', 'INTERNAL_AUDITOR', 'EXECUTIVE', 'DOMAIN_EXPERT', 'FAD_CHECKER_2', 'FAD_TREASURY']],
   ['Quản trị hệ thống', ['SUPER_ADMIN', 'ADMIN']],
   ['Bên ngoài công ty', ['SUPPLIER_USER']],
@@ -79,7 +81,7 @@ export const ROLE_GROUPS = [
 
 // Nhóm vai trò của từng luồng duyệt; cấp phê duyệt chung có ở mọi luồng.
 const FLOW_GROUP = {
-  budget_plan: 'Ngân sách', budget_adjustment: 'Ngân sách', supplier: 'Mua sắm', supplier_evaluation: 'Mua sắm',
+  budget_plan: 'Ngân sách', budget_adjustment: 'Ngân sách', supplier: 'Mua sắm', supplier_evaluation: 'Mua sắm', supplier_list: 'Mua sắm',
   to_trinh: 'Tờ trình', hop_dong: 'Hợp đồng', phu_luc: 'Hợp đồng',
 };
 const COMMON_APPROVERS = ['APPROVER', 'EXECUTIVE'];

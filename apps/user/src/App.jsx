@@ -48,6 +48,7 @@ import ReviewRules from './pages/ReviewRules';
 import ReviewSettings from './pages/ReviewSettings';
 import ReviewValue from './pages/ReviewValue';
 import Roles from './pages/Roles';
+import SupplierAnnualList from './pages/SupplierAnnualList';
 import SupplierLists from './pages/SupplierLists';
 import Suppliers from './pages/Suppliers';
 import Workflows from './pages/Workflows';
@@ -57,7 +58,7 @@ export default function App() {
   const { user, loading, logout, can } = useAuth();
   const [theme, toggleTheme] = useTheme();
   const [notices, setNotices] = useState([]);
-  const [tasks, setTasks] = useState({ plans: 0, adjustments: 0, suppliers: 0, evaluations: 0 });
+  const [tasks, setTasks] = useState({ plans: 0, adjustments: 0, suppliers: 0, evaluations: 0, lists: 0 });
   const [reviewPending, setReviewPending] = useState(0);
   const [feedbackPending, setFeedbackPending] = useState(0);
   const [news, setNews] = useState(null);
@@ -82,7 +83,10 @@ export default function App() {
       count(can('budget_adjustment.view'), '/budget-adjustments'),
       count(can('supplier.view'), '/suppliers'),
       count(isBusiness, '/supplier-evaluations'),
-    ]).then(([plans, adjustments, suppliers, evaluations]) => setTasks({ plans, adjustments, suppliers, evaluations }));
+      can('supplier_list.approve', 'supplier_list.decide')
+        ? api('/supplier-list').then((d) => d.submissions.filter((x) => x.canDecide).length + d.packages.filter((x) => x.canVote).length).catch(() => 0)
+        : 0,
+    ]).then(([plans, adjustments, suppliers, evaluations, lists]) => setTasks({ plans, adjustments, suppliers, evaluations, lists }));
   }, [user, pathname]);
 
   useEffect(() => {
@@ -138,6 +142,7 @@ export default function App() {
     ['/adjustments', 'Đề nghị điều chỉnh chờ bạn duyệt', tasks.adjustments],
     ['/suppliers', 'Nhà cung cấp chờ bạn duyệt', tasks.suppliers],
     ['/evaluations', 'Đánh giá NCC chờ bạn chấm hoặc duyệt', tasks.evaluations],
+    ['/supplier-annual', 'Danh sách NCC năm chờ bạn duyệt', tasks.lists],
     [canQueue ? '/review/queue' : '/review', 'Hồ sơ rà soát cần bạn xử lý', reviewPending],
     ['/feedback', 'Báo lỗi cần bạn xử lý', feedbackPending],
     ['/quan-tri/roadmap', 'Việc roadmap đang kẹt', stuck],
@@ -161,6 +166,7 @@ export default function App() {
     ['Nhà cung cấp', [
       ['/suppliers', 'Nhà cung cấp', 'building', can('supplier.view'), <Suppliers />],
       ['/supplier-lists', 'NCC theo Phòng ban', 'list', can('supplier_list.view'), <SupplierLists />],
+      ['/supplier-annual', 'Duyệt danh sách NCC năm', 'check', can('supplier_list.view'), <SupplierAnnualList />],
       ['/criteria', 'Tiêu chí đánh giá', 'list', can('supplier.view', 'supplier_eval.manage'), <Criteria />],
       ['/evaluations', 'Đánh giá NCC', 'check', isBusiness || can('supplier_evaluation.view'), <Evaluations />],
     ]],
@@ -181,7 +187,7 @@ export default function App() {
       ['/quan-tri/roles', 'Vai trò và quyền', 'lock', can('role.manage'), <Roles />],
       ['/quan-tri/workflows', 'Luồng phê duyệt', 'flow', can('workflow.configure'), <Workflows />],
       ['/quan-tri/workflow-overview', 'Tổng quan quy trình', 'gauge', can('workflow.configure'), <WorkflowOverview />],
-      ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'review_case.approve', 'delegation.revoke'), <Delegations />],
+      ['/quan-tri/delegations', 'Ủy quyền', 'key', can('budget_plan.approve', 'budget_adjustment.approve', 'supplier.approve', 'supplier_evaluation.approve', 'supplier_list.approve', 'review_case.approve', 'delegation.revoke'), <Delegations />],
     ]],
     ['Hệ thống', [
       ['/quan-tri/announcements', 'Thông báo', 'megaphone', can('announcement.manage'), <Announcements />],

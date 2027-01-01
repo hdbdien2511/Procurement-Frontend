@@ -8,6 +8,7 @@ const TYPES = {
   budget_plan: { back: 'Trả lại người lập kèm nhận xét', sign: true, end: 'FAD áp dụng chính thức, ngân sách vào Budget Control' },
   budget_adjustment: { back: 'Từ chối kèm lý do', end: 'Số dư các dòng ngân sách được cập nhật' },
   supplier: { back: 'Từ chối kèm lý do', end: 'Nhà cung cấp vào danh mục được dùng' },
+  supplier_list: { back: 'Trả lại Phòng ban kèm nhận xét', end: 'Ban mua sắm biểu quyết, trên 50% đồng ý là danh sách có hiệu lực' },
   supplier_evaluation: { back: 'Từ chối kèm lý do', end: 'Ghi nhận điểm và hạng nhà cung cấp' },
 };
 const FAIL_TEXT = { BOTH: 'Trả lại hoặc từ chối kèm nhận xét', RETURN: 'Trả lại người lập kèm nhận xét', REJECT: 'Từ chối kèm lý do' };
