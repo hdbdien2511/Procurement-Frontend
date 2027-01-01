@@ -45,9 +45,11 @@ function useScale(ref) {
 
 export default function IntroPlayer() {
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  // Trình duyệt chỉ cho phát tiếng sau khi người xem bấm chuột hoặc gõ phím trên trang.
-  const [blocked, setBlocked] = useState(() => navigator.userActivation?.hasBeenActive === false);
+  // Trình duyệt chỉ cho phát tiếng sau khi người xem thao tác trên trang. Chưa được phép thì đứng ở
+  // khung đầu chờ bấm nút phát, để hình không chạy trước tiếng.
+  const [playing, setPlaying] = useState(() => navigator.userActivation?.hasBeenActive !== false);
+  const [started, setStarted] = useState(playing);
+  if (playing && !started) setStarted(true);
   const [speed, setSpeed] = useState(() => (SPEEDS.includes(Number(localStorage.getItem(SPEED_KEY))) ? Number(localStorage.getItem(SPEED_KEY)) : 1.15));
   const [tick, setTick] = useState(0);
   const voices = useVietnameseVoices();
@@ -77,22 +79,7 @@ export default function IntroPlayer() {
     else setIndex(0);
   }, [index]);
 
-  useEffect(() => {
-    if (!blocked) return undefined;
-    // Vừa được phép phát tiếng thì kể lại từ đầu để người xem nghe trọn.
-    const allow = () => {
-      setBlocked(false);
-      setIndex(0);
-    };
-    window.addEventListener('pointerup', allow);
-    window.addEventListener('keydown', allow);
-    return () => {
-      window.removeEventListener('pointerup', allow);
-      window.removeEventListener('keydown', allow);
-    };
-  }, [blocked]);
-
-  const speaking = !blocked && Boolean(voice);
+  const speaking = Boolean(voice);
   // Đồng hồ chạy đều trong lúc một câu đang đọc.
   useEffect(() => {
     setTick(0);
@@ -123,14 +110,22 @@ export default function IntroPlayer() {
     u.onend = advance;
     u.onerror = (e) => {
       if (!live) return;
-      if (e.error === 'not-allowed') setBlocked(true);
       clearTimeout(guard);
+      if (e.error === 'not-allowed') {
+        live = false;
+        setPlaying(false);
+        setStarted(false);
+        setIndex(0);
+        return;
+      }
       guard = setTimeout(advance, duration);
     };
     synth.cancel();
-    synth.speak(u);
+    // Chromium có lúc bỏ mất câu nếu đọc ngay sau khi hủy câu trước.
+    const start = setTimeout(() => synth.speak(u), 60);
     return () => {
       live = false;
+      clearTimeout(start);
       clearTimeout(guard);
       synth.cancel();
     };
@@ -146,12 +141,15 @@ export default function IntroPlayer() {
   };
 
   return (
-    <div className={`tour ${playing ? '' : 'paused'}`} ref={box}>
-      <div className="tour-view" ref={view} aria-hidden="true">
-        <div className="tour-scaler" style={{ transform: `scale(${scale})` }}>
+    <div className={`tour ${playing ? '' : started ? 'paused' : 'waiting'}`} ref={box}>
+      <div className="tour-view" ref={view}>
+        <div className="tour-scaler" aria-hidden="true" style={{ transform: `scale(${scale})` }}>
           {leaving && <div className="tour-layer out" key={leaving.scene}><Screen scene={SCENES[leaving.scene]} step={leaving.step} /></div>}
           <div className="tour-layer" key={line.scene}><Screen scene={SCENES[line.scene]} step={line.step} /></div>
         </div>
+        <button type="button" className="tour-toggle" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Tạm dừng' : 'Phát tiếp'} title={playing ? 'Tạm dừng' : 'Phát tiếp'}>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d={playing ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5l11 7-11 7z'} /></svg></span>
+        </button>
       </div>
       <p className="tour-caption" lang="vi">{line.text}</p>
       <div className="tour-progress">
@@ -170,7 +168,6 @@ export default function IntroPlayer() {
         ))}
       </div>
       <div className="tour-controls">
-        <button type="button" onClick={() => setPlaying(!playing)}>{playing ? 'Tạm dừng' : 'Phát tiếp'}</button>
         <span className="tour-time">{clock(elapsed)} / {clock(TOTAL_MS / speed)}</span>
         <select value={speed} onChange={(e) => { setSpeed(Number(e.target.value)); localStorage.setItem(SPEED_KEY, e.target.value); }} aria-label="Tốc độ phát">
           {SPEEDS.map((s) => <option key={s} value={s}>{s}x</option>)}
