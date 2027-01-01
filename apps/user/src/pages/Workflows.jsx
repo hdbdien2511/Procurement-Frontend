@@ -7,6 +7,7 @@ import { notify } from '../notify';
 import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, PageHead, Req } from '../ui';
 import { ask } from '../dialog';
+import FlowChart from './FlowChart';
 import FlowClone from './FlowClone';
 import ReleaseMail from './ReleaseMail';
 
@@ -106,6 +107,9 @@ export default function Workflows() {
   const [sim, setSim] = useState(null);
   const [adding, setAdding] = useState(false);
   const [expanded, setExpanded] = useState('');
+  // Cách xem: bảng hoặc sơ đồ, nhớ theo trình duyệt.
+  const [view, setView] = useState(() => localStorage.getItem('flowView') || 'table');
+  const showAs = (v) => { localStorage.setItem('flowView', v); setView(v); };
   const [people, setPeople] = useState(null);
   // Người nhận thư phát hành và mẫu mặc định.
   const [release, setRelease] = useState(null);
@@ -600,6 +604,18 @@ export default function Workflows() {
         s.returnTo && (s.returnTo === 'CREATOR' ? 'Trả về người lập' : `Trả về bước ${steps.findIndex((x) => x.id === s.returnTo) + 1 + offset}`),
       ].filter(Boolean),
       skip: skipped(s),
+      step: true,
+      kind: s.kind === 'APPROVE' ? 'pd' : 'ks',
+      parallel: !!s.part,
+      byAmount: s.minAmount !== null || has(s.maxAmount),
+      when: [
+        s.minAmount !== null && `Giá trị trên ${money(s.minAmount)} VND`,
+        has(s.maxAmount) && `Giá trị đến ${money(s.maxAmount)} VND`,
+        s.onlyNew && 'Hồ sơ có dòng NEW',
+        s.consultGroup && `Hồ sơ có mã nhóm ${s.consultGroup}`,
+      ].filter(Boolean),
+      back: s.returnTo && (s.returnTo === 'CREATOR' ? 'Trả về người lập' : `Trả về bước ${steps.findIndex((x) => x.id === s.returnTo) + 1 + offset}`),
+      external: canExternal && s.kind === 'APPROVE' && !!s.externalRole,
       remove: () => change(steps.filter((_, n) => n !== i)),
       form: () => stepForm(s, i),
     };
@@ -610,6 +626,7 @@ export default function Workflows() {
     name,
     stage: STAGE.approve,
     role: 'Cấp toàn công ty',
+    kind: 'pd',
     groups: [{
       divisions: [],
       names: chosenName(key) ? [chosenName(key)] : [],
@@ -666,6 +683,13 @@ export default function Workflows() {
   const totalSla = Math.max(0, ...steps.filter((s) => s.part).map((s) => s.slaDays || 0))
     + steps.filter((s) => !s.part).reduce((sum, s) => sum + (s.slaDays || 0), 0);
   const stuck = sim && table.find((r) => r.missing && !r.skip);
+  const lanes = hasAmount && ranges(steps).map((r) => ({
+    label: rangeLabel(r),
+    ids: new Set(r.path.map((s) => s.id)),
+    days: Math.max(0, ...r.path.filter((s) => s.part).map((s) => s.slaDays || 0)) + r.path.filter((s) => !s.part).reduce((sum, s) => sum + (s.slaDays || 0), 0),
+    lacksApprove: !isReview && !r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)),
+  }));
+  const chosen = view === 'chart' && table.find((r) => r.id === openId && r.form);
   const dragRow = (r) => (r.index === undefined || !drag ? {} : {
     onDragOver: (e) => { e.preventDefault(); setOver(r.index); },
     onDrop: (e) => { e.preventDefault(); place(drag, drag.from < r.index ? r.index + 1 : r.index); end(); },
@@ -727,7 +751,34 @@ export default function Workflows() {
       {isReview && !parallel && <div className="alert warn">Không có bước rà soát: hồ sơ gửi lên đi thẳng tới bước tiếp theo</div>}
 
       <div className="card table-card flow-card">
-        <h3>{`Các bước của luồng: ${TYPES[type]}`}</h3>
+        <div className="flow-head">
+          <h3>{`Các bước của luồng: ${TYPES[type]}`}</h3>
+          <div className="flow-views" role="group" aria-label="Cách xem">
+            {[['table', 'Bảng', 'list'], ['chart', 'Sơ đồ', 'flow']].map(([key, text, icon]) => (
+              <button type="button" key={key} className={view === key ? 'on' : ''} aria-pressed={view === key} onClick={() => showAs(key)}><Icon name={icon} size={16} /> {text}</button>
+            ))}
+          </div>
+        </div>
+        {view === 'chart' ? (
+          <FlowChart rows={table} lanes={lanes} openId={openId} onSelect={toggle}>
+            {chosen && (
+              <div className="fc-edit">
+                <div className="fc-edit-head">
+                  <h4>{chosen.name}</h4>
+                  {chosen.index !== undefined && (
+                    <>
+                      <button type="button" className="outline" disabled={chosen.index === 0} data-why="Bước đã ở đầu danh sách." onClick={() => place({ from: chosen.index }, chosen.index - 1)}>Chuyển lên trước</button>
+                      <button type="button" className="outline" disabled={chosen.index === steps.length - 1} data-why="Bước đã ở cuối danh sách." onClick={() => place({ from: chosen.index }, chosen.index + 2)}>Chuyển xuống sau</button>
+                    </>
+                  )}
+                  {chosen.remove && <button type="button" className="danger" onClick={chosen.remove}>Xóa bước</button>}
+                  <button type="button" className="outline" onClick={() => setOpenId(null)}>Đóng</button>
+                </div>
+                {chosen.locked ? <span className="muted">Chọn người ở mẫu mặc định.</span> : chosen.form()}
+              </div>
+            )}
+          </FlowChart>
+        ) : (
         <div className="table-scroll">
           <table className="list-table flow-table">
             <thead>
@@ -778,6 +829,7 @@ export default function Workflows() {
             </tbody>
           </table>
         </div>
+        )}
 
         {adding && (
           <div className="palette">
@@ -840,19 +892,6 @@ export default function Workflows() {
         <p className="muted">Mặc định người lập không tự xử lý bước duyệt và một người không làm hai bước của cùng hồ sơ. Đổi được trong từng bước.</p>
       </div>
 
-      {hasAmount && (
-        <div className="card">
-          <h3>Sơ đồ theo số tiền (VND)</h3>
-          {ranges(steps).map((r) => (
-            <div className="route" key={String(r.from)}>
-              <b>{rangeLabel(r)}</b>
-              <span className="hop"><Duty kind="L" /> Người lập</span>
-              {r.path.map((s) => <span className="hop" key={s.id}>→ <Duty kind={s.kind} /> {label(s.role)}{conditional(s) ? ` (${conditionText(s)})` : ''}</span>)}
-              {!isReview && !r.path.some((s) => s.kind === 'APPROVE' && !conditional(s)) && <span className="neg">Thiếu bước Phê duyệt</span>}
-            </div>
-          ))}
-        </div>
-      )}
     </>
   );
 }
