@@ -46,7 +46,12 @@ function useMenu() {
       timer.current = setTimeout(() => setOpen((now) => (now === name ? null : now)), 180);
     },
   });
-  const press = (name) => (e) => setOpen((now) => (now === name && !(e.detail && byMouse.current) ? null : name));
+  // Cảm ứng không rê được: chạm vào tab không có trang tổng quan thì mở menu thay vì đi luôn.
+  const press = (name, home) => (e) => {
+    if (home || !e.detail || byMouse.current) return;
+    e.preventDefault();
+    setOpen((now) => (now === name ? null : name));
+  };
   return [open, (name) => setOpen(open === name ? null : name), ref, () => setOpen(null), hover, press];
 }
 
@@ -85,13 +90,9 @@ export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme,
           const cls = `top-tab ${isOn(groups) ? 'on' : ''}`;
           return (
             <div key={name} className="menu-wrap" data-open={open === name || undefined} {...hover(name)}>
-              {/* Tab có trang tổng quan: bấm là vào trang, menu mở khi rê chuột hoặc bấm phím mũi tên xuống. */}
-              {home ? (
-                <Link to={home} className={cls} aria-haspopup="true" aria-expanded={open === name}
-                  onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); toggle(name); } }}>{name}{count}</Link>
-              ) : (
-                <button type="button" className={cls} aria-haspopup="true" aria-expanded={open === name} onClick={press(name)}>{name}{count}</button>
-              )}
+              {/* Tab là liên kết nên mở được trong tab mới; bấm vào là tới trang tổng quan hoặc màn đầu của nhóm. */}
+              <Link to={home || list[0][0]} className={cls} aria-haspopup="true" aria-expanded={open === name} onClick={press(name, home)}
+                onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); toggle(name); } }}>{name}{count}</Link>
               {open === name && <div className="menu">{groups.length > 1 ? groups.map(group) : links(list)}</div>}
             </div>
           );
