@@ -12,7 +12,7 @@ const NODES = [
   { name: 'Phê duyệt', x: 215, y: 215, path: [[0, 0], [215, 0], [215, 215]] },
 ];
 
-function Box({ x, y, z = 0, w, d, h, tone = 'base' }) {
+export function Box({ x, y, z = 0, w, d, h, tone = 'base' }) {
   const x1 = x - w / 2;
   const x2 = x + w / 2;
   const y1 = y - d / 2;
