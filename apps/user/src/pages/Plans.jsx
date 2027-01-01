@@ -90,8 +90,8 @@ export default function Plans() {
         actions={(p) => (
           <>
             <Link className="btn outline" to={`/plans/${p.id}`}>{['DRAFT', 'RETURNED'].includes(p.status) && canCreate ? 'Sửa' : 'Xem'}</Link>
-            {canCreate && p.status === 'ACTIVE' && <button className="outline" onClick={() => void clone(p)}>Kế thừa</button>}
-            {canCreate && ['DRAFT', 'RETURNED'].includes(p.status) && <button className="danger" onClick={() => void remove(p)}>Xóa</button>}
+            {canCreate && !p.partial && p.status === 'ACTIVE' && <button className="outline" onClick={() => void clone(p)}>Kế thừa</button>}
+            {canCreate && !p.assignedOnly && ['DRAFT', 'RETURNED'].includes(p.status) && <button className="danger" onClick={() => void remove(p)}>Xóa</button>}
           </>
         )}
       />
