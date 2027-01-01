@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
 import HELP from '../budgetHelp';
+import VISUAL from '../budgetVisual';
 import { Icon } from '../icons';
 import { Badge } from '../status';
 import { Modal } from '../ui';
+import GuideShot from './GuideShot';
 
 // Các chặng của một vòng ngân sách, hiện ở trang Tổng quan kỳ. Bước duyệt cụ thể theo luồng cấu hình, xem trong từng phiếu.
 const STEPS = [
@@ -34,11 +36,12 @@ const routeOf = (path) => path.replace(/^\/plans\/\d+$/, '/plans/:id');
 export const canBudgetGuide = (path) => GUIDED.includes(routeOf(path));
 
 // Chọn sẵn vai trò theo quyền. Người có nhiều quyền vẫn bấm xem được vai khác.
-function Roles({ roles }) {
+function Roles({ route, roles }) {
   const { can } = useAuth();
   const mine = (r) => !r.perms.length || can(...r.perms);
   const [picked, setPicked] = useState(null);
   const current = roles.find((r) => r.key === picked) || roles.find(mine) || roles[0];
+  const shots = VISUAL[route]?.[current.key] || [];
   return (
     <>
       {roles.length > 1 && (
@@ -48,8 +51,17 @@ function Roles({ roles }) {
           ))}
         </div>
       )}
-      <ol className="help-steps">
-        {current.steps.map(([title, detail]) => <li key={title}><b>{title}</b><p>{detail}</p></li>)}
+      <ol className="shot-steps">
+        {current.steps.map(([title, detail], i) => (
+          <li key={title}>
+            <div className="shot-title"><b>{i + 1}</b><span>{title}</span></div>
+            {shots[i] && <GuideShot at={shots[i][0]} icon={shots[i][1]} label={shots[i][2]} />}
+            <details>
+              <summary>Chi tiết</summary>
+              <p>{detail}</p>
+            </details>
+          </li>
+        ))}
       </ol>
     </>
   );
@@ -92,33 +104,31 @@ export function ProcessSteps({ allowed }) {
   );
 }
 
-// Nút mở cửa sổ hướng dẫn. Không truyền route thì hiện hướng dẫn của mọi màn ngân sách người dùng mở được.
+// Nút mở cửa sổ hướng dẫn. Không truyền route thì chọn màn muốn xem trong các màn người dùng mở được.
 export function GuideButton({ route, allowed = [] }) {
   const [open, setOpen] = useState(false);
-  const one = route ? HELP[route] : null;
-  const all = route ? [] : Object.entries(HELP).filter(([path]) => allowed.includes(path));
+  const [topic, setTopic] = useState(null);
+  const topics = route ? [] : Object.keys(HELP).filter((path) => allowed.includes(path));
+  const shown = route || (topics.includes(topic) ? topic : topics[0]);
+  const help = HELP[shown];
   return (
     <>
       <button type="button" className="outline" onClick={() => setOpen(true)}><Icon name="file" size={16} /> Xem hướng dẫn</button>
-      {open && (
-        <Modal wide title={one ? one.title : 'Hướng dẫn quy trình ngân sách'} onClose={() => setOpen(false)}>
+      {open && help && (
+        <Modal wide title={route ? help.title : 'Hướng dẫn quy trình ngân sách'} onClose={() => setOpen(false)}>
           <div className="guide">
-            {one && (
-              <>
-                <p className="muted">{one.purpose}</p>
-                <Roles roles={one.roles} />
-                <Faq help={one} />
-              </>
+            {!route && (
+              <div className="shot-topics" role="group" aria-label="Chọn màn cần hướng dẫn">
+                {topics.map((path) => (
+                  <button key={path} type="button" className={path === shown ? 'on' : ''} aria-pressed={path === shown} onClick={() => setTopic(path)}>
+                    <Icon name={VISUAL[path]?.icon || 'file'} size={20} /><span>{HELP[path].title}</span>
+                  </button>
+                ))}
+              </div>
             )}
-            {all.map(([path, help]) => (
-              <details key={path}>
-                <summary>{help.title}</summary>
-                <p className="muted">{help.purpose}</p>
-                <Roles roles={help.roles} />
-                <Faq help={help} />
-              </details>
-            ))}
-            {(!route || route.startsWith('/plans')) && <Statuses />}
+            <Roles key={shown} route={shown} roles={help.roles} />
+            <Faq help={help} />
+            {shown.startsWith('/plans') && <Statuses />}
           </div>
         </Modal>
       )}

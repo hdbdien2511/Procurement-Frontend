@@ -336,7 +336,10 @@ export default function BudgetCycles() {
             <h3>{`Kỳ ngân sách ${cycle.year}`} <CycleBadge status={cycle.status} /></h3>
             <div className="head-actions">
               <button type="button" className="outline" onClick={() => setFilesOf(cycle)}>Mẫu và hướng dẫn</button>
-              {cycle.status === 'DRAFT' && <button type="button" className="danger" onClick={() => void remove(cycle)}>Xóa kỳ</button>}
+              {cycle.status !== 'CLOSED' && divisions?.id === cycle.id && (
+                <button type="button" className="danger" disabled={divisions.list.some((d) => d.planId && !d.fadDraft)}
+                  data-why="Đã có Phòng ban nhận phiếu, không xóa được kỳ." onClick={() => void remove(cycle)}>Xóa kỳ</button>
+              )}
               {cycle.status === 'CLOSED' && can('budget_locked.edit') && <button type="button" className="outline" onClick={() => setEditing({ cycle })}>Sửa hạn và ngưỡng</button>}
             </div>
             {divisions?.id !== cycle.id ? <Skeleton /> : (
