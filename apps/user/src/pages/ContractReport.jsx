@@ -4,15 +4,17 @@ import { Link } from 'react-router-dom';
 import { api, money } from '../api';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
+import AnnualReview, { DECISION } from './contracts/AnnualReview';
 import ContractForm from './contracts/ContractForm';
 import ContractImport from './contracts/ContractImport';
 
-const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['pipeline', 'Đang xử lý']];
+const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['renewal', 'Rà soát hàng năm'], ['pipeline', 'Đang xử lý']];
 const KIND = { HOP_DONG: 'Hợp đồng', PHU_LUC: 'Phụ lục' };
 const STATE = { ACTIVE: ['ACTIVE', 'Hiệu lực'], CLOSED: ['CLOSED', 'Đã thanh lý'], TERMINATED: ['CANCELLED', 'Chấm dứt sớm'] };
 const LEVEL = { bad: ['REJECTED', 'Xử lý ngay'], warn: ['PENDING', 'Theo dõi'], info: ['DRAFT', 'Thiếu dữ liệu'] };
 const GROUP = { TERM: 'Thời hạn', PAY: 'Thanh toán', RULE: 'Tuân thủ', DATA: 'Dữ liệu' };
 const PAY_KIND = { TAM_UNG: 'Tạm ứng', THANH_TOAN: 'Thanh toán', GIU_LAI: 'Giữ lại' };
+const REVIEW = { NOT_YET: ['DRAFT', 'Chưa đến kỳ'], DUE: ['PENDING', 'Đến kỳ rà soát'], LATE: ['REJECTED', 'Quá hạn'], DONE: ['APPROVED', 'Đã rà soát'] };
 const CARDS = [
   ['Sắp hết hạn 90 ngày', ['EXPIRING', 'NOTICE_DUE', 'NOTICE_PASSED']],
   ['Quá hiệu lực chưa thanh lý', ['EXPIRED_OPEN']],
@@ -20,8 +22,9 @@ const CARDS = [
   ['Thanh toán quá hạn', ['PAY_OVERDUE']],
   ['Trả khi chưa nghiệm thu, vượt giá trị', ['PAID_NO_ACCEPT', 'OVER_PAID', 'OVER_PLAN']],
   ['Tạm ứng cao', ['ADVANCE_HIGH']],
+  ['Tự gia hạn cần rà soát', ['REVIEW_DUE', 'REVIEW_LATE']],
   ['Vấn đề tuân thủ', ['BACKDATED', 'SIGNED_BEFORE_REVIEW', 'NO_SOURCE', 'APPENDIX_OVER']],
-  ['Chưa khai đủ dữ liệu', ['MISSING']],
+  ['Chưa khai đủ dữ liệu', ['MISSING', 'CLAUSE_UNKNOWN']],
 ];
 
 const day = (s) => (s ? s.split('-').reverse().join('/') : '-');
@@ -122,6 +125,7 @@ export default function ContractReport() {
   const [codes, setCodes] = useState(null);
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(false);
+  const [reviewing, setReviewing] = useState(null);
   const load = useCallback(() => { api('/contracts').then(setData).catch((e) => setError(e.message)); }, []);
   useEffect(load, [load]);
 
@@ -196,6 +200,28 @@ export default function ContractReport() {
     { key: 'owner', label: 'Người phụ trách', value: (a) => a.contract.ownerName || '-' },
   ];
 
+  const renewals = rows.filter((c) => c.review).sort((a, b) => a.review.deadline.localeCompare(b.review.deadline));
+  const sideCell = (side) => ({
+    key: side, label: side === 'FAD' ? 'FAD' : 'Pháp chế', value: (c) => (c.review.sides[side] ? DECISION[c.review.sides[side].decision] : 'Chưa rà soát'),
+    render: (c) => {
+      const a = c.review.sides[side];
+      return a ? <>{DECISION[a.decision]}<br /><small className="muted">{a.reviewerName} · {day(a.reviewedDate)}</small></> : <span className="muted">Chưa rà soát</span>;
+    },
+  });
+  const renewalColumns = [
+    { key: 'number', label: 'Hợp đồng', value: (c) => `${c.number} ${c.title}`, render: nameCell },
+    { key: 'clause', label: 'Điều khoản tự gia hạn', wrap: true, value: (c) => c.renewalClause || '-' },
+    { key: 'cycle', label: 'Ngày gia hạn', value: (c) => c.review.cycle, render: (c) => day(c.review.cycle) },
+    { key: 'deadline', label: 'Hạn phản hồi', value: (c) => c.review.deadline, render: (c) => day(c.review.deadline) },
+    sideCell('FAD'),
+    sideCell('LEGAL'),
+    { key: 'status', label: 'Trạng thái', value: (c) => REVIEW[c.review.status][1], render: (c) => <span className={`badge ${REVIEW[c.review.status][0]}`}>{REVIEW[c.review.status][1]}</span> },
+  ];
+  const reviewAction = data.reviewSides.length ? (c) => (
+    <button type="button" className="outline" disabled={c.review.status === 'NOT_YET'} data-why="Chưa đến kỳ rà soát của hợp đồng này."
+      onClick={() => { setMsg(''); setReviewing(c); }}>Ghi kết quả</button>
+  ) : undefined;
+
   const pipelineColumns = [
     { key: 'code', label: 'Hồ sơ', value: (p) => p.code, render: (p) => <><Link to={`/review/cases/${p.id}`}>{p.code}</Link><br /><small className="muted">{p.title}</small></> },
     { key: 'supplier', label: 'Nhà cung cấp', value: (p) => p.supplierName || '-' },
@@ -222,6 +248,7 @@ export default function ContractReport() {
       </PageHead>
       <Alerts error={error} msg={msg} />
       <p className="muted">Nhắc hạn mỗi ngày: điều phối viên, người xác nhận hợp đồng và người phụ trách (ghi đúng họ tên tài khoản). Mốc: hết hiệu lực 90, 30, 7 ngày; báo không gia hạn và bảo lãnh 30, 7 ngày; thanh toán 7 ngày; khi quá hạn. Email chỉ gửi khi đã cấu hình hộp thư.</p>
+      <p className="muted">Hợp đồng ký qua cổng có điều khoản tự gia hạn được app tự đánh dấu từ bản Word. Mỗi năm FAD và Pháp chế được yêu cầu rà soát, mở 60 ngày trước hạn phản hồi.</p>
       <div className="card form-grid">
         {select('division', 'Khối, Phòng ban', same(options((c) => c.division || '-')))}
         {select('supplier', 'Nhà cung cấp', same(options((c) => c.supplierName || '-')))}
@@ -267,8 +294,13 @@ export default function ContractReport() {
           filters={codes && <button type="button" className="outline" onClick={() => setCodes(null)}>Xem tất cả cảnh báo</button>}
           actions={data.canEdit ? (a) => <button type="button" className="outline" onClick={open(a.contract)}>{a.contract.id ? 'Cập nhật' : 'Khai báo'}</button> : undefined} />
       )}
+      {tab === 'renewal' && <DataTable columns={renewalColumns} rows={renewals.map((c) => ({ ...c, key: rowKey(c) }))} rowKey="key" actions={reviewAction} exportName="ra-soat-tu-gia-han" empty="Chưa có hợp đồng tự gia hạn." />}
       {tab === 'pipeline' && <DataTable columns={pipelineColumns} rows={pipeline} exportName="hop-dong-dang-xu-ly" empty="Không có hợp đồng đang xử lý." />}
 
+      {reviewing && (
+        <AnnualReview contract={reviewing} sides={data.reviewSides} onClose={() => setReviewing(null)}
+          onDone={() => { setReviewing(null); setMsg('Đã lưu kết quả rà soát.'); load(); }} />
+      )}
       {importing && (
         <ContractImport onClose={() => setImporting(false)}
           onDone={(n) => { setImporting(false); setMsg(`Đã nạp ${n} hợp đồng.`); load(); }} />

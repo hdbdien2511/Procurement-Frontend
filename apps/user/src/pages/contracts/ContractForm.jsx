@@ -85,6 +85,7 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
             <option value="1">Có</option>
           </select>
         </label>
+        {contract.renewalClause && <p className="full muted">{contract.renewalClause}</p>}
         {input('noticeDays', 'Số ngày phải báo trước khi không gia hạn', 'number')}
         {input('guaranteeAmount', 'Giá trị bảo lãnh', 'number')}
         {input('guaranteeExpiry', 'Bảo lãnh hết hạn', 'date')}
