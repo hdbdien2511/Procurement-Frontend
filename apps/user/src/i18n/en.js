@@ -2991,4 +2991,6 @@ export default {
   "Giá trị cũ → mới": "Old → new value",
   "Lọc thêm": "More filters",
   "Lọc thêm ({0})": "More filters ({0})",
+  "Không có dòng ngân sách đang hiệu lực thuộc Phòng ban của bạn, nên chưa lập được đề nghị.": "Your department has no active budget line, so a request cannot be created yet.",
+  "Chọn dòng ngân sách, nhập số tiền và lý do.": "Choose a budget line, then enter the amount and reason.",
 };
