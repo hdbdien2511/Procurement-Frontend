@@ -1,3 +1,5 @@
+import { ask } from './dialog';
+
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -24,6 +26,10 @@ export async function api(path, opts = {}) {
 }
 
 async function request(path, opts) {
+  // Còn ô tiền gõ sai thì không gửi lệnh ghi: ô đó đang được hiểu là trống, gửi đi sẽ mất số.
+  if (opts.method && opts.method !== 'GET' && document.querySelector('input.money[data-bad]')) {
+    throw new ApiError(0, 'BAD_AMOUNT', 'Có ô số tiền chưa đúng định dạng. Sửa ô đó rồi thử lại.');
+  }
   const token = sessionStorage.getItem('token');
   const res = await fetch('/api' + path, {
     method: opts.method || 'GET',
@@ -41,6 +47,9 @@ async function request(path, opts) {
       sessionStorage.removeItem('token');
       window.location.reload();
     }
+    // Quyết định trên bản cũ: mời tải lại để xem bản mới. Lưu phiếu thì không, kẻo mất chữ đang nhập.
+    if (data?.error?.code === 'STALE' && opts.method === 'POST' && !path.endsWith('/fad-adjust')
+      && await ask(data.error.message)) window.location.reload();
     throw new ApiError(res.status, data?.error?.code || 'ERROR', data?.error?.message || res.statusText);
   }
   return data;

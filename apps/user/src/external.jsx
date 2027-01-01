@@ -8,7 +8,8 @@ import { Alerts, Modal, Req } from './ui';
 const long = (text) => text.trim().length >= 10;
 const day = (iso) => iso.split('-').reverse().join('/');
 
-function RecordModal({ path, info, limits, onClose, onDone }) {
+function RecordModal({ path, info, limits, version, onClose, onDone }) {
+  const [seen] = useState(version);
   const [files, setFiles] = useState([]);
   const [form, setForm] = useState({ signer: '', signedDate: '', documentNo: '', reason: '' });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
@@ -20,7 +21,7 @@ function RecordModal({ path, info, limits, onClose, onDone }) {
     void submit(async () => {
       await api(`${path}/external`, { method: 'POST', body: {
         files: await encodeFiles(files), signer: form.signer.trim(), signedDate: form.signedDate,
-        documentNo: form.documentNo.trim() || null, reason: form.reason.trim(),
+        documentNo: form.documentNo.trim() || null, reason: form.reason.trim(), ...seen,
       } });
       onDone('Đã ghi nhận, chờ người thứ hai xác nhận.');
     });
@@ -45,7 +46,8 @@ function RecordModal({ path, info, limits, onClose, onDone }) {
 }
 
 // review và last: tờ trình, hợp đồng ở bước cuối phải giữ chỗ ngân sách hoặc ghi lý do.
-function DecideModal({ path, decision, review, last, onClose, onDone }) {
+function DecideModal({ path, decision, review, last, version, onClose, onDone }) {
+  const [seen] = useState(version);
   const amount = review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '';
   const [form, setForm] = useState({ reason: '', lineId: '', reserveAmount: amount, noReserveReason: '', reserveDiffReason: '', noSourceReason: '' });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
@@ -61,7 +63,7 @@ function DecideModal({ path, decision, review, last, onClose, onDone }) {
     if (!ready) return;
     void submit(async () => {
       await api(`${path}/external/decision`, { method: 'POST', body: {
-        decision, reason: form.reason.trim() || null,
+        decision, reason: form.reason.trim() || null, ...seen,
         ...(needsReserve ? (form.lineId
           ? { lineId: Number(form.lineId), reserveAmount: Number(form.reserveAmount), reserveDiffReason: form.reserveDiffReason.trim() || null }
           : { noReserveReason: form.noReserveReason.trim() }) : {}),
@@ -92,7 +94,7 @@ function DecideModal({ path, decision, review, last, onClose, onDone }) {
   );
 }
 
-export default function ExternalApproval({ info, path, limits, review, last, onOpen, onDone }) {
+export default function ExternalApproval({ info, path, limits, review, last, version, onOpen, onDone }) {
   const [dialog, setDialog] = useState(null);
   const { pending, canRecord, canConfirm } = info;
   if (!pending && !canRecord) return null;
@@ -123,8 +125,8 @@ export default function ExternalApproval({ info, path, limits, review, last, onO
           <span className="muted">Dùng khi cấp duyệt đã ký ngoài hệ thống.</span>
         </div>
       )}
-      {dialog === 'record' && <RecordModal path={path} info={info} limits={limits} onClose={close} onDone={done} />}
-      {(dialog === 'CONFIRM' || dialog === 'REJECT') && <DecideModal path={path} decision={dialog} review={review} last={last} onClose={close} onDone={done} />}
+      {dialog === 'record' && <RecordModal version={version} path={path} info={info} limits={limits} onClose={close} onDone={done} />}
+      {(dialog === 'CONFIRM' || dialog === 'REJECT') && <DecideModal version={version} path={path} decision={dialog} review={review} last={last} onClose={close} onDone={done} />}
     </div>
   );
 }

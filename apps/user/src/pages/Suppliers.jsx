@@ -1,3 +1,4 @@
+import MoneyInput from '../MoneyInput';
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
@@ -10,7 +11,7 @@ import { ask, askText } from '../dialog';
 
 const EMPTY = {
   legalName: '', taxCode: '', address: '', bankName: '', bankAccount: '',
-  groupId: '', approvalType: 'ANNUAL', linkedValue: 0, adhocReason: '',
+  groupId: '', approvalType: 'ANNUAL', linkedValue: '', adhocReason: '',
 };
 
 export default function Suppliers() {
@@ -167,7 +168,7 @@ export default function Suppliers() {
             </label>
             {form.approvalType === 'AD_HOC' && (
               <>
-                <label><span>Giá trị gói liên quan<Req /></span><input required type="number" min={0} value={form.linkedValue} onChange={set('linkedValue')} /></label>
+                <label><span>Giá trị gói liên quan<Req /></span><MoneyInput required value={form.linkedValue} onChange={(linkedValue) => setForm((f) => ({ ...f, linkedValue }))} /></label>
                 <label><span>Lý do bổ sung<Req /></span><input required value={form.adhocReason} onChange={set('adhocReason')} /></label>
               </>
             )}

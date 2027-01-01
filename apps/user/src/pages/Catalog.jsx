@@ -1,3 +1,4 @@
+import MoneyInput from '../MoneyInput';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
@@ -120,7 +121,7 @@ export default function Catalog() {
                 </select>
               </label>
             )}
-            {isMoney && <label><span>Tỷ giá (VND cho 1 đơn vị)<Req /></span><input required type="number" min={0} step="any" value={form.rate} disabled={form.code === 'VND' && !form.isNew} onChange={(e) => setForm({ ...form, rate: e.target.value })} /></label>}
+            {isMoney && <label><span>Tỷ giá (VND cho 1 đơn vị)<Req /></span><MoneyInput required decimals={4} value={form.rate} disabled={form.code === 'VND' && !form.isNew} onChange={(rate) => setForm((f) => ({ ...f, rate }))} /></label>}
             <div className="full"><Alerts error={error} /></div>
             <div className="full form-actions">
               <button type="button" className="outline" onClick={close}>Hủy</button>

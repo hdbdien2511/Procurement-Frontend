@@ -1,3 +1,4 @@
+import MoneyInput from '../MoneyInput';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, money } from '../api';
@@ -25,14 +26,14 @@ export default function Adjustments() {
   const [type, setType] = useState('SUPPLEMENT');
   const [source, setSource] = useState('');
   const [target, setTarget] = useState('');
-  const [amount, setAmount] = useState(0);
+  const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const canCreate = can('budget_adjustment.create');
   const [routeId, setRouteId] = useState(null);
   const closeRoute = useCallback(() => setRouteId(null), []);
   const sourceLineId = type === 'SUPPLEMENT' ? null : Number(source) || null;
   const targetLineId = type === 'ADJUST' ? null : Number(target) || null;
-  const ready = amount > 0 && (type === 'SUPPLEMENT' || sourceLineId) && (type === 'ADJUST' || targetLineId);
+  const ready = Number(amount) > 0 && (type === 'SUPPLEMENT' || sourceLineId) && (type === 'ADJUST' || targetLineId);
 
   const load = useCallback(() => {
     api('/budget-adjustments').then(setRows).catch((e) => setError(e.message));
@@ -54,7 +55,7 @@ export default function Adjustments() {
           type,
           sourceLineId,
           targetLineId,
-          amount,
+          amount: Number(amount),
           reason,
         },
       });
@@ -68,13 +69,13 @@ export default function Adjustments() {
     }
   };
 
-  const decide = async (id, decision) => {
+  const decide = async ({ id, stepIndex }, decision) => {
     const comment = decision === 'REJECT' ? await askText('Lý do từ chối?') || '' : '';
     if (decision === 'REJECT' && !comment) { notify('Cần ghi lý do từ chối. Chưa thực hiện.'); return; }
     setError('');
     setMsg('');
     try {
-      await api(`/budget-adjustments/${id}/decision`, { method: 'POST', body: { decision, comment: comment || null } });
+      await api(`/budget-adjustments/${id}/decision`, { method: 'POST', body: { decision, comment: comment || null, stepIndex } });
       load();
     } catch (e) {
       setError(e.message);
@@ -140,8 +141,8 @@ export default function Adjustments() {
             <button className="outline" onClick={() => setRouteId(a.id)}>Lưu đồ</button>
             {a.canDecide && (
               <>
-                <button onClick={async () => { if (await ask(`Duyệt đề nghị #${a.id}, số tiền ${money(a.amount)} VND?`)) void decide(a.id, 'APPROVE'); }}>Duyệt</button>
-                <button className="danger" onClick={() => void decide(a.id, 'REJECT')}>Từ chối</button>
+                <button onClick={async () => { if (await ask(`Duyệt đề nghị #${a.id}, số tiền ${money(a.amount)} VND?`)) void decide(a, 'APPROVE'); }}>Duyệt</button>
+                <button className="danger" onClick={() => void decide(a, 'REJECT')}>Từ chối</button>
               </>
             )}
             {can('record.cancel') && a.status === 'PENDING' && <button className="danger" onClick={() => void cancel(a.id)}>Hủy</button>}
@@ -156,11 +157,11 @@ export default function Adjustments() {
                 {Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
-            <label><span>Số tiền (VND)<Req /></span><input required type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
+            <label><span>Số tiền (VND)<Req /></span><MoneyInput required value={amount} onChange={setAmount} /></label>
             {type !== 'SUPPLEMENT' && <label className="full"><span>Nguồn<Req /></span>{select(source, (v) => { setSource(v); setTarget(''); })}</label>}
             {type !== 'ADJUST' && <label className="full"><span>Đích<Req /></span>{select(target, setTarget, from)}</label>}
             <label className="full"><span>Lý do<Req /></span><input required value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-            {ready && <div className="full"><FlowMap type="budget_adjustment" url="/budget-adjustments/route-preview" body={{ sourceLineId, targetLineId, amount }} /></div>}
+            {ready && <div className="full"><FlowMap type="budget_adjustment" url="/budget-adjustments/route-preview" body={{ sourceLineId, targetLineId, amount: Number(amount) }} /></div>}
             {noLines && <div className="full alert warn">{noLines}</div>}
             <div className="full"><Alerts error={error || linesError} /></div>
             <div className="full form-actions"><button type="button" disabled={!ready || !reason.trim()} data-why="Chọn dòng ngân sách, nhập số tiền và lý do." onClick={() => void create()}>Gửi đề nghị</button></div>

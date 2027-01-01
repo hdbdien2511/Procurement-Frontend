@@ -12,7 +12,8 @@ export function showAmount(raw) {
 // Trả về chuỗi giá trị ('1250.75'), '' khi ô trống, null khi không đọc được chắc chắn.
 // Chỉ có một dấu và đúng 3 chữ số phía sau (1.250, 1,250) thì hiểu là dấu phân cách hàng nghìn.
 export function parseAmount(text, decimals) {
-  const s = String(text).replace(/\s/g, '');
+  // Bỏ số 0 đứng trước (ô đang là 0 rồi gõ tiếp: 01.500.000).
+  const s = String(text).replace(/\s/g, '').replace(/^0+(?=\d)/, '');
   if (s === '') return '';
   if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return null;
   const grouped = (part, sep) => new RegExp(`^[1-9]\\d{0,2}(\\${sep}\\d{3})+$`).test(part);
@@ -32,7 +33,7 @@ export function parseAmount(text, decimals) {
   whole = whole.replace(/[.,]/g, '').replace(/^0+(?=\d)/, '') || '0';
   if (whole.length > 15) return null;
   if (fraction.length > decimals && /[^0]/.test(fraction)) return null;
-  fraction = fraction.slice(0, decimals);
+  fraction = fraction.slice(0, decimals).replace(/0+$/, '');
   return fraction ? `${whole}.${fraction}` : whole;
 }
 

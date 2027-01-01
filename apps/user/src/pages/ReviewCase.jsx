@@ -567,7 +567,7 @@ function CaseView({ id }) {
           )}
 
           {item.external && (
-            <ExternalApproval info={item.external} path={`/review/cases/${item.id}`} limits={meta?.limits} review={item} last={item.lastApprovalStep}
+            <ExternalApproval version={{ revision: item.revision }} info={item.external} path={`/review/cases/${item.id}`} limits={meta?.limits} review={item} last={item.lastApprovalStep}
               onOpen={(f) => void run(() => downloadFile(f.id))} onDone={done} />
           )}
 
@@ -614,8 +614,8 @@ function CaseView({ id }) {
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} review />}
       {dialog?.type === 'signedFiles' && <SignedUploadModal done={item.finalCopy ? 'Đã đính bản ký cuối, chờ FAD xác nhận.' : undefined} path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} initialFiles={dialog.files} onClose={close} onDone={done} />}
       {dialog?.type === 'fillValue' && <FillValueModal {...common} />}
-      {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} finalCopy={item.finalCopy} actions={item.finalCopy ? ['APPROVE'] : undefined} onClose={close} onDone={done} />}
-      {dialog?.type === 'approve' && <ConfirmSigningModal path={`/review/cases/${item.id}/approval`} review={item} system last={item.lastApprovalStep} actions={item.approvalActions} onClose={close} onDone={done} />}
+      {dialog?.type === 'signing' && <ConfirmSigningModal version={{ revision: item.revision }} path={`/review/cases/${item.id}/signing`} review={item} finalCopy={item.finalCopy} actions={item.finalCopy ? ['APPROVE'] : undefined} onClose={close} onDone={done} />}
+      {dialog?.type === 'approve' && <ConfirmSigningModal version={{ revision: item.revision }} path={`/review/cases/${item.id}/approval`} review={item} system last={item.lastApprovalStep} actions={item.approvalActions} onClose={close} onDone={done} />}
       {dialog?.type === 'removeFile' && (
         <ReasonModal title="Xóa tệp" note={`Tệp "${dialog.file.name}" sẽ không còn trong hồ sơ. Hệ thống vẫn lưu vết người xóa và thời điểm.`} path={`/review/cases/${item.id}/files/${dialog.file.id}/remove`} needReason={false} okLabel="Xóa tệp" ok="Đã xóa tệp." onClose={close} onDone={done} />
       )}

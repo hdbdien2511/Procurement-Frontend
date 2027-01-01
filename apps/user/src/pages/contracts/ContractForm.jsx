@@ -1,4 +1,6 @@
 // Khai hiệu lực, bảo lãnh và các đợt thanh toán của một hợp đồng.
+import { CURRENCY_DECIMALS } from '../../amount';
+import MoneyInput from '../../MoneyInput';
 import { useState } from 'react';
 import { api } from '../../api';
 import { useSubmit } from '../../review';
@@ -48,14 +50,18 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
     });
   };
 
+  const money = (value, onChange) => <MoneyInput decimals={CURRENCY_DECIMALS[form.currency] ?? 2} value={value ?? ''} onChange={onChange} />;
+
   const input = (key, label, type = 'text', required = false) => (
     <label><span>{label}{required && <Req />}</span>
-      <input type={type} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 'any' : undefined} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} />
+      {type === 'money' ? money(form[key], (next) => set({ [key]: next }))
+        : <input type={type} min={type === 'number' ? 0 : undefined} value={form[key]} onChange={(e) => set({ [key]: e.target.value })} />}
     </label>
   );
   const cell = (i, key, label, type = 'text') => (
     <label>{label}
-      <input type={type} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 'any' : undefined} value={steps[i][key]} onChange={(e) => setStep(i, { [key]: e.target.value })} />
+      {type === 'money' ? money(steps[i][key], (next) => setStep(i, { [key]: next }))
+        : <input type={type} value={steps[i][key]} onChange={(e) => setStep(i, { [key]: e.target.value })} />}
     </label>
   );
 
@@ -101,7 +107,7 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
             {parents.map((c) => <option key={c.id} value={c.id}>{`${c.number} - ${c.title}`}</option>)}
           </select>
         </label>
-        {input('amount', 'Giá trị', 'number', true)}
+        {input('amount', 'Giá trị', 'money', true)}
         <label>Tiền tệ
           <select value={form.currency} onChange={(e) => set({ currency: e.target.value })}>
             {['VND', 'USD', 'HKD'].map((c) => <option key={c}>{c}</option>)}
@@ -118,7 +124,7 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
         </label>
         {contract.renewalClause && <p className="full muted">{contract.renewalClause}</p>}
         {input('noticeDays', 'Số ngày phải báo trước khi không gia hạn', 'number')}
-        {input('guaranteeAmount', 'Giá trị bảo lãnh', 'number')}
+        {input('guaranteeAmount', 'Giá trị bảo lãnh', 'money')}
         {input('guaranteeExpiry', 'Bảo lãnh hết hạn', 'date')}
         {input('warrantyEnd', 'Bảo hành đến', 'date')}
         <label>Tình trạng
@@ -149,10 +155,10 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
             </label>
             {cell(i, 'title', 'Nội dung đợt')}
             {cell(i, 'dueDate', 'Đến hạn', 'date')}
-            {cell(i, 'amount', 'Số tiền', 'number')}
+            {cell(i, 'amount', 'Số tiền', 'money')}
             {cell(i, 'acceptedOn', 'Ngày nghiệm thu', 'date')}
             {cell(i, 'paidOn', 'Ngày trả', 'date')}
-            {cell(i, 'paidAmount', 'Số tiền đã trả', 'number')}
+            {cell(i, 'paidAmount', 'Số tiền đã trả', 'money')}
             <div className="row-actions"><button type="button" className="outline" onClick={() => setSteps(steps.filter((_, n) => n !== i))}>Bỏ đợt này</button></div>
           </div>
         ))}

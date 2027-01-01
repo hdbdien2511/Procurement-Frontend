@@ -199,7 +199,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
                       <summary>Số tiền 12 tháng{l.costName ? ` - ${l.costName}` : ''}</summary>
                       <div className="months">
                         {l.months.map((m, n) => (
-                          <label key={MONTHS[n]}>{MONTHS[n]}<input type="number" min={0} value={m} onChange={(e) => setMonth(i, n, e.target.value)} /></label>
+                          <label key={MONTHS[n]}>{MONTHS[n]}<MoneyInput value={m} decimals={CURRENCY_DECIMALS[l.currency || 'VND'] ?? 2} onChange={(value) => setMonth(i, n, value)} /></label>
                         ))}
                       </div>
                     </details>

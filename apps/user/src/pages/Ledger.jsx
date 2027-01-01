@@ -1,3 +1,4 @@
+import MoneyInput from '../MoneyInput';
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
@@ -9,7 +10,7 @@ export default function Ledger() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [lineId, setLineId] = useState('');
-  const [amount, setAmount] = useState(0);
+  const [amount, setAmount] = useState('');
   const [refId, setRefId] = useState('TEST-PR-001');
   const canTest = can('budget_ledger.post');
 
@@ -24,7 +25,7 @@ export default function Ledger() {
     try {
       await api(`/budget-ledger/${kind}`, {
         method: 'POST',
-        body: { lineId: Number(lineId), amount, refType: 'TEST', refId },
+        body: { lineId: Number(lineId), amount: Number(amount), refType: 'TEST', refId },
       });
       setMsg(kind === 'reserve' ? 'Đã tạm giữ.' : 'Đã hoàn trả.');
       load();
@@ -54,10 +55,10 @@ export default function Ledger() {
           <summary>Giả lập tạm giữ / hoàn trả (thay cho PR/PO, chỉ để kiểm thử AC-01, AC-07)</summary>
           <div className="row">
             <label><span>Mã dòng ngân sách<Req /></span><input required value={lineId} onChange={(e) => setLineId(e.target.value)} /></label>
-            <label><span>Số tiền<Req /></span><input required type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
+            <label><span>Số tiền<Req /></span><MoneyInput required value={amount} onChange={setAmount} /></label>
             <label><span>Mã hồ sơ<Req /></span><input required value={refId} onChange={(e) => setRefId(e.target.value)} /></label>
-            <button disabled={!lineId || !amount} data-why="Chọn dòng ngân sách và nhập số tiền." onClick={() => void move('reserve')}>Tạm giữ</button>
-            <button className="outline" disabled={!lineId || !amount} data-why="Chọn dòng ngân sách và nhập số tiền." onClick={() => void move('release')}>Hoàn trả</button>
+            <button disabled={!lineId || !(Number(amount) > 0)} data-why="Chọn dòng ngân sách và nhập số tiền." onClick={() => void move('reserve')}>Tạm giữ</button>
+            <button className="outline" disabled={!lineId || !(Number(amount) > 0)} data-why="Chọn dòng ngân sách và nhập số tiền." onClick={() => void move('release')}>Hoàn trả</button>
           </div>
         </details>
       )}

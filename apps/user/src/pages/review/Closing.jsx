@@ -74,7 +74,7 @@ export default function Closing({ item, run, open }) {
                     <span className={`badge ${p.confirmed ? 'APPROVED' : 'PENDING'}`}>{p.confirmed ? 'Đã xác nhận' : 'Chờ xác nhận'}</span>
                   </div>
                   <span className="row-actions">
-                    {p.canConfirm && <button onClick={() => void post(`/review/parts/${p.id}/baseline-confirm`, {}, 'Đã xác nhận bản thống nhất.')}>Xác nhận bản này</button>}
+                    {p.canConfirm && <button onClick={() => void post(`/review/parts/${p.id}/baseline-confirm`, { revision: item.revision }, 'Đã xác nhận bản thống nhất.')}>Xác nhận bản này</button>}
                     {p.canReopen && <button className="outline" onClick={open('reopenPart', { partId: p.id })}>Mở lại phiếu</button>}
                   </span>
                 </div>

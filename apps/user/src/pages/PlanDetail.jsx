@@ -277,7 +277,7 @@ export default function PlanDetail() {
 
           {d.external && (
             <fieldset className="plain" disabled={unsaved}>
-            <ExternalApproval info={d.external} path={`/budget-plans/${d.id}`}
+            <ExternalApproval version={{ revision: d.revision }} info={d.external} path={`/budget-plans/${d.id}`}
               onOpen={(f) => void saveFile(`/budget-plans/${d.id}/signed-files/${f.id}`).catch((e) => setError(e.message))}
               onDone={(ok) => { setMsg(ok); load(); }} />
             </fieldset>
@@ -290,7 +290,7 @@ export default function PlanDetail() {
               route={route}
               steps={steps}
               canReopen={!frozen && d.status === 'APPROVED' && can('budget_plan.apply')}
-              onDecision={(decision, comment, returnTo) => void act('decision', { decision, comment, returnTo })}
+              onDecision={(decision, comment, returnTo) => void act('decision', { decision, comment, returnTo, revision: d.revision })}
               onReopen={async () => {
                 const reason = await askText('Lý do yêu cầu điều chỉnh?');
                 if (reason !== null && !reason.trim()) notify('Cần nhập lý do yêu cầu điều chỉnh.');
@@ -307,10 +307,10 @@ export default function PlanDetail() {
         <FilePreviewModal name={preview.name} load={serverFile(signedPath(preview))} onDownload={() => saveFile(signedPath(preview)).catch((e) => setError(e.message))} onClose={closePreview} />
       )}
       {dialog === 'upload' && (
-        <SignedUploadModal initialFiles={dropped} path={`/budget-plans/${d.id}/signed-files`} done="Đã đính bản ký, phiếu được duyệt." hint="Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính xong phiếu chuyển sang Đã duyệt." onClose={closeDialog} onDone={(ok) => { closeDialog(); setMsg(ok); load(); }} />
+        <SignedUploadModal version={{ revision: d.revision }} initialFiles={dropped} path={`/budget-plans/${d.id}/signed-files`} done="Đã đính bản ký, phiếu được duyệt." hint="Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính xong phiếu chuyển sang Đã duyệt." onClose={closeDialog} onDone={(ok) => { closeDialog(); setMsg(ok); load(); }} />
       )}
       {dialog === 'confirm' && (
-        <ConfirmSigningModal returnOnly path={`/budget-plans/${d.id}/signing`} onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
+        <ConfirmSigningModal version={{ revision: d.revision }} returnOnly path={`/budget-plans/${d.id}/signing`} onClose={closeDialog} onDone={(ok) => { setDialog(null); setMsg(ok); load(); }} />
       )}
       {confirming && route && (
         <Modal title="Gửi duyệt phiếu" onClose={closeConfirm}>

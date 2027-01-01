@@ -3053,4 +3053,7 @@ export default {
   'Mở kỳ ngân sách năm {0}? Phiếu các Phòng ban đã lập giữ nguyên.': 'Open the {0} budget cycle? Existing department plans stay unchanged.',
   'Đã mở kỳ.': 'Cycle opened.',
   'Chờ duyệt mở kỳ, do {0} trình lúc {1}.': 'Cycle opening awaiting approval, submitted by {0} at {1}.',
+  'Có ô số tiền chưa đúng định dạng. Sửa ô đó rồi thử lại.': 'An amount field is not in a valid format. Fix it and try again.',
+  'Hồ sơ đã thay đổi từ lúc bạn mở trang. Tải lại trang để xem bản mới rồi quyết định lại.': 'This record changed after you opened the page. Reload to see the latest version, then decide again.',
+  'Giá trị ký (': 'Signed amount (',
 };

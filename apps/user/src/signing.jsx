@@ -1,17 +1,19 @@
 // Bước ký: đính bản đã ký và xác nhận. Dùng cho hồ sơ rà soát và phiếu ngân sách.
 import { useEffect, useState } from 'react';
 import MoneyInput from './MoneyInput';
+import { CURRENCY_DECIMALS } from './amount';
 import { api, money } from './api';
 import { FilePicker, checkFiles, encodeFiles, useSubmit } from './review';
 import { Alerts, Modal, Req } from './ui';
 
-export function SignedUploadModal({ path, limits, initialFiles = [], onClose, onDone, done = 'Đã đính bản ký, chờ FAD xác nhận.', hint = 'Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính nhầm thì đính lại bản đúng.' }) {
+export function SignedUploadModal({ path, limits, initialFiles = [], onClose, onDone, version, done = 'Đã đính bản ký, chờ FAD xác nhận.', hint = 'Đính bản đã ký đủ chữ ký theo thẩm quyền. Đính nhầm thì đính lại bản đúng.' }) {
   const [files, setFiles] = useState(initialFiles);
+  const [seen] = useState(version);
   const { busy, error, submit } = useSubmit();
   const save = (e) => {
     e.preventDefault();
     void submit(async () => {
-      await api(path, { method: 'POST', body: { files: await encodeFiles(files) } });
+      await api(path, { method: 'POST', body: { files: await encodeFiles(files), ...seen } });
       onDone(done);
     });
   };
@@ -79,7 +81,9 @@ function holdDiffers(review, form, lines) {
 
 // review: hồ sơ rà soát (có giá trị ký, giữ chỗ, "Không được duyệt"); không truyền thì là phiếu ngân sách.
 // system: phê duyệt trên hệ thống, không nhập thông tin bản ký; last: bước duyệt cuối, mới giữ chỗ ngân sách.
-export function ConfirmSigningModal({ path, review, returnOnly, system, last, actions, finalCopy, onClose, onDone }) {
+export function ConfirmSigningModal({ path, review, returnOnly, system, last, actions, finalCopy, version, onClose, onDone }) {
+  // Giữ phiên bản lúc mở hộp: trang có tải lại ngầm thì vẫn phải xem lại.
+  const [seen] = useState(version);
   const [form, setForm] = useState({
     decision: returnOnly ? 'RETURN' : 'APPROVE', signer: '', signedDate: '', documentNo: '', reason: '',
     amount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
@@ -115,7 +119,7 @@ export function ConfirmSigningModal({ path, review, returnOnly, system, last, ac
       ...(needsSourceReason ? { noSourceReason: form.noSourceReason.trim() } : {}),
     } : { decision: form.decision, reason: form.reason.trim() };
     void submit(async () => {
-      await api(path, { method: 'POST', body });
+      await api(path, { method: 'POST', body: { ...body, ...seen } });
       onDone(returnOnly ? 'Đã trả lại phiếu.' : 'Đã xác nhận.');
     });
   };
@@ -136,7 +140,7 @@ export function ConfirmSigningModal({ path, review, returnOnly, system, last, ac
             <label><span>Người ký<Req /></span><input value={form.signer} maxLength={200} onChange={(e) => set({ signer: e.target.value })} /></label>
             <label><span>Ngày ký<Req /></span><input type="date" value={form.signedDate} onChange={(e) => set({ signedDate: e.target.value })} /></label>
             <label><span>Số văn bản<Req /></span><input value={form.documentNo} maxLength={100} onChange={(e) => set({ documentNo: e.target.value })} /></label>
-            {review && <label><span>Giá trị ký{review.amount !== null && <Req />}</span><MoneyInput value={form.amount.split('.')[0]} onChange={(amount) => set({ amount })} /></label>}
+            {review && <label><span>Giá trị ký ({review.currency || 'VND'}){review.amount !== null && <Req />}</span><MoneyInput value={form.amount} decimals={CURRENCY_DECIMALS[review.currency || 'VND'] ?? 2} onChange={(amount) => set({ amount })} /></label>}
           </>
         )}
         {needsReserve && <ReserveFields review={review} form={form} set={set} />}

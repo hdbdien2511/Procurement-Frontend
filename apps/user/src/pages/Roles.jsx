@@ -1,3 +1,4 @@
+import MoneyInput from '../MoneyInput';
 import { useCallback, useEffect, useState } from 'react';
 import { groupRoles, ROLE_ABOUT } from '../about';
 import { api, money } from '../api';
@@ -275,7 +276,7 @@ export default function Roles() {
                 <div className="form-grid">
                   {approveTypes.map((t) => (
                     <label key={t}>Hạn mức duyệt {TYPE_LABEL[t]} (VND)
-                      <input type="number" min={0} value={form.limits[t] ?? ''} placeholder="không giới hạn" onChange={(e) => setForm({ ...form, limits: { ...form.limits, [t]: e.target.value } })} />
+                      <MoneyInput value={form.limits[t] ?? ''} placeholder="không giới hạn" onChange={(limit) => setForm({ ...form, limits: { ...form.limits, [t]: limit } })} />
                     </label>
                   ))}
                 </div>

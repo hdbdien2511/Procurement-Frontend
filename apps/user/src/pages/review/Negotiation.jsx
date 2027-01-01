@@ -1,3 +1,5 @@
+import { CURRENCY_DECIMALS } from '../../amount';
+import MoneyInput from '../../MoneyInput';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useSubmit } from '../../review';
@@ -79,6 +81,9 @@ export default function Negotiation({ caseId }) {
     });
   };
   // Ô số dùng chung.
+  const amountField = (key, label) => (
+    <label>{label}<MoneyInput decimals={CURRENCY_DECIMALS[info.currency] ?? 2} disabled={!info.canEdit} value={form[key]} onChange={set(key)} /></label>
+  );
   const field = (key, label) => (
     <label>{label}<input type="number" min="0" step="any" disabled={!info.canEdit} value={form[key]} onChange={(e) => set(key)(e.target.value)} /></label>
   );
@@ -92,16 +97,16 @@ export default function Negotiation({ caseId }) {
           <details>
             <summary>{info.data ? 'Sửa số liệu' : 'Nhập số liệu'}</summary>
             <form className="form-grid" onSubmit={save}>
-              {field('value', `Giá trị hợp đồng (${info.currency})`)}
+              {amountField('value', `Giá trị hợp đồng (${info.currency})`)}
               {field('rate', 'Chi phí vốn %/năm (tạm tính)')}
               <Schedule title="Thanh toán trước đàm phán" rows={form.before} onChange={set('before')} disabled={!info.canEdit} />
               <Schedule title="Thanh toán sau đàm phán" rows={form.after} onChange={set('after')} disabled={!info.canEdit} />
               {field('warrantyBefore', 'Bảo hành trước (tháng)')}
               {field('warrantyAfter', 'Bảo hành sau (tháng)')}
-              {field('warrantyYearCost', 'Phí bảo trì một năm nếu phải mua')}
+              {amountField('warrantyYearCost', 'Phí bảo trì một năm nếu phải mua')}
               {field('holdBefore', 'Giữ giá trước (tháng)')}
               {field('holdAfter', 'Giữ giá sau (tháng)')}
-              {field('holdYearFee', 'Phí hằng năm được giữ giá')}
+              {amountField('holdYearFee', 'Phí hằng năm được giữ giá')}
               {field('priceIncrease', 'Mức tăng giá dự kiến %/năm')}
               <label className="full">Ghi chú căn cứ số liệu<input maxLength={1000} disabled={!info.canEdit} value={form.note} onChange={(e) => set('note')(e.target.value)} /></label>
               {info.canEdit && <div className="full form-actions"><button type="submit" disabled={busy} data-why="Đang lưu.">Lưu</button></div>}

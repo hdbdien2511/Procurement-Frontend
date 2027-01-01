@@ -63,7 +63,7 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
       ? `Mở kỳ ngân sách năm ${cycle.year}? Phiếu các Phòng ban đã lập giữ nguyên.`
       : `Phát hành ngân sách năm ${cycle.year} cho ${request.divisions.length} Phòng ban?`;
     if (!await ask(question)) return;
-    await run('publish/approve', {}, (r) => (request.openOnly ? 'Đã mở kỳ.' : `Đã phát hành ${r.created} phiếu.`));
+    await run('publish/approve', { requestedAt: request.at }, (r) => (request.openOnly ? 'Đã mở kỳ.' : `Đã phát hành ${r.created} phiếu.`));
   };
   const sendBack = async () => {
     const reason = await askText('Lý do trả lại');

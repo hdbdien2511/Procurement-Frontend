@@ -29,3 +29,14 @@ test('số đã lưu có phần lẻ đọc lại không đổi', () => {
     assert.equal(parseAmount(saved.replace('.', ','), 2), saved);
   }
 });
+
+test('số 0 đứng trước và số 0 thừa phần lẻ được chuẩn hóa', () => {
+  assert.equal(parseAmount('01.500.000', 0), '1500000');
+  assert.equal(parseAmount('1250,50', 2), '1250.5');
+  assert.equal(parseAmount('0,0', 2), '0');
+  assert.equal(parseAmount('0,05', 2), '0.05');
+});
+
+test('chữ lạ khi dán bị từ chối', () => {
+  for (const text of ['$100', '-5', '100 USD', '1e5']) assert.equal(parseAmount(text, 2), null, text);
+});

@@ -1,3 +1,4 @@
+import MoneyInput from '../MoneyInput';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { flowRoles, groupRoles } from '../about';
@@ -28,6 +29,8 @@ const conditional = (s) => s.onlyNew || s.consultGroup || s.optional;
 const DEADLINE_LABELS = [['departmentSubmit', 'Phòng ban nộp'], ['fadReview', 'FAD rà soát'], ['groupApproval', 'Khối phê duyệt'], ['seniorApproval', 'Cấp cao phê duyệt']];
 
 const has = (v) => v !== null && v !== undefined;
+// Ô trống là bỏ ngưỡng (null); gõ sai giữ '' để không âm thầm thành bỏ ngưỡng.
+const threshold = (sent, text) => (sent !== '' ? Number(sent) : text.trim() ? '' : null);
 
 // Các khoảng số tiền có đường đi khác nhau, tính từ những ngưỡng đang đặt.
 function ranges(steps) {
@@ -427,12 +430,12 @@ export default function Workflows() {
             )}
             {hasAmount && !s.part && (
               <label>Chỉ khi giá trị lớn hơn
-                <input type="number" min={0} value={s.minAmount ?? ''} placeholder="luôn áp dụng" onChange={(e) => update(i, { minAmount: e.target.value === '' ? null : Number(e.target.value) })} />
+                <MoneyInput value={s.minAmount ?? ''} placeholder="luôn áp dụng" onChange={(sent, text) => update(i, { minAmount: threshold(sent, text) })} />
               </label>
             )}
             {has(s.maxAmount) && (
               <label>Chỉ khi giá trị từ mức này trở xuống
-                <input type="number" min={0} value={s.maxAmount} onChange={(e) => update(i, { maxAmount: e.target.value === '' ? null : Number(e.target.value) })} />
+                <MoneyInput value={s.maxAmount} onChange={(sent, text) => update(i, { maxAmount: threshold(sent, text) })} />
               </label>
             )}
             {budgetScoped && (
@@ -606,7 +609,7 @@ export default function Workflows() {
           {hasAmount && (
             <div className="card sim">
               <h3>Chạy thử luồng</h3>
-              <label>Giá trị hồ sơ (VND)<input type="number" min={0} value={amount} onChange={(e) => { setAmount(e.target.value); setSim(null); }} placeholder="để trống = không xét số tiền" /></label>
+              <label>Giá trị hồ sơ (VND)<MoneyInput value={amount} onChange={(next) => { setAmount(next); setSim(null); }} placeholder="để trống = không xét số tiền" /></label>
               {budgetScoped && (
                 <>
                   <label>Hồ sơ có dòng NEW
