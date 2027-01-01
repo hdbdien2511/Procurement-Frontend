@@ -4,7 +4,7 @@ import { SCENES } from './scenes';
 import './intro.css';
 
 const SPEED_KEY = 'eproc.introSpeed';
-const SPEEDS = [1, 1.25, 1.5];
+const SPEEDS = [1, 1.15, 1.3, 1.5];
 const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 const IS_EDGE = /Edg\//.test(ua);
 const CAN_OPEN_EDGE = !IS_EDGE && /Windows/.test(ua);
@@ -19,9 +19,17 @@ function useVietnameseVoices() {
   const [voices, setVoices] = useState([]);
   useEffect(() => {
     if (!synth) return undefined;
-    // Ưu tiên giọng nam: NamMinh (Edge, trực tuyến), rồi An (giọng cài sẵn của Windows); không có thì dùng giọng Việt khác.
-    const rank = (v) => (/namminh/i.test(v.name) ? 0 : /\bAn\b/.test(v.name) ? 1 : 2);
-    const load = () => setVoices(synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('vi')).sort((a, b) => rank(a) - rank(b)));
+    // Giọng nam trầm ấm của nhóm đa ngôn ngữ (Edge) đọc được tiếng Việt; dự phòng Nam Minh rồi giọng Việt khác.
+    // Thêm ?giong=namminh vào địa chỉ để nghe so sánh với giọng Nam Minh.
+    const plain = new URLSearchParams(window.location.search).get('giong') === 'namminh';
+    const order = [/Andrew.*Multilingual/i, /Brian.*Multilingual/i, /Nam\s?Minh/i, /\bAn\b/];
+    if (plain) order.unshift(order[2]);
+    const rank = (v) => {
+      const at = order.findIndex((re) => re.test(v.name));
+      return at < 0 ? order.length : at;
+    };
+    const usable = (v) => v.lang.toLowerCase().startsWith('vi') || /(Andrew|Brian).*Multilingual/i.test(v.name);
+    const load = () => setVoices(synth.getVoices().filter(usable).sort((a, b) => rank(a) - rank(b)));
     load();
     synth.addEventListener('voiceschanged', load);
     return () => synth.removeEventListener('voiceschanged', load);
@@ -48,7 +56,7 @@ export default function IntroPlayer() {
   const [playing, setPlaying] = useState(true);
   // Trình duyệt chỉ cho phát tiếng sau khi người xem bấm chuột hoặc gõ phím trên trang.
   const [blocked, setBlocked] = useState(() => navigator.userActivation?.hasBeenActive === false);
-  const [speed, setSpeed] = useState(() => Number(localStorage.getItem(SPEED_KEY)) || 1.25);
+  const [speed, setSpeed] = useState(() => (SPEEDS.includes(Number(localStorage.getItem(SPEED_KEY))) ? Number(localStorage.getItem(SPEED_KEY)) : 1.15));
   const [tick, setTick] = useState(0);
   const voices = useVietnameseVoices();
   const voice = voices[0];
@@ -114,8 +122,9 @@ export default function IntroPlayer() {
     let guard = setTimeout(advance, duration * 2 + 3000);
     const u = new SpeechSynthesisUtterance(line.text);
     u.voice = voice;
-    u.lang = voice.lang;
+    u.lang = 'vi-VN';
     u.rate = speed;
+    u.pitch = 0.92;
     u.onend = advance;
     u.onerror = (e) => {
       if (!live) return;
