@@ -1107,3 +1107,7 @@ td.name-col { min-width: 220px; }
 .top-tabs .menu { animation: menu-in .14s ease-out; }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .top-tab, button.top-tab { transition: none; } .top-tabs .menu { animation: none; } }
+
+/* Tab đang mở danh sách tô xanh; tab của trang hiện tại lùi về nền nhạt để chỉ một tab nổi. */
+.top-tabs .menu-wrap[data-open] > .top-tab, .top-tabs .menu-wrap[data-open] > button.top-tab:hover:not(:disabled) { background: var(--accent-primary); color: var(--text-inverse); }
+.top-tabs:has([data-open]) .menu-wrap:not([data-open]) > .top-tab.on, .top-tabs:has([data-open]) > .top-tab.on { background: var(--accent-soft-bg); color: var(--link); }

@@ -10,7 +10,12 @@ function useMenu() {
   const [open, setOpen] = useState(null);
   const ref = useRef(null);
   const { pathname } = useLocation();
-  useEffect(() => setOpen(null), [pathname]);
+  // Bấm chuột vào chính tên tab thì giữ danh sách đang mở khi trang đổi; rời chuột mới đóng.
+  const keep = useRef(false);
+  useEffect(() => {
+    if (keep.current) keep.current = false;
+    else setOpen(null);
+  }, [pathname]);
   useEffect(() => {
     if (!open) return undefined;
     // Chỉ menu đang mở (nút và danh sách) được tính là "bên trong", phần còn lại của thanh trên là bên ngoài.
@@ -47,8 +52,14 @@ function useMenu() {
     },
   });
   // Cảm ứng không rê được: chạm vào tab không có trang tổng quan thì mở menu thay vì đi luôn.
-  const press = (name, home) => (e) => {
-    if (home || !e.detail || byMouse.current) return;
+  const press = (name, home, to) => (e) => {
+    if (e.detail && byMouse.current) {
+      // Mở ở tab mới (Ctrl, Shift) thì trang này không đổi.
+      keep.current = to !== pathname && !(e.ctrlKey || e.metaKey || e.shiftKey);
+      setOpen(name);
+      return;
+    }
+    if (home || !e.detail) return;
     e.preventDefault();
     setOpen((now) => (now === name ? null : name));
   };
@@ -91,7 +102,7 @@ export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme,
           return (
             <div key={name} className="menu-wrap" data-open={open === name || undefined} {...hover(name)}>
               {/* Tab là liên kết nên mở được trong tab mới; bấm vào là tới trang tổng quan hoặc màn đầu của nhóm. */}
-              <Link to={home || list[0][0]} className={cls} aria-haspopup="true" aria-expanded={open === name} onClick={press(name, home)}
+              <Link to={home || list[0][0]} className={cls} aria-haspopup="true" aria-expanded={open === name} onClick={press(name, home, home || list[0][0])}
                 onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); toggle(name); } }}>{name}{count}</Link>
               {open === name && <div className="menu">{groups.length > 1 ? groups.map(group) : links(list)}</div>}
             </div>
