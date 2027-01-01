@@ -19,17 +19,9 @@ function useVietnameseVoices() {
   const [voices, setVoices] = useState([]);
   useEffect(() => {
     if (!synth) return undefined;
-    // Giọng nam trầm ấm của nhóm đa ngôn ngữ (Edge) đọc được tiếng Việt; dự phòng Nam Minh rồi giọng Việt khác.
-    // Thêm ?giong=namminh vào địa chỉ để nghe so sánh với giọng Nam Minh.
-    const plain = new URLSearchParams(window.location.search).get('giong') === 'namminh';
-    const order = [/Andrew.*Multilingual/i, /Brian.*Multilingual/i, /Nam\s?Minh/i, /\bAn\b/];
-    if (plain) order.unshift(order[2]);
-    const rank = (v) => {
-      const at = order.findIndex((re) => re.test(v.name));
-      return at < 0 ? order.length : at;
-    };
-    const usable = (v) => v.lang.toLowerCase().startsWith('vi') || /(Andrew|Brian).*Multilingual/i.test(v.name);
-    const load = () => setVoices(synth.getVoices().filter(usable).sort((a, b) => rank(a) - rank(b)));
+    // Chỉ dùng giọng tiếng Việt bản ngữ, ưu tiên giọng nam: Nam Minh (Edge), rồi An (cài sẵn trên Windows).
+    const rank = (v) => (/Nam\s?Minh/i.test(v.name) ? 0 : /\bAn\b/.test(v.name) ? 1 : 2);
+    const load = () => setVoices(synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('vi')).sort((a, b) => rank(a) - rank(b)));
     load();
     synth.addEventListener('voiceschanged', load);
     return () => synth.removeEventListener('voiceschanged', load);
@@ -122,9 +114,8 @@ export default function IntroPlayer() {
     let guard = setTimeout(advance, duration * 2 + 3000);
     const u = new SpeechSynthesisUtterance(line.text);
     u.voice = voice;
-    u.lang = 'vi-VN';
+    u.lang = voice.lang;
     u.rate = speed;
-    u.pitch = 0.92;
     u.onend = advance;
     u.onerror = (e) => {
       if (!live) return;
