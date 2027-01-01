@@ -34,7 +34,7 @@ export const SCENES = [
     ],
   },
   {
-    title: 'Lập và duyệt phiếu dự toán', tab: 'Ngân sách (QT-02)', button: '+ Lập phiếu mới', press: 1,
+    title: 'Lập và duyệt phiếu dự toán', tab: 'Ngân sách', button: '+ Lập phiếu mới', press: 1,
     table: {
       head: ['Phiếu', 'Năm', 'Phòng ban', 'Bước hiện tại', 'Tổng dự toán', 'Trạng thái'],
       rows: [
@@ -52,7 +52,7 @@ export const SCENES = [
     ],
   },
   {
-    title: 'Đối chiếu với thực chi', tab: 'Ngân sách (QT-02)', stage: 0,
+    title: 'Đối chiếu với thực chi', tab: 'Ngân sách', stage: 0,
     table: {
       head: ['Mã L8', 'Hạng mục', 'Thực chi', 'Đề xuất', 'Biến động', 'Bằng chứng'],
       rows: [
@@ -71,7 +71,7 @@ export const SCENES = [
     ],
   },
   {
-    title: 'Phê duyệt đúng thẩm quyền', tab: 'Ngân sách (QT-02)', stage: 1, button: 'Xác nhận phê duyệt', press: 2,
+    title: 'Phê duyệt đúng thẩm quyền', tab: 'Ngân sách', stage: 1, button: 'Xác nhận phê duyệt', press: 2,
     table: {
       head: ['Bước', 'Người phụ trách', 'Quyết định', 'Nhận xét'],
       rows: [
@@ -89,7 +89,7 @@ export const SCENES = [
     ],
   },
   {
-    title: 'Tổng hợp và áp dụng', tab: 'Ngân sách (QT-02)', button: 'Áp dụng ngân sách', press: 2,
+    title: 'Tổng hợp và áp dụng', tab: 'Ngân sách', button: 'Áp dụng ngân sách', press: 2,
     table: {
       head: ['Khối', 'Số phiếu', 'Đã duyệt', 'Tổng dự toán', 'Tình trạng'],
       rows: [

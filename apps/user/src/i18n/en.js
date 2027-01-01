@@ -3444,7 +3444,6 @@ export default {
   "Đã thiết lập": "Configured",
   "Đóng danh sách vai trò": "Close role list",
   "Ẩn phần sửa mẫu": "Hide template editor",
-  "Ngân sách (QT-02)": "Budget (QT-02)",
   "Lập dự toán": "Drafting",
   "Rà soát & Kiểm soát (FAD)": "Review and control (FAD)",
   "Phê duyệt (CEO)": "CEO approval",

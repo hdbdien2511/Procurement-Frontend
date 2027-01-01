@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ProcurementArt from '../ProcurementArt';
 
-const TABS = ['Tổng quan', 'Ngân sách (QT-02)', 'Chi tiêu', 'Nhà cung cấp', 'Rà soát hồ sơ', 'Cấu hình', 'Hệ thống'];
+const TABS = ['Tổng quan', 'Ngân sách', 'Chi tiêu', 'Nhà cung cấp', 'Rà soát hồ sơ', 'Cấu hình', 'Hệ thống'];
 const STAGES = ['Lập chi tiết', 'Duyệt cấp Khối', 'FAD tổng hợp', 'Phê duyệt cấp cao', 'Ban hành và khóa'];
 
 function Cell({ value }) {
