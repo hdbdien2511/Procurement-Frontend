@@ -16,7 +16,7 @@ export const SCENES = [
     kind: 'reveal', title: 'Một nơi duy nhất',
     lines: [
       'Từ hôm nay, mọi câu trả lời nằm ở cùng một nơi.',
-      'eProcurement, hệ thống mua sắm của Công ty Chứng khoán Thành phố Hồ Chí Minh.',
+      'Đây là hệ thống mua sắm điện tử của Công ty Chứng khoán Thành phố Hồ Chí Minh.',
       'Ngân sách, đề nghị chi, nhà cung cấp, tờ trình và hợp đồng, liền một mạch.',
       'Hãy cùng theo một khoản mua, từ lúc bắt đầu cho đến khi nó được nhắc lại vào năm sau.',
     ],
@@ -93,7 +93,7 @@ export const SCENES = [
     lines: [
       'Một khoản mua, đi qua đúng cửa, đúng người, đúng ngân sách.',
       'Mỗi bước đều để lại dấu vết, và tra lại được khi cần.',
-      'Đó là sự minh bạch mà eProcurement mang lại.',
+      'Đó là sự minh bạch mà hệ thống mang lại.',
       'Mời bạn đăng nhập.',
     ],
     big: ['Đúng ngân sách', 'Tra lại được', 'Minh bạch', 'HSC eProcurement'],
