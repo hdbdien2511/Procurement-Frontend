@@ -164,13 +164,16 @@ export default function IntroPlayer() {
       <p className="tour-caption" lang="vi">{line.text}</p>
       <div className="tour-progress">
         {SCENES.map((s, n) => (
-          <button type="button" key={s.title} className={n < line.scene ? 'done' : ''} onClick={() => goScene(n)} aria-label={s.title} title={s.title}>
-            {n === line.scene && (
-              <i
-                key={`${index}-${playing}-${speed}-${speaking}`}
-                style={{ '--from': `${(line.step / s.lines.length) * 100}%`, '--to': `${((line.step + 1) / s.lines.length) * 100}%`, '--d': `${duration}ms` }}
-              />
-            )}
+          <button type="button" key={s.title} className={n < line.scene ? 'done' : ''} onClick={() => goScene(n)} title={s.title} aria-current={n === line.scene ? 'step' : undefined}>
+            <span>
+              {n === line.scene && (
+                <i
+                  key={`${index}-${playing}-${speed}-${speaking}`}
+                  style={{ '--from': `${(line.step / s.lines.length) * 100}%`, '--to': `${((line.step + 1) / s.lines.length) * 100}%`, '--d': `${duration}ms` }}
+                />
+              )}
+            </span>
+            {s.label}
           </button>
         ))}
       </div>

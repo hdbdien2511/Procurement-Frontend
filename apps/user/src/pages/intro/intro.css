@@ -1,4 +1,4 @@
-.tour { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: max(520px, calc((100vh - 360px) * 16 / 9)); color: var(--text-inverse); }
+.tour { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: max(520px, calc((100vh - 390px) * 16 / 9)); color: var(--text-inverse); }
 .tour-view { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: #07203f; }
 .tour-scaler { position: absolute; top: 0; left: 0; width: 960px; height: 540px; transform-origin: 0 0; }
 .tour-layer { position: absolute; inset: 0; animation: tour-in .9s cubic-bezier(.22, .8, .3, 1) both; }
@@ -104,8 +104,11 @@
 .tour-sound { position: absolute; right: 12px; bottom: 12px; z-index: 4; min-height: 44px; padding: 0 20px; border: 0; border-radius: 9999px; font-weight: 600; box-shadow: var(--shadow-popover); }
 .tour-caption { min-height: 2.8em; margin: 0; text-align: center; font-size: clamp(19px, 1.35vw, 32px); font-weight: 600; line-height: 1.4; }
 .tour-progress { display: flex; gap: 4px; }
-.tour-progress button, .tour-progress button:hover:not(:disabled) { position: relative; overflow: hidden; flex: 1; min-width: 0; min-height: 8px; height: 8px; padding: 0; border: 0; border-radius: 9999px; background: var(--border-default); }
-.tour-progress button.done, .tour-progress button.done:hover:not(:disabled) { background: var(--accent-primary); }
+.tour-progress button, .tour-progress button:hover:not(:disabled) { display: flex; flex: 1; flex-direction: column; justify-content: flex-start; gap: 6px; min-width: 0; min-height: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text-secondary); font-size: clamp(11px, .8vw, 15px); font-weight: 500; line-height: 1.25; text-align: center; white-space: normal; }
+.tour-progress button:hover:not(:disabled), .tour-progress button[aria-current] { color: var(--text-inverse); }
+.tour-progress button[aria-current] { font-weight: 700; }
+.tour-progress span { position: relative; display: block; width: 100%; height: 8px; overflow: hidden; border-radius: 9999px; background: var(--border-default); }
+.tour-progress button.done span { background: var(--accent-primary); }
 .tour-progress i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent-primary); animation: tour-fill var(--d) linear both; }
 .tour.paused .tour-progress i { animation-play-state: paused; }
 @keyframes tour-fill { from { width: var(--from); } to { width: var(--to); } }

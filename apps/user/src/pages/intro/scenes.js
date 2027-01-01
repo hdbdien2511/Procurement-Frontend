@@ -3,7 +3,7 @@
 // budget là số còn lại của dòng ngân sách (triệu đồng) theo từng câu.
 export const SCENES = [
   {
-    kind: 'chaos', title: 'Thứ Hai, 8 giờ sáng',
+    kind: 'chaos', label: 'Vấn đề', title: 'Thứ Hai, 8 giờ sáng',
     lines: [
       'Thứ Hai, tám giờ sáng. Hợp đồng thuê máy chủ sắp hết hạn.',
       'Ngân sách còn đủ không? Ai là người duyệt? Bản hợp đồng nào mới là bản cuối?',
@@ -13,7 +13,7 @@ export const SCENES = [
     big: ['Thứ Hai, 8:00', 'Còn tiền không?', 'Ai duyệt?', 'Bản nào là bản cuối?'],
   },
   {
-    kind: 'reveal', title: 'Một nơi duy nhất',
+    kind: 'reveal', label: 'Một nơi', title: 'Một nơi duy nhất',
     lines: [
       'Từ hôm nay, mọi câu trả lời nằm ở cùng một nơi.',
       'Đây là hệ thống mua sắm điện tử của Công ty Chứng khoán Thành phố Hồ Chí Minh.',
@@ -24,7 +24,7 @@ export const SCENES = [
     budget: [300, 300, 300, 300],
   },
   {
-    kind: 'block', title: 'Dừng lại đúng lúc',
+    kind: 'block', label: 'Chặn vượt chi', title: 'Dừng lại đúng lúc',
     lines: [
       'Phòng Công nghệ đề nghị chi bốn trăm năm mươi triệu đồng để thuê máy chủ.',
       'Dòng ngân sách của họ chỉ còn ba trăm triệu.',
@@ -35,7 +35,7 @@ export const SCENES = [
     budget: [300, 300, 300, 300],
   },
   {
-    kind: 'move', title: 'Gỡ nút thắt',
+    kind: 'move', label: 'Điều chuyển', title: 'Gỡ nút thắt',
     lines: [
       'Bị chặn không có nghĩa là bế tắc.',
       'Phòng gửi đề nghị điều chuyển từ một dòng còn dư sang dòng đang thiếu.',
@@ -46,7 +46,7 @@ export const SCENES = [
     budget: [300, 300, 600, 150],
   },
   {
-    kind: 'supplier', title: 'Chọn đúng đối tác',
+    kind: 'supplier', label: 'Nhà cung cấp', title: 'Chọn đúng đối tác',
     lines: [
       'Thuê của ai? Câu trả lời cũng không còn nằm trong trí nhớ của một người.',
       'Mỗi nhà cung cấp có hồ sơ được phê duyệt, cùng điểm đánh giá theo từng tiêu chí có trọng số.',
@@ -57,7 +57,7 @@ export const SCENES = [
     budget: [150, 150, 150, 150],
   },
   {
-    kind: 'sign', title: 'Đúng người, đúng thứ tự',
+    kind: 'sign', label: 'Phê duyệt', title: 'Đúng người, đúng thứ tự',
     lines: [
       'Tờ trình đi theo đúng luồng phê duyệt đã được cấu hình.',
       'Trưởng đơn vị xem xét. Tài chính rà soát.',
@@ -68,7 +68,7 @@ export const SCENES = [
     budget: [150, 150, 150, 150],
   },
   {
-    kind: 'contract', title: 'Từng con chữ đều còn dấu',
+    kind: 'contract', label: 'Hợp đồng', title: 'Từng con chữ đều còn dấu',
     lines: [
       'Đến lượt hợp đồng. Tài chính và Pháp chế cùng rà soát trên một hồ sơ.',
       'Tạm ứng năm mươi phần trăm được đề nghị giảm còn ba mươi.',
@@ -79,7 +79,7 @@ export const SCENES = [
     budget: [150, 150, 150, 150],
   },
   {
-    kind: 'remind', title: 'Một năm sau',
+    kind: 'remind', label: 'Nhắc hạn', title: 'Một năm sau',
     lines: [
       'Ký xong, câu chuyện vẫn chưa kết thúc.',
       'Hợp đồng được theo dõi, cùng các đợt thanh toán sắp tới.',
@@ -89,7 +89,7 @@ export const SCENES = [
     big: ['', '', '', ''],
   },
   {
-    kind: 'finale', title: 'Một hành trình trọn vẹn',
+    kind: 'finale', label: 'Tổng kết', title: 'Một hành trình trọn vẹn',
     lines: [
       'Một khoản mua, đi qua đúng cửa, đúng người, đúng ngân sách.',
       'Mỗi bước đều để lại dấu vết, và tra lại được khi cần.',
