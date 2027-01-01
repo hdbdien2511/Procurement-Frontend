@@ -41,7 +41,7 @@ export default function ReviewQueue() {
   const { can } = useAuth();
   const canWork = can('review.finance', 'review.legal', 'review.coordinate');
   const canAll = can('review.coordinate', 'review.audit');
-  const [scope, setScope] = useState(canWork ? 'queue' : 'all');
+  const [scope, setScope] = useState(canWork || !canAll ? 'queue' : 'all');
   const [rows, setRows] = useState([]);
   const [filter, setFilter] = useState(NO_FILTER);
   const [error, setError] = useState('');

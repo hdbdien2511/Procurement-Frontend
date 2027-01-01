@@ -47,7 +47,7 @@ function RecordModal({ path, info, limits, onClose, onDone }) {
 // review và last: tờ trình, hợp đồng ở bước cuối phải giữ chỗ ngân sách hoặc ghi lý do.
 function DecideModal({ path, decision, review, last, onClose, onDone }) {
   const amount = review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '';
-  const [form, setForm] = useState({ reason: '', lineId: '', reserveAmount: amount, noReserveReason: '', noSourceReason: '' });
+  const [form, setForm] = useState({ reason: '', lineId: '', reserveAmount: amount, noReserveReason: '', reserveDiffReason: '', noSourceReason: '' });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const { busy, error, submit } = useSubmit();
   const confirming = decision === 'CONFIRM';
@@ -63,7 +63,7 @@ function DecideModal({ path, decision, review, last, onClose, onDone }) {
       await api(`${path}/external/decision`, { method: 'POST', body: {
         decision, reason: form.reason.trim() || null,
         ...(needsReserve ? (form.lineId
-          ? { lineId: Number(form.lineId), reserveAmount: Number(form.reserveAmount) }
+          ? { lineId: Number(form.lineId), reserveAmount: Number(form.reserveAmount), reserveDiffReason: form.reserveDiffReason.trim() || null }
           : { noReserveReason: form.noReserveReason.trim() }) : {}),
         ...(needsSourceReason ? { noSourceReason: form.noSourceReason.trim() } : {}),
       } });
@@ -74,7 +74,7 @@ function DecideModal({ path, decision, review, last, onClose, onDone }) {
     <Modal title={confirming ? 'Xác nhận bằng chứng' : 'Từ chối bằng chứng'} onClose={onClose}>
       <form className="form-grid" onSubmit={save}>
         {confirming && <p className="full muted">Mở tệp, đối chiếu người ký, ngày ký và nội dung trước khi xác nhận.</p>}
-        {needsReserve && <ReserveFields division={review.division} form={form} set={set} />}
+        {needsReserve && <ReserveFields review={review} form={form} set={set} />}
         {needsSourceReason && (
           <label className="full"><span>Lý do không gắn tờ trình đã duyệt (tối thiểu 10 ký tự)<Req /></span><input value={form.noSourceReason} onChange={(e) => set({ noSourceReason: e.target.value })} /></label>
         )}

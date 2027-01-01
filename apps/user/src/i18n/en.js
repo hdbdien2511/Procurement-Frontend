@@ -1789,6 +1789,7 @@ export default {
   "Người ký": "Signer",
   "Ngày ký": "Signing date",
   "Số văn bản": "Document number",
+  "Lý do giữ chỗ khác giá trị hoặc mã chi phí của tờ trình (tối thiểu 10 ký tự)": "Reason the reservation differs from the proposal value or cost code (at least 10 characters)",
   "Giá trị ký": "Signed value",
   "FAD xác nhận": "Confirmed by FAD",
   "Đã xác nhận.": "Confirmed.",

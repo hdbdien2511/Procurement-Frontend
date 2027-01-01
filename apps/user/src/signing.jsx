@@ -38,7 +38,8 @@ const MoneyInput = ({ value, onChange }) => (
 );
 
 // Chọn dòng ngân sách để giữ chỗ; dòng cùng Phòng ban xếp trước.
-export function ReserveFields({ division, form, set }) {
+export function ReserveFields({ review, form, set }) {
+  const { division } = review;
   const [lines, setLines] = useState([]);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -59,9 +60,20 @@ export function ReserveFields({ division, form, set }) {
       {form.lineId
         ? <label className="full"><span>Số tiền giữ chỗ (VND)<Req /></span><MoneyInput value={form.reserveAmount} onChange={(reserveAmount) => set({ reserveAmount })} /></label>
         : <label className="full"><span>Lý do không giữ chỗ<Req /></span><input value={form.noReserveReason} onChange={(e) => set({ noReserveReason: e.target.value })} /></label>}
+      {form.lineId && holdDiffers(review, form, lines) && (
+        <label className="full"><span>Lý do giữ chỗ khác giá trị hoặc mã chi phí của tờ trình (tối thiểu 10 ký tự)</span><input value={form.reserveDiffReason} maxLength={500} onChange={(e) => set({ reserveDiffReason: e.target.value })} /></label>
+      )}
       {error && <div className="full"><Alerts error={error} /></div>}
     </>
   );
+}
+
+// Chỉ để hiện ô lý do; máy chủ mới là nơi quyết định có bắt buộc hay không.
+function holdDiffers(review, form, lines) {
+  const line = lines.find((l) => String(l.lineId) === String(form.lineId));
+  const amountDiffers = review.amount !== null && (review.currency && review.currency !== 'VND' || Number(form.reserveAmount) !== Number(review.amount));
+  const codeDiffers = Boolean(review.budgetCode && line && review.budgetCode.trim().toUpperCase() !== line.costCode.toUpperCase());
+  return amountDiffers || codeDiffers;
 }
 
 // review: hồ sơ rà soát (có giá trị ký, giữ chỗ, "Không được duyệt"); không truyền thì là phiếu ngân sách.
@@ -71,7 +83,7 @@ export function ConfirmSigningModal({ path, review, returnOnly, system, last, ac
     decision: returnOnly ? 'RETURN' : 'APPROVE', signer: '', signedDate: '', documentNo: '', reason: '',
     amount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
     lineId: '', reserveAmount: review?.currency === 'VND' && review.amount !== null ? String(review.amount) : '',
-    noReserveReason: '', noSourceReason: '',
+    noReserveReason: '', reserveDiffReason: '', noSourceReason: '',
   });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const { busy, error, submit } = useSubmit();
@@ -85,6 +97,7 @@ export function ConfirmSigningModal({ path, review, returnOnly, system, last, ac
     ? (system || (form.signer.trim() && form.signedDate && form.documentNo.trim()))
       && (!needsReserve || (form.lineId ? Number(form.reserveAmount) > 0 : long(form.noReserveReason)))
       && (!needsSourceReason || long(form.noSourceReason))
+      && (system || !review || review.amount === null || form.amount !== '')
     : long(form.reason);
   const save = (e) => {
     e.preventDefault();
@@ -96,7 +109,7 @@ export function ConfirmSigningModal({ path, review, returnOnly, system, last, ac
         ...(review ? { amount: form.amount === '' ? null : Number(form.amount) } : {}),
       }),
       ...(needsReserve ? (form.lineId
-        ? { lineId: Number(form.lineId), reserveAmount: Number(form.reserveAmount) }
+        ? { lineId: Number(form.lineId), reserveAmount: Number(form.reserveAmount), reserveDiffReason: form.reserveDiffReason.trim() || null }
         : { noReserveReason: form.noReserveReason.trim() }) : {}),
       ...(needsSourceReason ? { noSourceReason: form.noSourceReason.trim() } : {}),
     } : { decision: form.decision, reason: form.reason.trim() };
@@ -122,10 +135,10 @@ export function ConfirmSigningModal({ path, review, returnOnly, system, last, ac
             <label><span>Người ký<Req /></span><input value={form.signer} maxLength={200} onChange={(e) => set({ signer: e.target.value })} /></label>
             <label><span>Ngày ký<Req /></span><input type="date" value={form.signedDate} onChange={(e) => set({ signedDate: e.target.value })} /></label>
             <label><span>Số văn bản<Req /></span><input value={form.documentNo} maxLength={100} onChange={(e) => set({ documentNo: e.target.value })} /></label>
-            {review && <label>Giá trị ký<MoneyInput value={form.amount.split('.')[0]} onChange={(amount) => set({ amount })} /></label>}
+            {review && <label><span>Giá trị ký{review.amount !== null && <Req />}</span><MoneyInput value={form.amount.split('.')[0]} onChange={(amount) => set({ amount })} /></label>}
           </>
         )}
-        {needsReserve && <ReserveFields division={review.division} form={form} set={set} />}
+        {needsReserve && <ReserveFields review={review} form={form} set={set} />}
         {needsSourceReason && (
           <label className="full"><span>Lý do không gắn tờ trình đã duyệt (tối thiểu 10 ký tự)<Req /></span><input value={form.noSourceReason} onChange={(e) => set({ noSourceReason: e.target.value })} /></label>
         )}

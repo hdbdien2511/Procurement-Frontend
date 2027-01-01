@@ -92,7 +92,7 @@ export default function App() {
     // Một hồ sơ có thể nằm ở cả hai danh sách: đếm theo id.
     Promise.all([
       can('review.submit', 'review.submit_contract') ? api('/review/cases?scope=mine') : [],
-      can('review.finance', 'review.legal', 'review.coordinate', 'review.confirm', 'review.confirm_contract') ? api('/review/cases?scope=queue') : [],
+      can('review.finance', 'review.legal', 'review.coordinate', 'review.confirm', 'review.confirm_contract', 'review_case.approve') ? api('/review/cases?scope=queue') : [],
     ])
       .then((lists) => setReviewPending(new Set(lists.flat().filter((c) => c.needsMyAction).map((c) => c.id)).size))
       .catch(() => setReviewPending(0));
