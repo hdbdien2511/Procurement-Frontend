@@ -1,6 +1,6 @@
 // Bổ sung giá trị, mã ngân sách cho hồ sơ còn thiếu (vào bằng email hoặc có từ trước).
 import { useState } from 'react';
-import { readAmount, showAmount } from '../../amount';
+import MoneyInput from '../../MoneyInput';
 import { api } from '../../api';
 import { useSubmit } from '../../review';
 import { Alerts, Modal, Req } from '../../ui';
@@ -29,10 +29,7 @@ export default function FillValueModal({ item, onClose, onDone }) {
         {gap.amount && (
           <>
             <label><span>Giá trị hồ sơ<Req /></span>
-              <input inputMode="decimal" className="money" value={showAmount(amount)} onChange={(e) => {
-                const next = readAmount(e.target.value, currency === 'VND' ? 0 : 2);
-                if (next !== null) setAmount(next);
-              }} />
+              <MoneyInput value={amount} decimals={currency === 'VND' ? 0 : 2} onChange={setAmount} />
             </label>
             <label>Tiền tệ
               <select value={currency} onChange={(e) => { setCurrency(e.target.value); setAmount(''); }}>

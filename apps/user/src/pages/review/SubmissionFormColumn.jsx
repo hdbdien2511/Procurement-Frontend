@@ -1,4 +1,5 @@
-import { amountInWords, CURRENCY_DECIMALS, readAmount, showAmount } from '../../amount';
+import { amountInWords, CURRENCY_DECIMALS } from '../../amount';
+import MoneyInput from '../../MoneyInput';
 import { STATUS_LABEL } from '../../status';
 import { Req } from '../../ui';
 
@@ -64,11 +65,8 @@ export default function SubmissionFormColumn({ form, setForm, docTypes, contract
         <h3>2. Giá trị và đối tác / nhà cung cấp</h3>
         <div className="form-grid">
           <label><span>Giá trị hồ sơ<Req /></span>
-            <input inputMode="decimal" className="money" value={showAmount(form.amount)} onChange={(e) => {
-              const next = readAmount(e.target.value, CURRENCY_DECIMALS[form.currency]);
-              if (next !== null) setForm({ ...form, amount: next });
-            }} />
-          </label>
+            <MoneyInput value={form.amount} decimals={CURRENCY_DECIMALS[form.currency]} onChange={(amount) => setForm({ ...form, amount })} />
+            </label>
           <label>Tiền tệ
             <select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value, amount: CURRENCY_DECIMALS[e.target.value] ? form.amount : form.amount.split('.')[0] })}>
               {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}

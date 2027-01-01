@@ -1,6 +1,6 @@
 // Bước ký: đính bản đã ký và xác nhận. Dùng cho hồ sơ rà soát và phiếu ngân sách.
 import { useEffect, useState } from 'react';
-import { showAmount, readAmount } from './amount';
+import MoneyInput from './MoneyInput';
 import { api, money } from './api';
 import { FilePicker, checkFiles, encodeFiles, useSubmit } from './review';
 import { Alerts, Modal, Req } from './ui';
@@ -29,13 +29,6 @@ export function SignedUploadModal({ path, limits, initialFiles = [], onClose, on
     </Modal>
   );
 }
-
-const MoneyInput = ({ value, onChange }) => (
-  <input inputMode="numeric" className="money" value={showAmount(value)} onChange={(e) => {
-    const next = readAmount(e.target.value, 0);
-    if (next !== null) onChange(next);
-  }} />
-);
 
 // Chọn dòng ngân sách để giữ chỗ; dòng cùng Phòng ban xếp trước.
 export function ReserveFields({ review, form, set }) {

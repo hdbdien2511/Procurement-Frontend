@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
-import { readAmount, showAmount, CURRENCY_DECIMALS } from '../amount';
+import { CURRENCY_DECIMALS } from '../amount';
+import MoneyInput from '../MoneyInput';
 import { money } from '../api';
 import { MONTHS, buildLines, lineTotal, parseText } from '../budgetTemplate';
 import { Icon } from '../icons';
@@ -175,10 +176,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
                     {options(catalog.currencies, l.currency).map((c) => <option key={c.code}>{c.code}</option>)}
                   </select>
                 </td>
-                <td className="num"><input aria-label="Số tiền" inputMode="decimal" className="money" value={showAmount(String(l.amount))} readOnly={Boolean(l.months)} onChange={(e) => {
-                  const next = readAmount(e.target.value, CURRENCY_DECIMALS[l.currency || 'VND'] ?? 2);
-                  if (next !== null) setLine(i, { amount: next });
-                }} /></td>
+                <td className="num"><MoneyInput aria-label="Số tiền" value={l.amount} decimals={CURRENCY_DECIMALS[l.currency || 'VND'] ?? 2} readOnly={Boolean(l.months)} onChange={(amount) => setLine(i, { amount })} /></td>
                 <td className="num">{money(inVnd(l))}</td>
                 <td><button type="button" className="danger" onClick={() => setV({ ...v, lines: v.lines.filter((_, idx) => idx !== i) })} aria-label="Xóa dòng">✕</button></td>
               </tr>

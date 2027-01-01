@@ -8,11 +8,32 @@ export function showAmount(raw) {
   return decimals === undefined ? grouped : `${grouped},${decimals}`;
 }
 
-// Trả về chuỗi giá trị mới, hoặc null nếu ký tự vừa gõ không hợp lệ.
-export function readAmount(text, decimals) {
-  const raw = text.replace(/[.\s]/g, '').replace(',', '.');
-  const pattern = decimals ? new RegExp(`^\\d{0,15}(\\.\\d{0,${decimals}})?$`) : /^\d{0,15}$/;
-  return pattern.test(raw) ? raw.replace(/^0+(?=\d)/, '') : null;
+// Đọc số người dùng gõ hoặc dán, nhận cả kiểu vi (1.250,75) lẫn en (1,250.75 hoặc 1250.75).
+// Trả về chuỗi giá trị ('1250.75'), '' khi ô trống, null khi không đọc được chắc chắn.
+// Chỉ có một dấu và đúng 3 chữ số phía sau (1.250, 1,250) thì hiểu là dấu phân cách hàng nghìn.
+export function parseAmount(text, decimals) {
+  const s = String(text).replace(/\s/g, '');
+  if (s === '') return '';
+  if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return null;
+  const grouped = (part, sep) => new RegExp(`^[1-9]\\d{0,2}(\\${sep}\\d{3})+$`).test(part);
+  const used = ['.', ','].filter((c) => s.includes(c));
+  let whole = s;
+  let fraction = '';
+  if (used.length === 2) {
+    const at = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','));
+    whole = s.slice(0, at);
+    fraction = s.slice(at + 1);
+    if (!grouped(whole, s[at] === '.' ? ',' : '.')) return null;
+  } else if (used.length === 1 && !grouped(s, used[0])) {
+    const parts = s.split(used[0]);
+    if (parts.length > 2) return null;
+    [whole, fraction] = parts;
+  }
+  whole = whole.replace(/[.,]/g, '').replace(/^0+(?=\d)/, '') || '0';
+  if (whole.length > 15) return null;
+  if (fraction.length > decimals && /[^0]/.test(fraction)) return null;
+  fraction = fraction.slice(0, decimals);
+  return fraction ? `${whole}.${fraction}` : whole;
 }
 
 const DIGITS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
