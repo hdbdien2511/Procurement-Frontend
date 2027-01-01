@@ -37,6 +37,7 @@ export const SCREEN_ABOUT = {
   '/budget-cycles': 'Đặt hạn, ngưỡng giải trình cho từng năm và nạp thực chi làm số so sánh.',
   '/consolidation': 'Cộng dự toán mọi Phòng ban, biết đơn vị nào chưa nộp.',
   '/control': 'Mỗi dòng ngân sách còn lại bao nhiêu.',
+  '/purchasing': 'Đề nghị chi từ ngân sách của Phòng ban và theo dõi số đang giữ chỗ.',
   '/adjustments': 'Xin bổ sung, chuyển tiền giữa hai dòng, hoặc giảm ngân sách.',
   '/ledger': 'Lịch sử từng lần tăng, giảm, tạm giữ, thực chi.',
   '/suppliers': 'Hồ sơ nhà cung cấp: thêm mới, gửi duyệt và tra cứu.',

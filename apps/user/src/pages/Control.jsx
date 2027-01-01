@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import { Alerts, DataTable, PageHead } from '../ui';
 
 export default function Control() {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const [group, setGroup] = useState('');
   const [rows, setRows] = useState([]);
   const [year, setYear] = useState('');
@@ -57,6 +57,8 @@ export default function Control() {
       <DataTable
         columns={columns}
         rows={list}
+        actions={(r) => user.divisions.includes(r.division) && r.year >= new Date().getFullYear() && r.remaining > 0
+          && <Link className="btn outline" to={`/purchasing?line=${r.lineId}`}>Đề nghị chi</Link>}
         rowKey="lineId"
         exportName="budget-control"
         empty="Chưa có ngân sách đang hiệu lực. Số liệu hiện sau khi FAD áp dụng chính thức ở trang Tổng hợp ngân sách."

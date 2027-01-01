@@ -32,6 +32,7 @@ import Login from './pages/LoginStatic';
 import MailSettings from './pages/MailSettings';
 import PlanDetail from './pages/PlanDetail';
 import Plans from './pages/Plans';
+import Purchasing from './pages/Purchasing';
 import Roadmap from './pages/Roadmap';
 import { isStuck } from './pages/roadmapModel';
 import ReportBug from './pages/ReportBug';
@@ -153,6 +154,7 @@ export default function App() {
       ['/adjustments', 'Điều chỉnh ngân sách', 'swap', can('budget_adjustment.view'), <Adjustments />],
     ]],
     ['Theo dõi chi tiêu', [
+      ['/purchasing', 'Đề nghị chi', 'file', user.divisions.length > 0 || can('catalog.manage'), <Purchasing />],
       ['/control', 'Số dư ngân sách', 'gauge', canControl, <Control />],
       ['/ledger', 'Lịch sử biến động', 'list', can('budget_ledger.view'), <Ledger />],
     ]],
