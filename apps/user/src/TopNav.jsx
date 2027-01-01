@@ -5,7 +5,7 @@ import Bell from './Bell';
 import { Icon } from './icons';
 import LangSwitch from './LangSwitch';
 
-// Một menu thả xuống mở tại một thời điểm; đóng khi bấm ngoài, Esc hoặc đổi trang.
+// Một menu thả xuống mở tại một thời điểm; đóng khi rời chuột, bấm ngoài, Esc hoặc đổi trang.
 function useMenu() {
   const [open, setOpen] = useState(null);
   const ref = useRef(null);
@@ -18,7 +18,7 @@ function useMenu() {
     const outside = (e) => { if (!current()?.contains(e.target)) setOpen(null); };
     const esc = (e) => {
       if (e.key !== 'Escape') return;
-      current()?.querySelector('button').focus();
+      current()?.querySelector('.top-tab, button').focus();
       setOpen(null);
     };
     document.addEventListener('mousedown', outside);
@@ -30,12 +30,29 @@ function useMenu() {
       document.removeEventListener('keydown', esc);
     };
   }, [open]);
-  return [open, (name) => setOpen(open === name ? null : name), ref, () => setOpen(null)];
+  // Chuột: rê vào là mở, rời ra thì đóng sau một nhịp để kịp đưa chuột xuống menu. Cảm ứng và bàn phím dùng bấm.
+  const timer = useRef(null);
+  const byMouse = useRef(false);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const hover = (name) => ({
+    onPointerEnter: (e) => {
+      byMouse.current = e.pointerType === 'mouse';
+      if (!byMouse.current) return;
+      clearTimeout(timer.current);
+      setOpen(name);
+    },
+    onPointerLeave: (e) => {
+      if (e.pointerType !== 'mouse') return;
+      timer.current = setTimeout(() => setOpen((now) => (now === name ? null : now)), 180);
+    },
+  });
+  const press = (name) => (e) => setOpen((now) => (now === name && !(e.detail && byMouse.current) ? null : name));
+  return [open, (name) => setOpen(open === name ? null : name), ref, () => setOpen(null), hover, press];
 }
 
 // tabs: [{ name, badge, groups: [[tiêu đề, [[đường dẫn, nhãn, icon]]]] }]
 export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme, onTheme, onReport, user, roles, account, pending, version, onLogout }) {
-  const [open, toggle, ref, close] = useMenu();
+  const [open, toggle, ref, close, hover, press] = useMenu();
 
   const links = (list) => list.map(([path, label, icon]) => (
     <Link key={path} to={path} onClick={close} className={path === active ? 'on' : ''} aria-current={path === active ? 'page' : undefined}>
@@ -65,24 +82,16 @@ export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme,
           if (list.length === 1) {
             return <Link key={name} to={list[0][0]} className={`top-tab ${isOn(groups) ? 'on' : ''}`}>{name}{count}</Link>;
           }
-          // Tab có trang tổng quan: bấm tên thì vào trang, bấm mũi tên thì mở menu.
-          if (home) {
-            const on = isOn(groups) ? 'on' : '';
-            return (
-              <div key={name} className="menu-wrap top-split" data-open={open === name || undefined}>
-                <Link to={home} onClick={close} className={`top-tab ${on}`}>{name}{count}</Link>
-                <button type="button" className={`top-tab ${on}`} aria-expanded={open === name} aria-label={`Mở menu ${name}`} title={`Mở menu ${name}`} onClick={() => toggle(name)}>
-                  <Icon name="down" size={12} />
-                </button>
-                {open === name && <div className="menu">{links(list)}</div>}
-              </div>
-            );
-          }
+          const cls = `top-tab ${isOn(groups) ? 'on' : ''}`;
           return (
-            <div key={name} className="menu-wrap" data-open={open === name || undefined}>
-              <button type="button" className={`top-tab ${isOn(groups) ? 'on' : ''}`} aria-expanded={open === name} onClick={() => toggle(name)}>
-                {name}{count}<Icon name="down" size={12} />
-              </button>
+            <div key={name} className="menu-wrap" data-open={open === name || undefined} {...hover(name)}>
+              {/* Tab có trang tổng quan: bấm là vào trang, menu mở khi rê chuột hoặc bấm phím mũi tên xuống. */}
+              {home ? (
+                <Link to={home} className={cls} aria-haspopup="true" aria-expanded={open === name}
+                  onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); toggle(name); } }}>{name}{count}</Link>
+              ) : (
+                <button type="button" className={cls} aria-haspopup="true" aria-expanded={open === name} onClick={press(name)}>{name}{count}</button>
+              )}
               {open === name && <div className="menu">{groups.length > 1 ? groups.map(group) : links(list)}</div>}
             </div>
           );
