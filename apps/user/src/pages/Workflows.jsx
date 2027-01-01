@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { flowRoles, groupRoles } from '../about';
 import { api, money } from '../api';
@@ -85,35 +85,18 @@ function Holders({ rows, optional, empty, all }) {
   );
 }
 
-// Một mốc trên trục thời gian: chấm tròn, thẻ, rồi vùng thả ngay dưới.
-const Stop = ({ mark, tone = '', after, children }) => (
-  <div className={`tl-item ${tone}`}>
-    <span className="tl-dot">{mark}</span>
-    <div className="tl-main">
-      {children}
-      {after}
-    </div>
-  </div>
-);
-
-// Bước đầu và cuối của phiếu dự toán: luôn nằm ở hai đầu, ADMIN sửa được tên, vai trò và cách phê duyệt.
-const EndStep = ({ title, role, open, onToggle, onRemove, note, people, children }) => (
-  <div className={`card step ${open ? 'open' : ''}`}>
-    <div className="step-head">
-      <div className="step-title">
-        <b>{title}</b>
-        <span className="tl-role">{role}</span>
-        {people}
-        {note && <small className="muted">{note}</small>}
-      </div>
-      <span className="actions">
-        <button type="button" className="outline" aria-expanded={open} onClick={onToggle}>{open ? 'Thu gọn' : 'Sửa'}</button>
-        {onRemove && <button type="button" className="outline icon" onClick={onRemove} aria-label="Xóa bước" title="Xóa bước"><Icon name="close" size={16} /></button>}
-      </span>
-    </div>
-    {open && <div className="step-body form-grid">{children}</div>}
-  </div>
-);
+// Nhãn giai đoạn dùng đúng 5 nhóm màu trạng thái.
+const STAGE = {
+  start: ['Khởi tạo', 'IN_PROGRESS'],
+  review: ['Rà soát', 'PENDING'],
+  control: ['Kiểm soát', 'DRAFT'],
+  approve: ['Phê duyệt', 'APPROVED'],
+  external: ['Có ký ngoài', 'IN_PROGRESS'],
+  release: ['Ban hành', 'APPROVED'],
+};
+const two = (n) => String(n).padStart(2, '0');
+// Có Phòng ban nào chưa có người làm bước này.
+const lacking = (rows) => !!rows?.some((r) => !r.names.length);
 
 // Gộp người phụ trách của nhiều vai trò theo từng Phòng ban.
 function unionByDivision(byRole) {
@@ -142,6 +125,7 @@ export default function Workflows() {
   const [simGroup, setSimGroup] = useState('');
   const [openId, setOpenId] = useState(null);
   const [sim, setSim] = useState(null);
+  const [adding, setAdding] = useState(false);
   const [people, setPeople] = useState(null);
   // Người nhận thư phát hành và mẫu mặc định.
   const [release, setRelease] = useState(null);
@@ -226,22 +210,17 @@ export default function Workflows() {
   const partName = (p) => (p === 'LEGAL' ? 'Rà soát Pháp chế' : 'Rà soát Tài chính');
   const partStep = (part) => ({ part, kind: 'CONTROL', minAmount: null, maxAmount: undefined, externalRole: undefined, optional: undefined, onFail: undefined });
 
-  const add = (role, index = steps.length) => {
+  const add = (role) => {
     const part = isReview ? partOf(role) : undefined;
     const step = { ...newStep(role, label(role), slaDefault), ...(part ? { ...partStep(part), name: partName(part) } : {}) };
-    const next = [...steps];
-    next.splice(index, 0, step);
     setOpenId(step.id);
-    change(next);
+    setAdding(false);
+    change([...steps, step]);
   };
 
-  // Thả vai trò mới hoặc chuyển bước đang kéo vào vị trí index.
+  // Chuyển một bước tới vị trí index.
   const place = (source, index) => {
     if (!source) return;
-    if (source.role) {
-      add(source.role, index);
-      return;
-    }
     const next = [...steps];
     const [moved] = next.splice(source.from, 1);
     next.splice(source.from < index ? index - 1 : index, 0, moved);
@@ -249,17 +228,6 @@ export default function Workflows() {
   };
 
   const end = () => { setDrag(null); setOver(null); };
-
-  const dropZone = (index) => (
-    <div
-      className={`drop ${drag ? 'ready' : ''} ${over === index ? 'over' : ''}`}
-      onDragOver={(e) => { e.preventDefault(); setOver(index); }}
-      onDragLeave={() => setOver(null)}
-      onDrop={(e) => { e.preventDefault(); place(drag, index); end(); }}
-    >
-      {drag ? 'Thả vào đây' : ''}
-    </div>
-  );
 
   const start = (source) => (e) => {
     e.dataTransfer.effectAllowed = 'move';
@@ -344,30 +312,6 @@ export default function Workflows() {
     </label>
   );
   const pickedRows = (key) => [{ division: null, names: chosenName(key) ? [chosenName(key)] : [] }];
-  const cycleStep = (id, nameKey, roleKey, fallbackName) => shown(`${id}Off`) && (
-    <Stop mark={headMark(`${id}Off`)}>
-      <EndStep
-        onRemove={() => removeHead(`${id}Off`)}
-        title={options[nameKey] || fallbackName}
-        role={options[roleKey] ? roleName(current.cycleRoles, options[roleKey]) : 'Mọi vai trò quản lý kỳ ngân sách'}
-        open={openId === id}
-        onToggle={() => setOpenId(openId === id ? null : id)}
-        note={id === 'publish' ? 'Người duyệt phải khác người trình. Làm ở màn Kỳ ngân sách.' : 'Tạo bản nháp và trình phát hành ở màn Kỳ ngân sách.'}
-        people={people?.cycleHolders && (
-          <Holders empty="Chưa có ai" rows={options[`${id}UserId`] ? pickedRows(`${id}UserId`) : [{ division: null, names: options[roleKey] ? people.cycleHolders[options[roleKey]] || [] : [...new Set(Object.values(people.cycleHolders).flat())].sort() }]} />
-        )}
-      >
-        <label>Tên bước<input maxLength={100} value={options[nameKey] || ''} placeholder={fallbackName} onChange={(e) => setOption({ [nameKey]: e.target.value })} /></label>
-        <label>Vai trò thực hiện
-          <select value={options[roleKey] || ''} onChange={(e) => setOption({ [roleKey]: e.target.value || null, [`${id}UserId`]: null })}>
-            <option value="">Mọi vai trò quản lý kỳ ngân sách</option>
-            {(current.cycleRoles || []).map((r) => <option key={r.code} value={r.code}>{roleName(current.cycleRoles, r.code)}</option>)}
-          </select>
-        </label>
-        {personPick(`${id}UserId`, options[roleKey])}
-      </EndStep>
-    </Stop>
-  );
   // Các bước cấp toàn công ty sau khi Khối duyệt: chỉ chọn người, ở mẫu mặc định.
   const COMPANY_STEPS = [['FAD lập gói trình', 'packageUserId'], ['CEO duyệt', 'ceoUserId'], ['HĐQT duyệt', 'boardUserId'], ['ĐHĐCĐ duyệt', 'agmUserId']];
   const personName = (s) => people?.members?.[s.role]?.find((m) => m.id === s.userId)?.name;
@@ -411,157 +355,311 @@ export default function Workflows() {
     return list;
   };
 
-  const stepCard = (s, i) => {
-    const open = openId === s.id;
-    return (
-      <div className={`card step ${open ? 'open' : ''} ${skipped(s) ? 'skipped' : ''}`} onDragEnd={end}>
-        <div className="step-head">
-          <div className="step-title">
-            <b>{`${stepNo(s, i)}. `}{s.name || 'Chưa đặt tên'}</b>
-            <span className="tl-role"><Duty kind={s.kind} /> {label(s.role)}</span>
-            {s.part && <span className="badge PENDING">{`${partName(s.part)}, chạy song song`}</span>}
-            <div>
-              <span className="badge tl-sla"><Icon name="clock" size={13} /> {`Hạn ${s.slaDays ?? '-'} ngày làm việc`}</span>
-              {s.minAmount !== null && <span className="badge PENDING">{`Chỉ khi trên ${money(s.minAmount)} VND`}</span>}
-              {has(s.maxAmount) && <span className="badge PENDING">{`Chỉ khi đến ${money(s.maxAmount)} VND`}</span>}
-              {conditional(s) && <span className="badge PENDING">{conditionText(s)}</span>}
-              {canExternal && s.kind === 'APPROVE' && s.externalRole && <span className="badge PENDING">{`Cho ký ngoài: ${label(s.externalRole)} ghi nhận`}</span>}
-              <span className="badge TU_CHOI">{!canChooseFail || s.onFail === 'REJECT' ? 'Từ chối' : s.onFail === 'RETURN' ? 'Trả lại' : 'Trả lại hoặc Từ chối'}</span>
-              {s.returnTo && <span className="badge">{s.returnTo === 'CREATOR' ? 'Trả về người lập' : `Trả về bước ${steps.findIndex((x) => x.id === s.returnTo) + 1 + offset}`}</span>}
-            </div>
-            {(s.part ? !!current?.reviewers && !current.reviewers[s.part].includes(s.role) : lacksApprove(s.role)) && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng</b></p>}
-            <Holders rows={holderRows(s)} optional={s.optional} all={open} empty={s.userId ? 'Người được chỉ định không còn giữ vai trò này, hãy chọn người khác' : undefined} />
-          </div>
-          <span className="actions">
-            <span className="handle" draggable onDragStart={start({ from: i })} title="Kéo để đổi thứ tự"><Icon name="sort" size={16} /></span>
-            <button type="button" className="outline icon" disabled={i === 0} data-why="Bước đã ở đầu danh sách." onClick={() => place({ from: i }, i - 1)} aria-label="Chuyển lên" title="Chuyển lên"><Icon name="up" size={16} /></button>
-            <button type="button" className="outline icon" disabled={i === steps.length - 1} data-why="Bước đã ở cuối danh sách." onClick={() => place({ from: i }, i + 2)} aria-label="Chuyển xuống" title="Chuyển xuống"><Icon name="down" size={16} /></button>
-            <button type="button" className="outline" aria-expanded={open} onClick={() => setOpenId(open ? null : s.id)}>{open ? 'Thu gọn' : 'Sửa'}</button>
-            <button type="button" className="outline icon" onClick={() => change(steps.filter((_, n) => n !== i))} aria-label="Xóa bước" title="Xóa bước"><Icon name="close" size={16} /></button>
-          </span>
-        </div>
-        {open && (
-          <div className="step-body form-grid">
-            <label><span>Tên bước<Req /></span><input required value={s.name} onChange={(e) => update(i, { name: e.target.value })} /></label>
-            <label><span>Loại bước<Req /></span>
-              <select required value={s.part || s.kind} onChange={(e) => update(i, ['FINANCE', 'LEGAL'].includes(e.target.value) ? partStep(e.target.value) : { part: undefined, kind: e.target.value, ...(e.target.value === 'APPROVE' ? {} : { externalRole: undefined }) })}>
-                {isReview && ['FINANCE', 'LEGAL'].map((p) => <option key={p} value={p} disabled={p !== s.part && steps.some((x) => x.part === p)}>{partName(p)}</option>)}
-                {['CONTROL', 'APPROVE'].map((k) => <option key={k} value={k}>{DUTY[k][0]} - {DUTY[k][1]}</option>)}
-              </select>
-            </label>
-            <label><span>Vai trò<Req /></span>
-              <select required value={s.role} onChange={(e) => update(i, { role: e.target.value, userId: null })}>
-                {choices.map((r) => <option key={r} value={r}>{label(r)}</option>)}
-              </select>
-            </label>
-            {scoped && (
-              <label>Người duyệt
-                <select value={s.userId || ''} onChange={(e) => update(i, { userId: e.target.value ? Number(e.target.value) : null })}>
-                  <option value="">Bất kỳ ai giữ vai trò</option>
-                  {(people?.members?.[s.role] || []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                  {s.userId && people && !personName(s) && <option value={s.userId}>Người không còn giữ vai trò</option>}
-                </select>
-              </label>
-            )}
-            <label><span>Thời hạn (ngày làm việc)<Req /></span>
-              <input required type="number" min={1} max={365} value={s.slaDays ?? ''} onChange={(e) => update(i, { slaDays: e.target.value === '' ? undefined : Number(e.target.value) })} />
-            </label>
-            {canExternal && s.kind === 'APPROVE' && (
-              <label>Ký ngoài hệ thống
-                <select value={s.externalRole || ''} onChange={(e) => update(i, { externalRole: e.target.value || undefined })}>
-                  <option value="">Không cho phép</option>
-                  {choices.map((r) => <option key={r} value={r}>{`Cho phép, ${label(r)} ghi nhận`}</option>)}
-                </select>
-              </label>
-            )}
-            {canChooseFail && !s.part && (
-              <label>Khi không đồng ý
-                <select value={s.onFail || 'BOTH'} onChange={(e) => update(i, { onFail: e.target.value })}>
-                  <option value="BOTH">Trả lại hoặc Từ chối</option>
-                  <option value="RETURN">Chỉ Trả lại</option>
-                  <option value="REJECT">Chỉ Từ chối</option>
-                </select>
-              </label>
-            )}
-            {type === 'budget_plan' && s.onFail !== 'REJECT' && (
-              <label>Khi trả lại thì về
-                <select value={s.returnTo || ''} onChange={(e) => update(i, { returnTo: e.target.value || undefined })}>
-                  <option value="">Người duyệt tự chọn</option>
-                  <option value="CREATOR">Người lập (sửa lại phiếu)</option>
-                  {steps.slice(0, i).map((x, n) => <option key={x.id} value={x.id}>{`${n + 1 + offset}. ${x.name || label(x.role)}`}</option>)}
-                </select>
-              </label>
-            )}
-            {hasAmount && !s.part && (
-              <label>Chỉ khi giá trị lớn hơn
-                <input type="number" min={0} value={s.minAmount ?? ''} placeholder="luôn áp dụng" onChange={(e) => update(i, { minAmount: e.target.value === '' ? null : Number(e.target.value) })} />
-              </label>
-            )}
-            {has(s.maxAmount) && (
-              <label>Chỉ khi giá trị từ mức này trở xuống
-                <input type="number" min={0} value={s.maxAmount} onChange={(e) => update(i, { maxAmount: e.target.value === '' ? null : Number(e.target.value) })} />
-              </label>
-            )}
-            {budgetScoped && (
-              <>
-                <label>Chỉ khi có dòng NEW
-                  <select value={s.onlyNew ? '1' : ''} onChange={(e) => update(i, { onlyNew: !!e.target.value })}>
-                    <option value="">Không xét</option>
-                    <option value="1">Đúng</option>
-                  </select>
-                </label>
-                <label>Thẩm định nhóm
-                  <select value={s.consultGroup || ''} onChange={(e) => update(i, { consultGroup: e.target.value || null })}>
-                    <option value="">Không xét</option>
-                    {catalog.consultGroups.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}
-                  </select>
-                </label>
-              </>
-            )}
-            {!s.part && (
-              <>
-                <label>Người lập được tự xử lý bước này
-                  <select value={selfOk(s) ? '1' : ''} onChange={(e) => update(i, { allowSelf: !!e.target.value })}>
-                    <option value="">Không</option>
-                    <option value="1">Được</option>
-                  </select>
-                </label>
-                <label>Người đã duyệt bước trước được duyệt tiếp
-                  <select value={s.allowRepeat ? '1' : ''} onChange={(e) => update(i, { allowRepeat: !!e.target.value })}>
-                    <option value="">Không</option>
-                    <option value="1">Được</option>
-                  </select>
-                </label>
-              </>
-            )}
-            {type === 'budget_plan' && (
-              <>
-                <label>Được chỉnh số ở bước này
-                  <select value={(s.canAdjust ?? s.role === 'FAD_BUDGET') ? '1' : ''} onChange={(e) => update(i, { canAdjust: !!e.target.value })}>
-                    <option value="">Không</option>
-                    <option value="1">Được</option>
-                  </select>
-                </label>
-                <label>Nhắc hạn theo mốc của kỳ
-                  <select value={s.deadlineKey || ''} onChange={(e) => update(i, { deadlineKey: e.target.value || undefined })}>
-                    <option value="">Tự động theo vai trò</option>
-                    {DEADLINE_LABELS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                  </select>
-                </label>
-              </>
-            )}
-            {scoped && !s.part && (
-              <label>Phòng không có người giữ vai trò
-                <select value={s.optional ? '1' : ''} onChange={(e) => update(i, { optional: !!e.target.value })}>
-                  <option value="">Chặn gửi duyệt</option>
-                  <option value="1">Bỏ qua bước</option>
-                </select>
-              </label>
-            )}
-          </div>
+  const stepForm = (s, i) => (
+    <div className="form-grid">
+        <label><span>Tên bước<Req /></span><input required value={s.name} onChange={(e) => update(i, { name: e.target.value })} /></label>
+        <label><span>Loại bước<Req /></span>
+          <select required value={s.part || s.kind} onChange={(e) => update(i, ['FINANCE', 'LEGAL'].includes(e.target.value) ? partStep(e.target.value) : { part: undefined, kind: e.target.value, ...(e.target.value === 'APPROVE' ? {} : { externalRole: undefined }) })}>
+            {isReview && ['FINANCE', 'LEGAL'].map((p) => <option key={p} value={p} disabled={p !== s.part && steps.some((x) => x.part === p)}>{partName(p)}</option>)}
+            {['CONTROL', 'APPROVE'].map((k) => <option key={k} value={k}>{DUTY[k][0]} - {DUTY[k][1]}</option>)}
+          </select>
+        </label>
+        <label><span>Vai trò<Req /></span>
+          <select required value={s.role} onChange={(e) => update(i, { role: e.target.value, userId: null })}>
+            {choices.map((r) => <option key={r} value={r}>{label(r)}</option>)}
+          </select>
+        </label>
+        {scoped && (
+          <label>Người duyệt
+            <select value={s.userId || ''} onChange={(e) => update(i, { userId: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">Bất kỳ ai giữ vai trò</option>
+              {(people?.members?.[s.role] || []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              {s.userId && people && !personName(s) && <option value={s.userId}>Người không còn giữ vai trò</option>}
+            </select>
+          </label>
         )}
-      </div>
-    );
+        <label><span>Thời hạn (ngày làm việc)<Req /></span>
+          <input required type="number" min={1} max={365} value={s.slaDays ?? ''} onChange={(e) => update(i, { slaDays: e.target.value === '' ? undefined : Number(e.target.value) })} />
+        </label>
+        {canExternal && s.kind === 'APPROVE' && (
+          <label>Ký ngoài hệ thống
+            <select value={s.externalRole || ''} onChange={(e) => update(i, { externalRole: e.target.value || undefined })}>
+              <option value="">Không cho phép</option>
+              {choices.map((r) => <option key={r} value={r}>{`Cho phép, ${label(r)} ghi nhận`}</option>)}
+            </select>
+          </label>
+        )}
+        {canChooseFail && !s.part && (
+          <label>Khi không đồng ý
+            <select value={s.onFail || 'BOTH'} onChange={(e) => update(i, { onFail: e.target.value })}>
+              <option value="BOTH">Trả lại hoặc Từ chối</option>
+              <option value="RETURN">Chỉ Trả lại</option>
+              <option value="REJECT">Chỉ Từ chối</option>
+            </select>
+          </label>
+        )}
+        {type === 'budget_plan' && s.onFail !== 'REJECT' && (
+          <label>Khi trả lại thì về
+            <select value={s.returnTo || ''} onChange={(e) => update(i, { returnTo: e.target.value || undefined })}>
+              <option value="">Người duyệt tự chọn</option>
+              <option value="CREATOR">Người lập (sửa lại phiếu)</option>
+              {steps.slice(0, i).map((x, n) => <option key={x.id} value={x.id}>{`${n + 1 + offset}. ${x.name || label(x.role)}`}</option>)}
+            </select>
+          </label>
+        )}
+        {hasAmount && !s.part && (
+          <label>Chỉ khi giá trị lớn hơn
+            <input type="number" min={0} value={s.minAmount ?? ''} placeholder="luôn áp dụng" onChange={(e) => update(i, { minAmount: e.target.value === '' ? null : Number(e.target.value) })} />
+          </label>
+        )}
+        {has(s.maxAmount) && (
+          <label>Chỉ khi giá trị từ mức này trở xuống
+            <input type="number" min={0} value={s.maxAmount} onChange={(e) => update(i, { maxAmount: e.target.value === '' ? null : Number(e.target.value) })} />
+          </label>
+        )}
+        {budgetScoped && (
+          <>
+            <label>Chỉ khi có dòng NEW
+              <select value={s.onlyNew ? '1' : ''} onChange={(e) => update(i, { onlyNew: !!e.target.value })}>
+                <option value="">Không xét</option>
+                <option value="1">Đúng</option>
+              </select>
+            </label>
+            <label>Thẩm định nhóm
+              <select value={s.consultGroup || ''} onChange={(e) => update(i, { consultGroup: e.target.value || null })}>
+                <option value="">Không xét</option>
+                {catalog.consultGroups.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}
+              </select>
+            </label>
+          </>
+        )}
+        {!s.part && (
+          <>
+            <label>Người lập được tự xử lý bước này
+              <select value={selfOk(s) ? '1' : ''} onChange={(e) => update(i, { allowSelf: !!e.target.value })}>
+                <option value="">Không</option>
+                <option value="1">Được</option>
+              </select>
+            </label>
+            <label>Người đã duyệt bước trước được duyệt tiếp
+              <select value={s.allowRepeat ? '1' : ''} onChange={(e) => update(i, { allowRepeat: !!e.target.value })}>
+                <option value="">Không</option>
+                <option value="1">Được</option>
+              </select>
+            </label>
+          </>
+        )}
+        {type === 'budget_plan' && (
+          <>
+            <label>Được chỉnh số ở bước này
+              <select value={(s.canAdjust ?? s.role === 'FAD_BUDGET') ? '1' : ''} onChange={(e) => update(i, { canAdjust: !!e.target.value })}>
+                <option value="">Không</option>
+                <option value="1">Được</option>
+              </select>
+            </label>
+            <label>Nhắc hạn theo mốc của kỳ
+              <select value={s.deadlineKey || ''} onChange={(e) => update(i, { deadlineKey: e.target.value || undefined })}>
+                <option value="">Tự động theo vai trò</option>
+                {DEADLINE_LABELS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+          </>
+        )}
+        {scoped && !s.part && (
+          <label>Phòng không có người giữ vai trò
+            <select value={s.optional ? '1' : ''} onChange={(e) => update(i, { optional: !!e.target.value })}>
+              <option value="">Chặn gửi duyệt</option>
+              <option value="1">Bỏ qua bước</option>
+            </select>
+          </label>
+        )}
+    </div>
+  );
+
+  // Bảng: mỗi bước một dòng, theo đúng thứ tự hồ sơ đi qua.
+  const toggle = (id) => setOpenId(openId === id ? null : id);
+  const holders = (rows, props) => (people ? <Holders rows={rows} {...props} /> : <span className="muted">Đang tải</span>);
+  const textInput = (key, fallback) => (
+    <label>Tên bước<input maxLength={100} value={options[key] || ''} placeholder={fallback} onChange={(e) => setOption({ [key]: e.target.value })} /></label>
+  );
+  const cycleRow = (id, nameKey, roleKey, fallbackName, stage, rule) => {
+    if (!shown(`${id}Off`)) return null;
+    const rows = options[`${id}UserId`] ? pickedRows(`${id}UserId`)
+      : people?.cycleHolders && [{ division: null, names: options[roleKey] ? people.cycleHolders[options[roleKey]] || [] : [...new Set(Object.values(people.cycleHolders).flat())].sort() }];
+    return {
+      id,
+      no: headMark(`${id}Off`),
+      name: options[nameKey] || fallbackName,
+      stage,
+      role: options[roleKey] ? roleName(current.cycleRoles, options[roleKey]) : 'Mọi vai trò quản lý kỳ ngân sách',
+      people: holders(rows, { empty: 'Chưa gán người phụ trách' }),
+      missing: !!people && lacking(rows),
+      rules: [rule],
+      remove: () => removeHead(`${id}Off`),
+      form: () => (
+        <div className="form-grid">
+          {textInput(nameKey, fallbackName)}
+          <label>Vai trò thực hiện
+            <select value={options[roleKey] || ''} onChange={(e) => setOption({ [roleKey]: e.target.value || null, [`${id}UserId`]: null })}>
+              <option value="">Mọi vai trò quản lý kỳ ngân sách</option>
+              {(current.cycleRoles || []).map((r) => <option key={r.code} value={r.code}>{roleName(current.cycleRoles, r.code)}</option>)}
+            </select>
+          </label>
+          {personPick(`${id}UserId`, options[roleKey])}
+        </div>
+      ),
+    };
+  };
+  const mailDivisions = people?.holders && Object.values(people.holders)[0]?.map((r) => r.division);
+  const mailRows = (release?.recipients || []).filter((r) => !mailDivisions || mailDivisions.includes(r.division));
+  const mailLacking = mailRows.filter((r) => !r.people.length).map((r) => r.division);
+  const mailRow = () => shown('notifyOff') && {
+    id: 'notify',
+    no: headMark('notifyOff'),
+    name: 'GĐĐH, GĐNV/TPNV nhận thư phát hành',
+    stage: STAGE.release,
+    role: 'Hệ thống tự gửi',
+    people: mailLacking.length
+      ? <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Chưa có người nhận</b><small>{mailLacking.join(', ')}</small></p>
+      : <span>{release ? `GĐNV/TPNV và GĐĐH Khối của ${mailRows.length} Phòng ban` : 'Đang tải'}</span>,
+    missing: mailLacking.length > 0,
+    sla: 'Tức thì',
+    rules: ['Gửi thư kèm tệp tổng hợp của Phòng ban'],
+    remove: () => removeHead('notifyOff'),
+    editLabel: 'Xem thư',
+    form: () => (
+      <ReleaseMail key={scope} info={release} divisions={mailDivisions} options={options} companyScope={scopeType === 'DEFAULT'} onChange={setOption} />
+    ),
+  };
+  const prepareRow = () => {
+    if (!isPlan) {
+      return { id: 'start', no: null, name: isReview ? 'Gửi hồ sơ' : 'Lập và gửi duyệt', stage: STAGE.start, role: 'Người lập', rules: [], fixed: true };
+    }
+    if (options.prepareOff) return null;
+    const rows = options.prepareUserId ? pickedRows('prepareUserId')
+      : people?.creators && (options.creatorRole ? people.creators[options.creatorRole] : unionByDivision(people.creators));
+    return {
+      id: 'prepare',
+      no: headMark('prepareOff'),
+      name: options.prepareName || 'GĐNV/TPNV rà soát và nộp',
+      stage: STAGE.start,
+      role: options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu',
+      people: holders(rows, { all: openId === 'prepare', empty: 'Chưa gán người phụ trách' }),
+      missing: !!people && lacking(rows),
+      rules: ['Gửi duyệt phiếu dự toán'],
+      remove: () => removeHead('prepareOff'),
+      form: () => (
+        <div className="form-grid">
+          {textInput('prepareName', 'GĐNV/TPNV rà soát và nộp')}
+          <label>Vai trò được gửi duyệt
+            <select value={options.creatorRole || ''} onChange={(e) => setOption({ creatorRole: e.target.value || null, prepareUserId: null })}>
+              <option value="">Mọi vai trò được lập phiếu</option>
+              {current.creatorRoles.map((r) => <option key={r.code} value={r.code}>{roleName(current.creatorRoles, r.code)}</option>)}
+            </select>
+          </label>
+          {personPick('prepareUserId', options.creatorRole)}
+        </div>
+      ),
+    };
+  };
+  const flowRow = (s, i) => {
+    const rows = holderRows(s);
+    const grant = s.part ? !!current?.reviewers && !current.reviewers[s.part].includes(s.role) : lacksApprove(s.role);
+    const empty = s.userId ? 'Người được chỉ định không còn giữ vai trò này, hãy chọn người khác' : undefined;
+    return {
+      id: s.id,
+      index: i,
+      no: stepNo(s, i),
+      name: s.name || 'Chưa đặt tên',
+      stage: s.part ? STAGE.review : s.kind !== 'APPROVE' ? STAGE.control : canExternal && s.externalRole ? STAGE.external : STAGE.approve,
+      role: <><Duty kind={s.kind} /> {label(s.role)}</>,
+      people: holders(rows, { optional: s.optional, all: openId === s.id, empty }),
+      missing: !!people && !s.optional && lacking(rows),
+      grant,
+      sla: `${s.slaDays ?? '-'} ngày làm việc`,
+      rules: [
+        s.part && `${partName(s.part)}, chạy song song`,
+        s.minAmount !== null && `Chỉ khi trên ${money(s.minAmount)} VND`,
+        has(s.maxAmount) && `Chỉ khi đến ${money(s.maxAmount)} VND`,
+        conditional(s) && conditionText(s),
+        canExternal && s.kind === 'APPROVE' && s.externalRole && `Cho ký ngoài: ${label(s.externalRole)} ghi nhận`,
+        !canChooseFail || s.onFail === 'REJECT' ? 'Từ chối' : s.onFail === 'RETURN' ? 'Trả lại' : 'Trả lại hoặc Từ chối',
+        s.returnTo && (s.returnTo === 'CREATOR' ? 'Trả về người lập' : `Trả về bước ${steps.findIndex((x) => x.id === s.returnTo) + 1 + offset}`),
+      ].filter(Boolean),
+      skip: skipped(s),
+      remove: () => change(steps.filter((_, n) => n !== i)),
+      form: () => stepForm(s, i),
+    };
+  };
+  const companyRow = ([name, key], i) => ({
+    id: key,
+    no: offset + steps.length + 1 + i,
+    name,
+    stage: STAGE.approve,
+    role: 'Cấp toàn công ty',
+    people: people?.actors?.[key]?.length === 0
+      ? <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Chưa gán người phụ trách</b></p>
+      : <span>{chosenName(key) || 'Mọi người đủ quyền'}</span>,
+    missing: people?.actors?.[key]?.length === 0,
+    rules: ['Làm ở màn Tổng hợp và áp dụng'],
+    locked: scopeType !== 'DEFAULT',
+    form: () => <div className="form-grid">{personPick(key)}</div>,
+  });
+  const endRow = () => {
+    if (!isPlan) {
+      const signed = isReview && steps.length === parallel;
+      return {
+        id: 'done',
+        no: null,
+        name: signed ? 'Đính bản ký, FAD xác nhận' : 'Hoàn tất phê duyệt',
+        stage: STAGE.release,
+        role: 'Hệ thống',
+        rules: signed ? ['Chưa có bước phê duyệt: rà soát đạt thì trình ký, đính bản ký, FAD xác nhận.'] : [],
+        fixed: true,
+      };
+    }
+    const rows = people?.confirmers && [{ division: null, names: [...new Set(Object.values(people.confirmers).flat())].sort() }];
+    return {
+      id: 'approve',
+      no: offset + steps.length + COMPANY_STEPS.length + 1,
+      name: options.approveName || 'Áp dụng chính thức',
+      stage: STAGE.release,
+      role: 'Mọi vai trò được áp dụng ngân sách',
+      people: holders(rows, { empty: 'Chưa gán người phụ trách' }),
+      missing: !!people && lacking(rows),
+      rules: ['Áp dụng sau bước Phê duyệt cuối trong luồng quyết định'],
+      form: () => (
+        <div className="form-grid">
+          {textInput('approveName', 'Áp dụng chính thức')}
+          {scopeType === 'DEFAULT' ? personPick('applyUserId') : <span className="muted">Chọn người ở mẫu mặc định.</span>}
+        </div>
+      ),
+    };
+  };
+  const table = [
+    isPlan && cycleRow('draft', 'draftName', 'draftRole', 'FAD tổng hợp', STAGE.start, 'Tạo bản nháp và trình phát hành ở màn Kỳ ngân sách'),
+    isPlan && cycleRow('publish', 'publishName', 'publishRole', 'FAD phê duyệt và phát hành', STAGE.release, 'Người duyệt phải khác người trình'),
+    isPlan && mailRow(),
+    prepareRow(),
+    ...steps.map(flowRow),
+    ...(isPlan ? COMPANY_STEPS.map(companyRow) : []),
+    endRow(),
+  ].filter(Boolean);
+  const problems = table.filter((r) => r.missing);
+  const jump = (id) => document.getElementById(`flow-row-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Các bước rà soát chạy song song nên chỉ tính bước lâu nhất.
+  const totalSla = Math.max(0, ...steps.filter((s) => s.part).map((s) => s.slaDays || 0))
+    + steps.filter((s) => !s.part).reduce((sum, s) => sum + (s.slaDays || 0), 0);
+  const stuck = sim && table.find((r) => r.missing && !r.skip);
+  const dragRow = (r) => (r.index === undefined || !drag ? {} : {
+    onDragOver: (e) => { e.preventDefault(); setOver(r.index); },
+    onDrop: (e) => { e.preventDefault(); place(drag, drag.from < r.index ? r.index + 1 : r.index); end(); },
+  });
+  const state = (r) => {
+    if (r.fixed) return <span className="badge APPROVED">Sẵn sàng</span>;
+    if (r.missing) return <span className="badge REJECTED">Thiếu người</span>;
+    if (r.grant) return <span className="badge PENDING" title="Vai trò chưa có quyền duyệt, sẽ được cấp khi lưu luồng">Cấp quyền khi lưu</span>;
+    return <span className="badge APPROVED">Đã thiết lập</span>;
   };
 
   return (
@@ -573,10 +671,28 @@ export default function Workflows() {
         <button type="button" className="outline" disabled={!dirty} data-why="Chưa có thay đổi để hoàn tác." onClick={undo}>Hoàn tác</button>
         <button type="button" disabled={!dirty && !isNew} data-why="Chưa có thay đổi để lưu." onClick={() => void save()}><Icon name="check" size={16} /> Lưu luồng</button>
       </PageHead>
-      {warnings().map((w) => <div key={w} className="alert warn">{w}</div>)}
+      {scoped && (
+        <div className="flow-scope">
+          <label>Phạm vi áp dụng
+            <select value={scope} onChange={(e) => { setScope(e.target.value); setOpenId(null); setMsg(''); setError(''); }}>
+              <option value="DEFAULT:">Mặc định toàn công ty</option>
+              <optgroup label="Khối">
+                {groups.map((g) => <option key={g} value={`GROUP:${g}`}>{g}{ownMark('GROUP', g)}</option>)}
+              </optgroup>
+              <optgroup label="Phòng ban">
+                {catalog.divisions.map((d) => <option key={d.code} value={`DIVISION:${d.code}`}>{d.code} - {d.name}{ownMark('DIVISION', d.code)}</option>)}
+              </optgroup>
+            </select>
+          </label>
+          <span className="muted">
+            Hồ sơ dùng mẫu của Phòng ban, không có thì của Khối, rồi đến mặc định.
+            {isNew && ' Phạm vi này chưa có mẫu riêng; bấm Lưu luồng để tạo.'}
+          </span>
+        </div>
+      )}
       <div className="tabs">
         {Object.entries(TYPES).map(([k, v]) => (
-          <button type="button" key={k} className={k === type ? 'on' : ''} onClick={() => { setType(k); setScope('DEFAULT:'); setOpenId(null); setMsg(''); setError(''); }}>{v}</button>
+          <button type="button" key={k} className={k === type ? 'on' : ''} onClick={() => { setType(k); setScope('DEFAULT:'); setOpenId(null); setAdding(false); setMsg(''); setError(''); }}>{v}</button>
         ))}
       </div>
       <Alerts error={error} msg={msg} />
@@ -584,124 +700,83 @@ export default function Workflows() {
         <FlowClone type={type} scope={scope} steps={steps} options={isPlan || reviewOptions ? options : null} templates={current?.templates || []}
           divisions={catalog.divisions} groups={groups} onDone={load} onClose={closeClone} />
       )}
-      {scoped && (
-        <div className="card">
-          <div className="row">
-            <label>Phạm vi áp dụng
-              <select value={scope} onChange={(e) => { setScope(e.target.value); setOpenId(null); setMsg(''); setError(''); }}>
-                <option value="DEFAULT:">Mặc định toàn công ty</option>
-                <optgroup label="Khối">
-                  {groups.map((g) => <option key={g} value={`GROUP:${g}`}>{g}{ownMark('GROUP', g)}</option>)}
-                </optgroup>
-                <optgroup label="Phòng ban">
-                  {catalog.divisions.map((d) => <option key={d.code} value={`DIVISION:${d.code}`}>{d.code} - {d.name}{ownMark('DIVISION', d.code)}</option>)}
-                </optgroup>
-              </select>
-            </label>
-          </div>
-          <span className="muted">
-            Hồ sơ dùng mẫu của Phòng ban, không có thì của Khối, rồi đến mặc định.
-            {isNew && ' Phạm vi này chưa có mẫu riêng; bấm Lưu luồng để tạo.'}
-          </span>
+      {problems.length > 0 && (
+        <div className="alert error flow-alert">
+          <Icon name="alert" size={16} />
+          <b>{`${problems.length} bước chưa có người phụ trách`}</b>
+          <span>{problems.map((r) => `#${two(r.no)} ${r.name}`).join(', ')}</span>
+          <button type="button" className="link-btn" onClick={() => jump(problems[0].id)}>Nhảy tới dòng lỗi</button>
         </div>
       )}
+      {warnings().map((w) => <div key={w} className="alert warn">{w}</div>)}
+      {isReview && !parallel && <div className="alert warn">Không có bước rà soát: hồ sơ gửi lên đi thẳng tới bước tiếp theo</div>}
 
-      <div className="builder">
-        <div className="canvas">
-          {isPlan && (
-            <>
-              {cycleStep('draft', 'draftName', 'draftRole', 'FAD tổng hợp')}
-              {cycleStep('publish', 'publishName', 'publishRole', 'FAD phê duyệt và phát hành')}
-              {shown('notifyOff') && (
-                <Stop mark={headMark('notifyOff')}>
-                  <ReleaseMail
-                    key={scope}
-                    info={release}
-                    divisions={people?.holders && Object.values(people.holders)[0]?.map((r) => r.division)}
-                    options={options}
-                    companyScope={scopeType === 'DEFAULT'}
-                    onChange={setOption}
-                    onRemove={() => removeHead('notifyOff')}
-                  />
-                </Stop>
-              )}
-            </>
-          )}
-          {isPlan && options.prepareOff ? dropZone(0) : (
-          <Stop mark={isPlan ? headMark('prepareOff') : 'L'} after={dropZone(0)}>
-          {isPlan ? (
-            <EndStep
-              onRemove={() => removeHead('prepareOff')}
-              title={options.prepareName || 'GĐNV/TPNV rà soát và nộp'}
-              role={options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu'}
-              open={openId === 'prepare'}
-              onToggle={() => setOpenId(openId === 'prepare' ? null : 'prepare')}
-              people={<Holders rows={options.prepareUserId ? pickedRows('prepareUserId') : people?.creators && (options.creatorRole ? people.creators[options.creatorRole] : unionByDivision(people.creators))} />}
-            >
-              <label>Tên bước<input maxLength={100} value={options.prepareName} placeholder="GĐNV/TPNV rà soát và nộp" onChange={(e) => setOption({ prepareName: e.target.value })} /></label>
-              <label>Vai trò được gửi duyệt
-                <select value={options.creatorRole || ''} onChange={(e) => setOption({ creatorRole: e.target.value || null, prepareUserId: null })}>
-                  <option value="">Mọi vai trò được lập phiếu</option>
-                  {current.creatorRoles.map((r) => <option key={r.code} value={r.code}>{roleName(current.creatorRoles, r.code)}</option>)}
-                </select>
-              </label>
-              {personPick('prepareUserId', options.creatorRole)}
-            </EndStep>
-          ) : <div className="card step tl-plain"><b>{isReview ? 'Gửi hồ sơ' : 'Lập và gửi duyệt'}</b></div>}
-          </Stop>
-          )}
-          {isReview && !parallel && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Không có bước rà soát: hồ sơ gửi lên đi thẳng tới bước tiếp theo</b></p>}
-          {steps.map((s, i) => (
-            <Stop key={s.id} mark={stepNo(s, i)} after={dropZone(i + 1)}>{stepCard(s, i)}</Stop>
-          ))}
-          {isPlan && COMPANY_STEPS.map(([name, key], i) => (
-            <Stop key={name} mark={offset + steps.length + 1 + i}>
-              <div className="card step tl-plain">
-                <b>{name}</b>
-                <span className="tl-role">Bước cấp toàn công ty, làm ở màn Tổng hợp và áp dụng.</span>
-                {scopeType === 'DEFAULT' ? personPick(key) : <span className="muted">Chọn người ở mẫu mặc định.</span>}
-              </div>
-            </Stop>
-          ))}
-          <Stop mark={<Icon name="check" size={16} />} tone="done">
-          {isPlan ? (
-            <EndStep
-              title={options.approveName || 'Áp dụng chính thức'}
-              role="Mọi vai trò được áp dụng ngân sách"
-              open={openId === 'approve'}
-              onToggle={() => setOpenId(openId === 'approve' ? null : 'approve')}
-              note="Bước Phê duyệt cuối trong luồng quyết định, sau đó áp dụng chính thức."
-              people={people?.confirmers && (
-                <Holders empty="Chưa có ai" rows={[{ division: null, names: [...new Set(Object.values(people.confirmers).flat())].sort() }]} />
-              )}
-            >
-              <label>Tên bước<input maxLength={100} value={options.approveName} placeholder="Áp dụng chính thức" onChange={(e) => setOption({ approveName: e.target.value })} /></label>
-              {scopeType === 'DEFAULT' ? personPick('applyUserId') : <span className="muted">Chọn người ở mẫu mặc định.</span>}
-            </EndStep>
-          )
-          : isReview && steps.length === parallel
-            ? <div className="card step tl-plain"><b>Đính bản ký, FAD xác nhận</b><span className="tl-role">Chưa có bước phê duyệt: rà soát đạt thì trình ký, đính bản ký, FAD xác nhận.</span></div>
-            : <div className="card step tl-plain"><b>Hoàn tất phê duyệt</b></div>}
-          </Stop>
-          <p className="muted">Mặc định người lập không tự xử lý bước duyệt và một người không làm hai bước của cùng hồ sơ. Đổi được trong từng bước.</p>
+      <div className="card table-card flow-card">
+        <h3>{`Các bước của luồng: ${TYPES[type]}`}</h3>
+        <div className="table-scroll">
+          <table className="list-table flow-table">
+            <thead>
+              <tr>
+                <th className="col-no">#</th>
+                <th className="col-step">Bước và giai đoạn</th>
+                <th className="col-role">Vai trò</th>
+                <th className="col-people">Người phụ trách</th>
+                <th className="col-sla">Thời hạn</th>
+                <th>Cơ chế và điều kiện</th>
+                <th className="col-act">Trạng thái và thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {table.map((r) => (
+                <Fragment key={r.id}>
+                  <tr id={`flow-row-${r.id}`} className={`${r.missing ? 'missing' : ''} ${r.skip ? 'skipped' : ''} ${drag && over === r.index ? 'over' : ''}`} {...dragRow(r)}>
+                    <td className="num">{r.no === null ? '-' : two(r.no)}</td>
+                    <td><b>{r.name}</b><div><span className={`badge ${r.stage[1]}`}>{r.stage[0]}</span></div></td>
+                    <td>{r.role}</td>
+                    <td>{r.people || <span className="muted">-</span>}</td>
+                    <td>{r.sla || <span className="muted">-</span>}</td>
+                    <td>{r.rules.length ? r.rules.map((t) => <div key={t}>{t}</div>) : <span className="muted">-</span>}</td>
+                    <td>
+                      {state(r)}
+                      {!r.fixed && (
+                        <span className="actions">
+                          {r.index !== undefined && (
+                            <>
+                              <span className="handle" draggable onDragStart={start({ from: r.index })} onDragEnd={end} title="Kéo để đổi thứ tự"><Icon name="sort" size={16} /></span>
+                              <button type="button" className="outline icon" disabled={r.index === 0} data-why="Bước đã ở đầu danh sách." onClick={() => place({ from: r.index }, r.index - 1)} aria-label="Chuyển lên" title="Chuyển lên"><Icon name="up" size={16} /></button>
+                              <button type="button" className="outline icon" disabled={r.index === steps.length - 1} data-why="Bước đã ở cuối danh sách." onClick={() => place({ from: r.index }, r.index + 2)} aria-label="Chuyển xuống" title="Chuyển xuống"><Icon name="down" size={16} /></button>
+                            </>
+                          )}
+                          <button type="button" className="outline" disabled={r.locked} data-why="Chọn người ở mẫu mặc định." aria-expanded={openId === r.id} onClick={() => toggle(r.id)}>{openId === r.id ? 'Thu gọn' : r.editLabel || 'Sửa'}</button>
+                          {r.remove && <button type="button" className="outline icon" onClick={r.remove} aria-label="Xóa bước" title="Xóa bước"><Icon name="trash" size={16} /></button>}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                  {openId === r.id && r.form && !r.locked && (
+                    <tr className="flow-edit"><td colSpan="7">{r.form()}</td></tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        <aside className="builder-side">
-          <div className="card palette">
-            <h3>Thêm bước nhanh</h3>
-            <span className="muted">Bấm vai trò để thêm vào cuối, hoặc kéo vào đúng vị trí.</span>
+        {adding && (
+          <div className="palette">
+            <span className="muted">Bấm vai trò để thêm bước vào cuối, rồi dùng mũi tên hoặc kéo để đổi vị trí.</span>
+            {type === 'budget_plan' && <p className="muted">Bước thêm ở đây nằm sau khi Phòng ban nộp.</p>}
             {isPlan && HEAD_STEPS.some((h) => options[h.off]) && (
               <div>
                 <h4>Bước đầu đã gỡ</h4>
                 {HEAD_STEPS.filter((h) => options[h.off]).map((h) => <button type="button" key={h.off} onClick={() => setOption({ [h.off]: false })}>+ {h.name}</button>)}
               </div>
             )}
-            {type === 'budget_plan' && <p className="muted">Các bước đầu sửa hoặc gỡ ngay trên thẻ. Bước thêm ở đây nằm sau khi Phòng ban nộp.</p>}
             {roleGroups.map(([name, list]) => (
               <div key={name}>
                 <h4>{name}</h4>
                 {list.map(({ code }) => (
-                  <button type="button" key={code} draggable onDragStart={start({ role: code })} onDragEnd={end} onClick={() => add(code)}>
+                  <button type="button" key={code} onClick={() => add(code)}>
                     + {label(code)}
                     {nobody(code) && <small className="neg">Chưa có người</small>}
                   </button>
@@ -709,19 +784,22 @@ export default function Workflows() {
               </div>
             ))}
           </div>
+        )}
+
+        <div className="flow-foot">
+          <button type="button" className="outline" aria-expanded={adding} onClick={() => setAdding(!adding)}><Icon name={adding ? 'close' : 'plus'} size={16} /> {adding ? 'Đóng danh sách vai trò' : 'Thêm bước mới'}</button>
           {hasAmount && (
-            <div className="card sim">
-              <h3>Chạy thử luồng</h3>
-              <label>Giá trị hồ sơ (VND)<input type="number" min={0} value={amount} onChange={(e) => { setAmount(e.target.value); setSim(null); }} placeholder="để trống = không xét số tiền" /></label>
+            <div className="flow-sim">
+              <label>Chạy thử với giá trị (VND)<input type="number" min={0} value={amount} onChange={(e) => { setAmount(e.target.value); setSim(null); }} placeholder="không xét số tiền" /></label>
               {budgetScoped && (
                 <>
-                  <label>Hồ sơ có dòng NEW
+                  <label>Có dòng NEW
                     <select value={simNew ? '1' : ''} onChange={(e) => { setSimNew(!!e.target.value); setSim(null); }}>
                       <option value="">Không</option>
                       <option value="1">Có</option>
                     </select>
                   </label>
-                  <label>Nhóm chuyên môn trong hồ sơ
+                  <label>Nhóm chuyên môn
                     <select value={simGroup} onChange={(e) => { setSimGroup(e.target.value); setSim(null); }}>
                       <option value="">Không có</option>
                       {catalog.consultGroups.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}
@@ -729,11 +807,20 @@ export default function Workflows() {
                   </label>
                 </>
               )}
-              <button type="button" className="outline" onClick={runSim}>Chạy thử luồng phê duyệt</button>
-              {sim && <span className="muted" role="status">{`Đi qua ${steps.filter((x) => !skipped(x)).length}/${steps.length} bước.`}</span>}
+              <button type="button" className="outline" onClick={runSim}>Chạy thử</button>
+              {sim && (
+                <span role="status" className={stuck ? 'neg' : ''}>
+                  {stuck ? `Đi qua ${steps.filter((x) => !skipped(x)).length}/${steps.length} bước duyệt, vướng bước #${two(stuck.no)}` : `Đi qua ${steps.filter((x) => !skipped(x)).length}/${steps.length} bước duyệt.`}
+                </span>
+              )}
             </div>
           )}
-        </aside>
+          <span className="flow-total">
+            <b>{`Tổng thời hạn các bước duyệt: ${totalSla} ngày làm việc`}</b>
+            <span className="muted">{`${table.filter((r) => r.no !== null).length} bước quy trình`}</span>
+          </span>
+        </div>
+        <p className="muted">Mặc định người lập không tự xử lý bước duyệt và một người không làm hai bước của cùng hồ sơ. Đổi được trong từng bước.</p>
       </div>
 
       {hasAmount && (
