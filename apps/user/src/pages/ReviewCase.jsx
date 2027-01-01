@@ -20,6 +20,7 @@ import AutoCompare from './review/AutoCompare';
 import RuleCheck from './review/RuleCheck';
 import Negotiation from './review/Negotiation';
 import Closing from './review/Closing';
+import { CaseCorrections } from './contracts/corrections';
 import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
@@ -498,6 +499,8 @@ function CaseView({ id }) {
           </section>
 
           {item.closing && <Closing item={item} run={run} open={open} />}
+
+          <CaseCorrections caseId={item.id} />
 
           {['main', 'related', 'review'].map((box) => {
             const list = documents.filter((f) => f.box === box);

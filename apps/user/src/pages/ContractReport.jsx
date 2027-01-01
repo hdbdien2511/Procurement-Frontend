@@ -7,10 +7,11 @@ import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
 import AnnualReview, { DECISION } from './contracts/AnnualReview';
 import ContractForm from './contracts/ContractForm';
 import ContractImport from './contracts/ContractImport';
+import { CorrectionTable } from './contracts/corrections';
 import Statistics from './contracts/Statistics';
 import { FORM, PARTY, REVIEWED } from './contracts/fields';
 
-const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['stats', 'Bảng thống kê'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['renewal', 'Rà soát hàng năm'], ['pipeline', 'Đang xử lý']];
+const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['stats', 'Bảng thống kê'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['renewal', 'Rà soát hàng năm'], ['corrections', 'Đính chính'], ['pipeline', 'Đang xử lý']];
 const KIND = { HOP_DONG: 'Hợp đồng', PHU_LUC: 'Phụ lục' };
 const STATE = { ACTIVE: ['ACTIVE', 'Hiệu lực'], CLOSED: ['CLOSED', 'Đã thanh lý'], TERMINATED: ['CANCELLED', 'Chấm dứt sớm'] };
 const LEVEL = { bad: ['REJECTED', 'Xử lý ngay'], warn: ['PENDING', 'Theo dõi'], info: ['DRAFT', 'Thiếu dữ liệu'] };
@@ -27,6 +28,7 @@ const CARDS = [
   ['Tự gia hạn cần rà soát', ['REVIEW_DUE', 'REVIEW_LATE']],
   ['Vấn đề tuân thủ', ['BACKDATED', 'SIGNED_BEFORE_REVIEW', 'NO_SOURCE', 'APPENDIX_OVER']],
   ['Chưa khai đủ dữ liệu', ['MISSING', 'CLAUSE_UNKNOWN']],
+  ['Đính chính chờ duyệt', ['CORRECTION_PENDING']],
 ];
 
 const day = (s) => (s ? s.split('-').reverse().join('/') : '-');
@@ -307,6 +309,10 @@ export default function ContractReport() {
           actions={data.canEdit ? (a) => <button type="button" className="outline" onClick={open(a.contract)}>{a.contract.id ? 'Cập nhật' : 'Khai báo'}</button> : undefined} />
       )}
       {tab === 'renewal' && <DataTable columns={renewalColumns} rows={renewals.map((c) => ({ ...c, key: rowKey(c) }))} rowKey="key" actions={reviewAction} exportName="ra-soat-tu-gia-han" empty="Chưa có hợp đồng tự gia hạn." />}
+      {tab === 'corrections' && (
+        <CorrectionTable items={data.corrections} contracts={data.contracts} canApprove={data.canApprove} userId={data.userId}
+          onDone={() => { setMsg('Đã xử lý đề nghị đính chính.'); load(); }} />
+      )}
       {tab === 'pipeline' && <DataTable columns={pipelineColumns} rows={pipeline} exportName="hop-dong-dang-xu-ly" empty="Không có hợp đồng đang xử lý." />}
 
       {reviewing && (
@@ -319,7 +325,7 @@ export default function ContractReport() {
       )}
       {editing && (
         <ContractForm contract={editing} contracts={data.contracts} divisions={data.divisions} onClose={() => setEditing(null)}
-          onDone={() => { setEditing(null); setMsg('Đã lưu hợp đồng.'); load(); }} />
+          onDone={(pending) => { setEditing(null); setMsg(pending ? 'Đã lưu. Phần đính chính đang chờ FAD duyệt.' : 'Đã lưu hợp đồng.'); load(); }} />
       )}
     </>
   );

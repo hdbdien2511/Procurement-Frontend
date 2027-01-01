@@ -8,7 +8,7 @@ import { FORM, PARTY, codeList } from './fields';
 const EMPTY = {
   number: '', title: '', parentId: '', supplierName: '', division: '', ownerName: '', amount: '', currency: 'VND', signedDate: '',
   startDate: '', endDate: '', autoRenew: false, noticeDays: 0, guaranteeAmount: '', guaranteeExpiry: '', warrantyEnd: '', state: 'ACTIVE', note: '',
-  signerHsc: '', signerPartner: '', partyType: '', form: '', content: '', l8Codes: '', l10Codes: '', reviewedOutside: false,
+  signerHsc: '', signerPartner: '', partyType: '', form: '', content: '', l8Codes: '', l10Codes: '', reviewedOutside: false, correctionReason: '',
 };
 const STEP = { kind: 'THANH_TOAN', title: '', dueDate: '', amount: '', acceptedOn: '', paidOn: '', paidAmount: '' };
 const numberOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
@@ -30,7 +30,7 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
   const save = (e) => {
     e.preventDefault();
     void submit(async () => {
-      await api(contract.id ? `/contracts/${contract.id}` : '/contracts', {
+      const saved = await api(contract.id ? `/contracts/${contract.id}` : '/contracts', {
         method: contract.id ? 'PUT' : 'POST',
         body: {
           ...form,
@@ -44,7 +44,7 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
           milestones: steps.map((s) => ({ ...s, amount: Number(s.amount), paidAmount: numberOrNull(s.paidAmount) })),
         },
       });
-      onDone();
+      onDone(saved.pending);
     });
   };
 
@@ -129,6 +129,13 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
           </select>
         </label>
         <label className="full">Ghi chú<textarea rows={2} maxLength={2000} value={form.note} onChange={(e) => set({ note: e.target.value })} /></label>
+
+        {(contract.id || contract.caseId) && (
+          <label className="full">Lý do đính chính
+            <input maxLength={500} value={form.correctionReason} onChange={(e) => set({ correctionReason: e.target.value })} />
+            <small className="muted">Bắt buộc khi sửa giá trị, loại tiền, nhà cung cấp hoặc mã L8 đã có. Các thay đổi này chờ FAD duyệt mới có hiệu lực.</small>
+          </label>
+        )}
 
         <div className="full"><h4>Các đợt thanh toán</h4></div>
         {steps.map((s, i) => (
