@@ -47,10 +47,13 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
     }
   };
 
+  // Luồng đã gỡ bước phê duyệt phát hành thì phát hành ngay.
+  const direct = picked.length > 0 && picked.every((code) => list?.find((d) => d.code === code)?.direct);
   const draft = () => run('draft', { divisions: picked }, (r) => `Đã tạo ${r.created} bản nháp.`);
   const submit = async () => {
-    if (!await ask(`Trình phát hành ngân sách năm ${cycle.year} cho ${picked.length} Phòng ban?`)) return;
-    await run('publish', { divisions: picked }, (r) => `Đã trình phát hành ${r.requested} Phòng ban, chờ người FAD khác duyệt.`);
+    const question = direct ? `Phát hành ngân sách năm ${cycle.year} cho ${picked.length} Phòng ban?` : `Trình phát hành ngân sách năm ${cycle.year} cho ${picked.length} Phòng ban?`;
+    if (!await ask(question)) return;
+    await run('publish', { divisions: picked }, (r) => (r.requested ? `Đã trình phát hành ${r.requested} Phòng ban, chờ người FAD khác duyệt.` : `Đã phát hành ${r.created} phiếu.`));
   };
   const approve = async () => {
     if (!await ask(`Phát hành ngân sách năm ${cycle.year} cho ${request.divisions.length} Phòng ban?`)) return;
@@ -123,7 +126,7 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
         {!request && (
           <>
             <button type="button" className="outline" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void draft()}>Tạo bản nháp</button>
-            <button type="button" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void submit()}>Trình phát hành</button>
+            <button type="button" disabled={busy || !picked.length} data-why="Chọn ít nhất một Phòng ban." onClick={() => void submit()}>{direct ? 'Phát hành' : 'Trình phát hành'}</button>
           </>
         )}
         {request && mine && <button type="button" className="outline" disabled={busy} data-why="Đang xử lý." onClick={() => void withdraw()}>Rút lại</button>}

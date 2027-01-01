@@ -3165,4 +3165,11 @@ export default {
   "Chưa gửi danh sách năm: {0}.": "Annual list not sent yet: {0}.",
   "Chưa có Phòng ban nào trình danh sách.": "No department has submitted a list yet.",
   "Xung đột vai trò: vừa lập, vừa biểu quyết danh sách NCC.": "Role conflict: both prepares and votes on supplier lists.",
+  "Thư phát hành": "Release mail",
+  "Bước đầu đã gỡ": "Removed opening steps",
+  "Các bước đầu sửa hoặc gỡ ngay trên thẻ. Bước thêm ở đây nằm sau khi Phòng ban nộp.": "Edit or remove the opening steps on their cards. Steps added here come after department submission.",
+  "Đã gỡ bước phê duyệt phát hành: một người phát hành được ngay, không có người thứ hai kiểm.": "Release approval removed: one person can release immediately, with no second check.",
+  "Đã gỡ bước thư phát hành: Phòng ban không nhận thư và tệp tổng hợp.": "Release mail removed: departments receive no mail or summary file.",
+  "Đã gỡ bước Phòng ban nộp: phiếu vẫn cần người gửi duyệt, ai có quyền lập đều gửi được.": "Department submission step removed: someone must still submit; anyone with edit rights can.",
+  "Luồng đặt phát hành không cần duyệt. Muốn điền số trước thì tạo bản nháp.": "The flow releases without approval. To pre-fill figures, create drafts first.",
 };

@@ -220,7 +220,7 @@ function CycleTasks({ cycle, divisions, onEdit, onActuals, onPublish, onLock }) 
         <>
           <p>{total ? `Đã phát hành ${released}/${total} Phòng ban. Bản nháp FAD: ${drafts}.` : 'Chưa Phòng ban nào bật Lập ngân sách. Bật ở màn Khối, Phòng ban.'}</p>
           {request && <p><b>{request.by === user.id ? 'Bạn đã trình, đang chờ người FAD khác duyệt.' : `${request.byName} đã trình phát hành, đang chờ duyệt.`}</b></p>}
-          {!closed && !request && !allReleased && <p className="muted">Cần 2 người FAD: một người trình, một người duyệt. Muốn điền số trước thì tạo bản nháp.</p>}
+          {!closed && !request && !allReleased && <p className="muted">{divisions.every((d) => d.direct) ? 'Luồng đặt phát hành không cần duyệt. Muốn điền số trước thì tạo bản nháp.' : 'Cần 2 người FAD: một người trình, một người duyệt. Muốn điền số trước thì tạo bản nháp.'}</p>}
         </>
       ),
       actions: !closed && <button type="button" className={look(3)} onClick={onPublish}>{publishLabel}</button>,

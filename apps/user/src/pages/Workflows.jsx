@@ -96,7 +96,7 @@ const Stop = ({ mark, tone = '', after, children }) => (
 );
 
 // Bước đầu và cuối của phiếu dự toán: luôn nằm ở hai đầu, ADMIN sửa được tên, vai trò và cách phê duyệt.
-const EndStep = ({ title, role, open, onToggle, note, people, children }) => (
+const EndStep = ({ title, role, open, onToggle, onRemove, note, people, children }) => (
   <div className={`card step ${open ? 'open' : ''}`}>
     <div className="step-head">
       <div className="step-title">
@@ -107,6 +107,7 @@ const EndStep = ({ title, role, open, onToggle, note, people, children }) => (
       </div>
       <span className="actions">
         <button type="button" className="outline" aria-expanded={open} onClick={onToggle}>{open ? 'Thu gọn' : 'Sửa'}</button>
+        {onRemove && <button type="button" className="outline icon" onClick={onRemove} aria-label="Xóa bước" title="Xóa bước"><Icon name="close" size={16} /></button>}
       </span>
     </div>
     {open && <div className="step-body form-grid">{children}</div>}
@@ -312,12 +313,22 @@ export default function Workflows() {
   const roleGroups = groupRoles(choices.map((code) => ({ code })));
 
   const parallel = steps.filter((s) => s.part).length;
-  // Phiếu dự toán có 4 bước đứng trước: FAD tổng hợp, FAD phát hành, thư thông báo, Phòng ban nộp.
-  const offset = isPlan ? 4 : 0;
+  // Các bước đứng trước của phiếu dự toán. Gỡ hay thêm lại được theo từng phạm vi.
+  const HEAD_STEPS = [
+    { off: 'draftOff', clear: { draftRole: null, draftName: '' }, name: 'FAD tổng hợp' },
+    { off: 'publishOff', clear: { publishRole: null, publishName: '' }, name: 'FAD phê duyệt và phát hành' },
+    { off: 'notifyOff', clear: {}, name: 'Thư phát hành' },
+    { off: 'prepareOff', clear: { creatorRole: null, prepareName: '' }, name: 'GĐNV/TPNV rà soát và nộp' },
+  ];
+  const shown = (off) => isPlan && !options[off];
+  const offset = HEAD_STEPS.filter((h) => shown(h.off)).length;
+  const headMark = (off) => HEAD_STEPS.filter((h) => shown(h.off)).findIndex((h) => h.off === off) + 1;
+  const removeHead = (off) => { setOpenId(null); setOption({ [off]: true, ...HEAD_STEPS.find((h) => h.off === off).clear }); };
   const stepNo = (s, i) => (s.part ? 1 : parallel ? i - parallel + 2 : i + 1 + offset);
-  const cycleStep = (id, mark, nameKey, roleKey, fallbackName, after) => (
-    <Stop mark={mark} after={after}>
+  const cycleStep = (id, nameKey, roleKey, fallbackName) => shown(`${id}Off`) && (
+    <Stop mark={headMark(`${id}Off`)}>
       <EndStep
+        onRemove={() => removeHead(`${id}Off`)}
         title={options[nameKey] || fallbackName}
         role={options[roleKey] ? roleName(current.cycleRoles, options[roleKey]) : 'Mọi vai trò quản lý kỳ ngân sách'}
         open={openId === id}
@@ -358,6 +369,9 @@ export default function Workflows() {
   // Cảnh báo, không chặn lưu: ADMIN quyết, nhưng cần biết hậu quả.
   const warnings = () => {
     const list = [];
+    if (isPlan && options.publishOff) list.push('Đã gỡ bước phê duyệt phát hành: một người phát hành được ngay, không có người thứ hai kiểm.');
+    if (isPlan && options.notifyOff) list.push('Đã gỡ bước thư phát hành: Phòng ban không nhận thư và tệp tổng hợp.');
+    if (isPlan && options.prepareOff) list.push('Đã gỡ bước Phòng ban nộp: phiếu vẫn cần người gửi duyệt, ai có quyền lập đều gửi được.');
     const flowSteps = steps.filter((s) => !s.part);
     const always = (s) => s.kind === 'APPROVE' && !conditional(s) && s.minAmount === null && !has(s.maxAmount);
     if (!isReview && steps.length && !flowSteps.some(always)) {
@@ -570,14 +584,25 @@ export default function Workflows() {
         <div className="canvas">
           {isPlan && (
             <>
-              {cycleStep('draft', 1, 'draftName', 'draftRole', 'FAD tổng hợp')}
-              {cycleStep('publish', 2, 'publishName', 'publishRole', 'FAD phê duyệt và phát hành')}
-              <Stop mark={3}><div className="card step tl-plain"><b>GĐĐH, GĐNV/TPNV nhận thư phát hành</b><span className="tl-role">Hệ thống tự gửi, kèm tệp tổng hợp của Phòng ban.</span></div></Stop>
+              {cycleStep('draft', 'draftName', 'draftRole', 'FAD tổng hợp')}
+              {cycleStep('publish', 'publishName', 'publishRole', 'FAD phê duyệt và phát hành')}
+              {shown('notifyOff') && (
+                <Stop mark={headMark('notifyOff')}>
+                  <div className="card step">
+                    <div className="step-head">
+                      <div className="step-title"><b>GĐĐH, GĐNV/TPNV nhận thư phát hành</b><span className="tl-role">Hệ thống tự gửi, kèm tệp tổng hợp của Phòng ban.</span></div>
+                      <span className="actions"><button type="button" className="outline icon" onClick={() => removeHead('notifyOff')} aria-label="Xóa bước" title="Xóa bước"><Icon name="close" size={16} /></button></span>
+                    </div>
+                  </div>
+                </Stop>
+              )}
             </>
           )}
-          <Stop mark={isPlan ? 4 : 'L'} after={dropZone(0)}>
+          {isPlan && options.prepareOff ? dropZone(0) : (
+          <Stop mark={isPlan ? headMark('prepareOff') : 'L'} after={dropZone(0)}>
           {isPlan ? (
             <EndStep
+              onRemove={() => removeHead('prepareOff')}
               title={options.prepareName || 'GĐNV/TPNV rà soát và nộp'}
               role={options.creatorRole ? roleName(current.creatorRoles, options.creatorRole) : 'Mọi vai trò được lập phiếu'}
               open={openId === 'prepare'}
@@ -594,6 +619,7 @@ export default function Workflows() {
             </EndStep>
           ) : <div className="card step tl-plain"><b>{isReview ? 'Gửi hồ sơ' : 'Lập và gửi duyệt'}</b></div>}
           </Stop>
+          )}
           {isReview && !parallel && <p className="tl-people tl-warn"><Icon name="alert" size={16} /><b>Không có bước rà soát: hồ sơ gửi lên đi thẳng tới bước tiếp theo</b></p>}
           {steps.map((s, i) => (
             <Stop key={s.id} mark={stepNo(s, i)} after={dropZone(i + 1)}>{stepCard(s, i)}</Stop>
@@ -629,7 +655,13 @@ export default function Workflows() {
           <div className="card palette">
             <h3>Thêm bước nhanh</h3>
             <span className="muted">Bấm vai trò để thêm vào cuối, hoặc kéo vào đúng vị trí.</span>
-            {type === 'budget_plan' && <p className="muted">Các bước FAD tổng hợp, phát hành, Phòng ban nộp sửa bằng nút Sửa trên thẻ. Bước thêm ở đây nằm sau khi Phòng ban nộp.</p>}
+            {isPlan && HEAD_STEPS.some((h) => options[h.off]) && (
+              <div>
+                <h4>Bước đầu đã gỡ</h4>
+                {HEAD_STEPS.filter((h) => options[h.off]).map((h) => <button type="button" key={h.off} onClick={() => setOption({ [h.off]: false })}>+ {h.name}</button>)}
+              </div>
+            )}
+            {type === 'budget_plan' && <p className="muted">Các bước đầu sửa hoặc gỡ ngay trên thẻ. Bước thêm ở đây nằm sau khi Phòng ban nộp.</p>}
             {roleGroups.map(([name, list]) => (
               <div key={name}>
                 <h4>{name}</h4>
