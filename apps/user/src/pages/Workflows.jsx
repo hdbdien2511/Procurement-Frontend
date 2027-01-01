@@ -8,6 +8,7 @@ import { DUTY, Duty, ROLE_LABEL } from '../status';
 import { Alerts, PageHead, Req } from '../ui';
 import { ask } from '../dialog';
 import FlowClone from './FlowClone';
+import ReleaseMail from './ReleaseMail';
 
 export const TYPES = {
   budget_plan: 'Phiếu dự toán ngân sách',
@@ -142,6 +143,11 @@ export default function Workflows() {
   const [openId, setOpenId] = useState(null);
   const [sim, setSim] = useState(null);
   const [people, setPeople] = useState(null);
+  // Người nhận thư phát hành và mẫu mặc định.
+  const [release, setRelease] = useState(null);
+  useEffect(() => {
+    if (type === 'budget_plan') api('/budget-cycles/release-preview').then(setRelease).catch((e) => setError(e.message));
+  }, [type]);
   const [cloning, setCloning] = useState(false);
   const closeClone = useCallback(() => setCloning(false), []);
 
@@ -384,7 +390,7 @@ export default function Workflows() {
   const warnings = () => {
     const list = [];
     if (isPlan && options.publishOff) list.push('Đã gỡ bước phê duyệt phát hành: một người phát hành được ngay, không có người thứ hai kiểm.');
-    if (isPlan && options.notifyOff) list.push('Đã gỡ bước thư phát hành: Phòng ban không nhận thư và tệp tổng hợp.');
+    if (isPlan && options.notifyOff) list.push('Đã gỡ bước thư phát hành: Phòng ban không nhận thư và tệp tổng hợp. Thông báo chung trên hệ thống vẫn hiện.');
     if (isPlan && options.prepareOff) list.push('Đã gỡ bước Phòng ban nộp: phiếu vẫn cần người gửi duyệt, ai có quyền lập đều gửi được.');
     if (isPlan && options.publishUserId && options.publishUserId === options.draftUserId) {
       list.push('Người tổng hợp và người phê duyệt phát hành là một: người trình không tự duyệt được nên sẽ không phát hành được.');
@@ -608,12 +614,15 @@ export default function Workflows() {
               {cycleStep('publish', 'publishName', 'publishRole', 'FAD phê duyệt và phát hành')}
               {shown('notifyOff') && (
                 <Stop mark={headMark('notifyOff')}>
-                  <div className="card step">
-                    <div className="step-head">
-                      <div className="step-title"><b>GĐĐH, GĐNV/TPNV nhận thư phát hành</b><span className="tl-role">Hệ thống tự gửi, kèm tệp tổng hợp của Phòng ban.</span></div>
-                      <span className="actions"><button type="button" className="outline icon" onClick={() => removeHead('notifyOff')} aria-label="Xóa bước" title="Xóa bước"><Icon name="close" size={16} /></button></span>
-                    </div>
-                  </div>
+                  <ReleaseMail
+                    key={scope}
+                    info={release}
+                    divisions={people?.holders && Object.values(people.holders)[0]?.map((r) => r.division)}
+                    options={options}
+                    companyScope={scopeType === 'DEFAULT'}
+                    onChange={setOption}
+                    onRemove={() => removeHead('notifyOff')}
+                  />
                 </Stop>
               )}
             </>

@@ -433,6 +433,8 @@ label.choice b { display: block; font-size: 13px; color: var(--text-primary); }
 .guide-steps li.current > * { border-color: var(--accent-primary); background: var(--accent-soft-bg); }
 .guide-steps li.current > * > b { background: var(--accent-primary); color: var(--text-inverse); }
 .guide-show { margin-bottom: 10px; }
+.mail-preview { display: grid; gap: 6px; }
+.mail-preview textarea { width: 100%; background: var(--bg-surface-subtle); }
 .guide .tabs { margin-top: 14px; }
 .guide details { margin-top: 10px; }
 .guide summary { cursor: pointer; font-weight: 600; color: var(--link); }
