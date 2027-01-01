@@ -11,6 +11,8 @@ const HEADERS = [
   'Số hợp đồng', 'Tên hợp đồng', 'Nhà cung cấp', 'Giá trị', 'Tiền tệ', 'Khối, Phòng ban', 'Người phụ trách', 'Số hợp đồng gốc',
   'Ngày ký', 'Ngày hiệu lực', 'Ngày hết hiệu lực', 'Tự gia hạn', 'Số ngày báo trước', 'Giá trị bảo lãnh', 'Bảo lãnh hết hạn',
   'Bảo hành đến', 'Tình trạng', 'Ghi chú', 'Loại đợt', 'Nội dung đợt', 'Đến hạn', 'Số tiền đợt', 'Ngày nghiệm thu', 'Ngày trả', 'Số tiền đã trả',
+  'Người đại diện ký HSC', 'Người đại diện ký đối tác', 'Loại đối tác', 'Hình thức', 'Nội dung hàng hóa, dịch vụ', 'Mã L8', 'Mã L10',
+  'Đã rà soát ngoài hệ thống',
 ];
 const RESULT = { new: ['APPROVED', 'Sẽ nạp'], duplicate: ['DRAFT', 'Bỏ qua'], error: ['REJECTED', 'Lỗi'] };
 

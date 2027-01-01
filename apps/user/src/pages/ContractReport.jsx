@@ -7,8 +7,10 @@ import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
 import AnnualReview, { DECISION } from './contracts/AnnualReview';
 import ContractForm from './contracts/ContractForm';
 import ContractImport from './contracts/ContractImport';
+import Statistics from './contracts/Statistics';
+import { FORM, PARTY, REVIEWED } from './contracts/fields';
 
-const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['renewal', 'Rà soát hàng năm'], ['pipeline', 'Đang xử lý']];
+const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['stats', 'Bảng thống kê'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['renewal', 'Rà soát hàng năm'], ['pipeline', 'Đang xử lý']];
 const KIND = { HOP_DONG: 'Hợp đồng', PHU_LUC: 'Phụ lục' };
 const STATE = { ACTIVE: ['ACTIVE', 'Hiệu lực'], CLOSED: ['CLOSED', 'Đã thanh lý'], TERMINATED: ['CANCELLED', 'Chấm dứt sớm'] };
 const LEVEL = { bad: ['REJECTED', 'Xử lý ngay'], warn: ['PENDING', 'Theo dõi'], info: ['DRAFT', 'Thiếu dữ liệu'] };
@@ -37,6 +39,11 @@ const DIMENSIONS = {
   year: ['Năm ký', year],
   expiry: ['Quý hết hiệu lực', (c) => quarter(c.endDate)],
   owner: ['Người phụ trách', (c) => c.ownerName || 'Chưa phân công'],
+  party: ['Loại đối tác', (c) => PARTY[c.partyType] || 'Chưa khai'],
+  form: ['Hình thức', (c) => FORM[c.form] || 'Chưa khai'],
+  l8: ['Mã L8', (c) => c.l8Codes.join(', ') || 'Chưa khai'],
+  l10: ['Mã L10', (c) => c.l10Codes.join(', ') || 'Chưa khai'],
+  reviewed: ['Rà soát', (c) => REVIEWED[c.reviewed]],
 };
 
 const total = (list, pick) => list.reduce((n, x) => n + (pick(x) || 0), 0);
@@ -121,7 +128,7 @@ export default function ContractReport() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [tab, setTab] = useState('overview');
-  const [filters, setFilters] = useState({ division: '', supplier: '', kind: '', currency: '', year: '', state: 'ACTIVE' });
+  const [filters, setFilters] = useState({ division: '', supplier: '', kind: '', currency: '', year: '', party: '', form: '', reviewed: '', state: 'ACTIVE' });
   const [codes, setCodes] = useState(null);
   const [editing, setEditing] = useState(null);
   const [importing, setImporting] = useState(false);
@@ -141,6 +148,7 @@ export default function ContractReport() {
   const match = (c, pick) => Object.entries(pick).every(([key, v]) => !v || filters[key] === '' || v === filters[key]);
   const rows = data.contracts.filter((c) => match(c, {
     division: c.division || '-', supplier: c.supplierName || '-', kind: c.kind, currency: c.currency, year: year(c), state: c.state,
+    party: c.partyType || '-', form: c.form || '-', reviewed: c.reviewed,
   }));
   const pipeline = data.pipeline.filter((p) => match(p, { division: p.division || '-', supplier: p.supplierName || '-', kind: p.docType, currency: p.currency }));
   const options = (pick) => [...new Set([...data.contracts, ...data.pipeline].map(pick))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'vi'));
@@ -255,6 +263,9 @@ export default function ContractReport() {
         {select('kind', 'Loại', Object.entries(KIND))}
         {select('currency', 'Tiền tệ', same(options((c) => c.currency)))}
         {select('year', 'Năm ký', same([...new Set(data.contracts.map(year))].sort()))}
+        {select('party', 'Loại đối tác', Object.entries(PARTY))}
+        {select('form', 'Hình thức', Object.entries(FORM))}
+        {select('reviewed', 'Rà soát', Object.entries(REVIEWED))}
         {select('state', 'Tình trạng', Object.entries(STATE).map(([k, v]) => [k, v[1]]))}
       </div>
       <div className="tabs">
@@ -288,6 +299,7 @@ export default function ContractReport() {
         </>
       )}
       {tab === 'list' && <DataTable columns={listColumns} rows={rows.map((c) => ({ ...c, key: rowKey(c) }))} rowKey="key" actions={editAction} exportName="danh-sach-hop-dong" empty="Chưa có hợp đồng nào." />}
+      {tab === 'stats' && <Statistics rows={rows.map((c) => ({ ...c, key: rowKey(c) }))} actions={editAction} />}
       {tab === 'payments' && <DataTable columns={payColumns} rows={payRows} rowKey="key" exportName="dot-thanh-toan" empty="Chưa khai đợt thanh toán nào." />}
       {tab === 'alerts' && (
         <DataTable columns={alertColumns} rows={alerts} rowKey="key" exportName="canh-bao-hop-dong" empty="Không có cảnh báo."

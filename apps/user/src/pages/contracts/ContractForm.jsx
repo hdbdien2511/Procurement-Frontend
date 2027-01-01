@@ -3,16 +3,22 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { useSubmit } from '../../review';
 import { Alerts, Modal, Req } from '../../ui';
+import { FORM, PARTY, codeList } from './fields';
 
 const EMPTY = {
   number: '', title: '', parentId: '', supplierName: '', division: '', ownerName: '', amount: '', currency: 'VND', signedDate: '',
   startDate: '', endDate: '', autoRenew: false, noticeDays: 0, guaranteeAmount: '', guaranteeExpiry: '', warrantyEnd: '', state: 'ACTIVE', note: '',
+  signerHsc: '', signerPartner: '', partyType: '', form: '', content: '', l8Codes: '', l10Codes: '', reviewedOutside: false,
 };
 const STEP = { kind: 'THANH_TOAN', title: '', dueDate: '', amount: '', acceptedOn: '', paidOn: '', paidAmount: '' };
 const numberOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
 
 export default function ContractForm({ contract, contracts, divisions, onClose, onDone }) {
-  const [form, setForm] = useState(() => Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, contract[k] ?? v])));
+  const [form, setForm] = useState(() => ({
+    ...Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, contract[k] ?? v])),
+    l8Codes: (contract.l8Codes || []).join(', '),
+    l10Codes: (contract.l10Codes || []).join(', '),
+  }));
   const [steps, setSteps] = useState(() => (contract.milestones || []).map((m) => Object.fromEntries(Object.entries(STEP).map(([k, v]) => [k, m[k] ?? v]))));
   const { busy, error, submit } = useSubmit();
   const set = (patch) => setForm({ ...form, ...patch });
@@ -28,6 +34,8 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
         method: contract.id ? 'PUT' : 'POST',
         body: {
           ...form,
+          l8Codes: codeList(form.l8Codes),
+          l10Codes: codeList(form.l10Codes),
           caseId: contract.caseId ?? null,
           parentId: numberOrNull(form.parentId),
           amount: Number(form.amount),
@@ -57,6 +65,29 @@ export default function ContractForm({ contract, contracts, divisions, onClose, 
         {input('number', 'Số hợp đồng', 'text', true)}
         {input('title', 'Tên hợp đồng', 'text', true)}
         {input('supplierName', 'Nhà cung cấp', 'text', true)}
+        <label>Loại đối tác
+          <select value={form.partyType} onChange={(e) => set({ partyType: e.target.value })}>
+            <option value="">-- chọn --</option>
+            {Object.entries(PARTY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label>Hình thức
+          <select value={form.form} onChange={(e) => set({ form: e.target.value })}>
+            <option value="">-- chọn --</option>
+            {Object.entries(FORM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        {input('signerHsc', 'Người đại diện ký HSC')}
+        {input('signerPartner', 'Người đại diện ký đối tác')}
+        <label className="full">Nội dung hàng hóa, dịch vụ<textarea rows={2} maxLength={2000} value={form.content} onChange={(e) => set({ content: e.target.value })} /></label>
+        {input('l8Codes', 'Mã L8, cách nhau bằng dấu phẩy')}
+        {input('l10Codes', 'Mã L10, cách nhau bằng dấu phẩy')}
+        <label>Đã rà soát ngoài hệ thống
+          <select value={form.reviewedOutside ? '1' : ''} onChange={(e) => set({ reviewedOutside: e.target.value === '1' })}>
+            <option value="">Không</option>
+            <option value="1">Có</option>
+          </select>
+        </label>
         <label>Khối, Phòng ban
           <select value={form.division} onChange={(e) => set({ division: e.target.value })}>
             <option value="">-- chọn --</option>
