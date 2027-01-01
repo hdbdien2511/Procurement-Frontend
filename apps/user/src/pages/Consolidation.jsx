@@ -32,7 +32,7 @@ export default function Consolidation() {
   const approvedByAgm = !packs || packs.packages.some((p) => p.status === 'APPROVED');
 
   const apply = async () => {
-    if (!await ask(`Áp dụng chính thức ngân sách năm ${year} đã được ĐHĐCĐ duyệt vào Budget Control? Sau đó kỳ bị khóa, chỉ thay đổi qua đề nghị điều chỉnh.`)) return;
+    if (!await ask(`Áp dụng chính thức ngân sách năm ${year} đã được ĐHĐCĐ duyệt vào Budget Control? Số đã áp dụng chỉ thay đổi qua đề nghị điều chỉnh. Kỳ khóa khi mọi Phòng ban đã áp dụng.`)) return;
     setError('');
     setMsg('');
     try {

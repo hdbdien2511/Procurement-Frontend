@@ -2314,7 +2314,7 @@ export default {
   "Chọn Phòng ban phải làm lại.": "Choose the departments that must redo.",
   "Ghi nhận {0} từ chối gói trình v{1}? Không sửa lại được.": "Record that {0} rejected package v{1}? This cannot be changed.",
   "Ghi nhận {0} đã duyệt gói trình v{1}? Không sửa lại được.": "Record that {0} approved package v{1}? This cannot be changed.",
-  "Áp dụng chính thức ngân sách năm {0} đã được ĐHĐCĐ duyệt vào Budget Control? Sau đó kỳ bị khóa, chỉ thay đổi qua đề nghị điều chỉnh.": "Apply the AGM-approved {0} budget to Budget Control? The cycle is then locked and changes only go through adjustment requests.",
+  "Áp dụng chính thức ngân sách năm {0} đã được ĐHĐCĐ duyệt vào Budget Control? Số đã áp dụng chỉ thay đổi qua đề nghị điều chỉnh. Kỳ khóa khi mọi Phòng ban đã áp dụng.": "Apply the AGM-approved {0} budget to Budget Control? Applied figures only change through adjustment requests. The cycle is locked once every department has been applied.",
   "Chưa có gói trình được ĐHĐCĐ duyệt.": "No package has been approved by the AGM yet.",
   "CEO, HĐQT và ĐHĐCĐ phê duyệt ngoài hệ thống, ghi nhận bằng gói trình. Ngân sách chỉ vào Budget Control sau khi áp dụng chính thức.": "CEO, Board and AGM approve outside the system and are recorded on the package. The budget enters Budget Control only after it is officially applied.",
   "Điều chỉnh số (FAD)": "Adjust figures (FAD)",
