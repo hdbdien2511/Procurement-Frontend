@@ -3,7 +3,6 @@ import Screen from './Screen';
 import { SCENES } from './scenes';
 import './intro.css';
 
-const MUTE_KEY = 'eproc.introMuted';
 const SPEED_KEY = 'eproc.introSpeed';
 const SPEEDS = [1, 1.25, 1.5];
 const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
@@ -20,8 +19,8 @@ function useVietnameseVoices() {
   const [voices, setVoices] = useState([]);
   useEffect(() => {
     if (!synth) return undefined;
-    // Giọng "Natural"/"Online" (Edge) nghe tự nhiên hơn nên xếp trước.
-    const rank = (v) => (/natural|online/i.test(v.name) ? 0 : 2) + (/hoaimy/i.test(v.name) ? 0 : 1);
+    // Ưu tiên giọng nam: NamMinh (Edge, trực tuyến), rồi An (giọng cài sẵn của Windows); không có thì dùng giọng Việt khác.
+    const rank = (v) => (/namminh/i.test(v.name) ? 0 : /\bAn\b/.test(v.name) ? 1 : 2);
     const load = () => setVoices(synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('vi')).sort((a, b) => rank(a) - rank(b)));
     load();
     synth.addEventListener('voiceschanged', load);
@@ -47,15 +46,12 @@ function useScale(ref) {
 export default function IntroPlayer() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
-  // Thuyết minh bật sẵn; người xem tắt thì nhớ cho lần sau.
-  const [sound, setSound] = useState(() => localStorage.getItem(MUTE_KEY) !== '1');
   // Trình duyệt chỉ cho phát tiếng sau khi người xem bấm chuột hoặc gõ phím trên trang.
   const [blocked, setBlocked] = useState(() => navigator.userActivation?.hasBeenActive === false);
-  const [voiceName, setVoiceName] = useState('');
   const [speed, setSpeed] = useState(() => Number(localStorage.getItem(SPEED_KEY)) || 1.25);
   const [tick, setTick] = useState(0);
   const voices = useVietnameseVoices();
-  const voice = voices.find((v) => v.name === voiceName) || voices[0];
+  const voice = voices[0];
   const box = useRef(null);
   const view = useRef(null);
   const scale = useScale(view);
@@ -92,7 +88,7 @@ export default function IntroPlayer() {
     };
   }, [blocked]);
 
-  const speaking = sound && !blocked && Boolean(voice);
+  const speaking = !blocked && Boolean(voice);
   // Đồng hồ chạy đều trong lúc một câu đang đọc.
   useEffect(() => {
     setTick(0);
@@ -101,11 +97,6 @@ export default function IntroPlayer() {
     const timer = setInterval(() => setTick(Date.now() - start), 250);
     return () => clearInterval(timer);
   }, [playing, index, speed, speaking]);
-  const switchSound = (on) => {
-    setSound(on);
-    setBlocked(false);
-    localStorage.setItem(MUTE_KEY, on ? '0' : '1');
-  };
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -158,7 +149,7 @@ export default function IntroPlayer() {
           <div className="tour-layer" key={line.scene}><Screen scene={SCENES[line.scene]} step={line.step} /></div>
         </div>
         {voice && !speaking && (
-          <button type="button" className="tour-sound" onClick={() => switchSound(true)}>Bật thuyết minh</button>
+          <button type="button" className="tour-sound" onClick={() => setBlocked(false)}>Bật thuyết minh</button>
         )}
       </div>
       <p className="tour-caption" lang="vi">{line.text}</p>
@@ -176,12 +167,6 @@ export default function IntroPlayer() {
       </div>
       <div className="tour-controls">
         <button type="button" onClick={() => setPlaying(!playing)}>{playing ? 'Tạm dừng' : 'Phát tiếp'}</button>
-        <button type="button" aria-pressed={speaking} disabled={!voice} data-why="Trình duyệt này chưa có giọng đọc tiếng Việt. Mở bằng Microsoft Edge để nghe thuyết minh." onClick={() => switchSound(!speaking)}>{speaking ? 'Tắt thuyết minh' : 'Bật thuyết minh'}</button>
-        {voices.length > 1 && (
-          <select value={voice.name} onChange={(e) => setVoiceName(e.target.value)} aria-label="Giọng đọc">
-            {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft | - Vietnamese.*$/g, '')}</option>)}
-          </select>
-        )}
         <span className="tour-time">{clock(elapsed)} / {clock(TOTAL_MS / speed)}</span>
         <select value={speed} onChange={(e) => { setSpeed(Number(e.target.value)); localStorage.setItem(SPEED_KEY, e.target.value); }} aria-label="Tốc độ phát">
           {SPEEDS.map((s) => <option key={s} value={s}>{s}x</option>)}
