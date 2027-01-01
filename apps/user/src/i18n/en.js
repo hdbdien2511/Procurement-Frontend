@@ -1,5 +1,6 @@
 // Khóa là câu tiếng Việt gốc trong mã (Frontend và thông báo lỗi Backend).
 export default {
+  "Không được chuyển ngân sách giữa hai Phòng ban. Chỉ điều chuyển trong cùng một Phòng ban.": "Budget cannot move between departments. Transfers stay within one department.",
   "Phân công lập ngân sách": "Budget drafting assignments",
   "Phần được giao": "Assigned part",
   "Hạn": "Due",
@@ -3003,4 +3004,17 @@ export default {
   "Vẫn gửi duyệt được, số đang có trong phiếu sẽ được trình.": "You can still submit; the figures currently in the plan will be sent.",
   "Không có dòng ngân sách đang hiệu lực thuộc Phòng ban của bạn, nên chưa lập được đề nghị.": "Your department has no active budget line, so a request cannot be created yet.",
   "Chọn dòng ngân sách, nhập số tiền và lý do.": "Choose a budget line, then enter the amount and reason.",
+  "Bổ sung thông tin hồ sơ": "Complete the file details",
+  "Đã bổ sung hồ sơ.": "File details saved.",
+  "Hồ sơ còn thiếu giá trị. ": "The file has no value. ",
+  "Hồ sơ còn thiếu mã ngân sách đang dùng trong danh mục. ": "The file has no budget code that is active in the catalog. ",
+  "Bổ sung thì mới trình duyệt, phê duyệt hay ký được. ": "Fill it in before it can be submitted, approved or signed. ",
+  "Còn người chưa nộp phiếu, phiếu chưa nộp sẽ không được tính. Lý do trình duyệt (tối thiểu 10 ký tự):": "Some raters have not submitted; their sheets will not count. Reason for submitting (at least 10 characters):",
+  "Chốt điểm và trình duyệt?": "Lock the scores and submit for approval?",
+  "Xung đột vai trò: vừa lập hồ sơ, vừa rà soát.": "Role conflict: both submits files and reviews them.",
+  "Xung đột vai trò: vừa lập hồ sơ, vừa phê duyệt.": "Role conflict: both submits and approves files.",
+  "Xung đột vai trò: vừa rà soát, vừa phê duyệt hồ sơ.": "Role conflict: both reviews and approves files.",
+  "Xung đột vai trò: vừa lập, vừa duyệt phiếu ngân sách.": "Role conflict: both prepares and approves budget plans.",
+  "Xung đột vai trò: vừa lập, vừa duyệt điều chỉnh ngân sách.": "Role conflict: both requests and approves budget adjustments.",
+  "Xung đột vai trò: vừa thêm, vừa duyệt nhà cung cấp.": "Role conflict: both adds and approves suppliers.",
 };

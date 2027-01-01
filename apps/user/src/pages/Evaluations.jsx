@@ -5,7 +5,7 @@ import { cancelRecord } from '../cancel';
 import FlowMap from '../FlowMap';
 import { Badge, Duty, ROLE_LABEL, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
-import { ask } from '../dialog';
+import { ask, askText } from '../dialog';
 
 const TYPE = { ANNUAL: 'Đầu năm', AD_HOC: 'Phát sinh' };
 const DECISION = { APPROVE: 'Duyệt', REJECT: 'Từ chối', CANCEL: 'Hủy' };
@@ -141,6 +141,7 @@ function Detail({ id, options, onChanged }) {
         {d.score !== null && <> · Điểm <b>{d.score.toFixed(1)}</b>, hạng <b>{d.rank}</b></>}
       </p>
       <FlowMap type="supplier_evaluation" url={`/supplier-evaluations/${id}/route`} reloadKey={`${d.status}-${d.stepIndex}`} />
+      {d.submitNote && <div className="alert warn">{d.submitNote}</div>}
       {d.decisionComment && <p className="muted">{d.decisionComment}</p>}
       <Alerts error={error} msg={msg} />
       {can('record.cancel') && ['OPEN', 'PENDING'].includes(d.status) && (
@@ -257,9 +258,12 @@ function Detail({ id, options, onChanged }) {
               type="button"
               disabled={!d.submittedCount || !d.fadDocument} data-why="Cần có phiếu đã nộp và điểm FAD trước khi chốt."
               onClick={async () => {
-                if (await ask('Chốt điểm và trình duyệt? Phiếu chưa nộp sẽ không được tính.')) {
-                  void run(() => api(`/supplier-evaluations/${id}/submit`, { method: 'POST' }), 'Đã trình duyệt.');
-                }
+                let reason = null;
+                if (d.submittedCount < d.raterCount) {
+                  reason = await askText('Còn người chưa nộp phiếu, phiếu chưa nộp sẽ không được tính. Lý do trình duyệt (tối thiểu 10 ký tự):');
+                  if (reason === null) return;
+                } else if (!await ask('Chốt điểm và trình duyệt?')) return;
+                void run(() => api(`/supplier-evaluations/${id}/submit`, { method: 'POST', body: { reason } }), 'Đã trình duyệt.');
               }}
             >Chốt điểm và trình duyệt</button>
           </div>

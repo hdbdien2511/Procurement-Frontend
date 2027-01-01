@@ -93,12 +93,12 @@ export default function Adjustments() {
 
   const noLines = lines?.length === 0 ? 'Không có dòng ngân sách đang hiệu lực thuộc Phòng ban của bạn, nên chưa lập được đề nghị.' : '';
 
-  // Điều chuyển: dòng đích phải cùng năm với dòng nguồn.
-  const sourceYear = type === 'TRANSFER' ? lines?.find((l) => l.lineId === sourceLineId)?.year : undefined;
-  const select = (value, set, year) => (
+  // Điều chuyển: dòng đích phải cùng Phòng ban và cùng năm với dòng nguồn.
+  const from = type === 'TRANSFER' ? lines?.find((l) => l.lineId === sourceLineId) : undefined;
+  const select = (value, set, like) => (
     <select value={value} onChange={(e) => set(e.target.value)}>
       <option value="">-- chọn dòng --</option>
-      {lines?.filter((l) => !year || l.year === year).map((l) => <option key={l.lineId} value={l.lineId}>{label(l)}</option>)}
+      {lines?.filter((l) => !like || (l.lineId !== like.lineId && l.year === like.year && l.division === like.division)).map((l) => <option key={l.lineId} value={l.lineId}>{label(l)}</option>)}
     </select>
   );
 
@@ -158,7 +158,7 @@ export default function Adjustments() {
             </label>
             <label><span>Số tiền (VND)<Req /></span><input required type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></label>
             {type !== 'SUPPLEMENT' && <label className="full"><span>Nguồn<Req /></span>{select(source, (v) => { setSource(v); setTarget(''); })}</label>}
-            {type !== 'ADJUST' && <label className="full"><span>Đích<Req /></span>{select(target, setTarget, sourceYear)}</label>}
+            {type !== 'ADJUST' && <label className="full"><span>Đích<Req /></span>{select(target, setTarget, from)}</label>}
             <label className="full"><span>Lý do<Req /></span><input required value={reason} onChange={(e) => setReason(e.target.value)} /></label>
             {ready && <div className="full"><FlowMap type="budget_adjustment" url="/budget-adjustments/route-preview" body={{ sourceLineId, targetLineId, amount }} /></div>}
             {noLines && <div className="full alert warn">{noLines}</div>}

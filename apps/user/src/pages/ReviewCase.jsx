@@ -15,6 +15,7 @@ import Discussion from './review/Discussion';
 import DocumentBox from './plan/DocumentBox';
 import { notify } from '../notify';
 import CompareModal from './review/CompareModal';
+import FillValueModal from './review/FillValue';
 import { baseOf } from './review/docDiff';
 import AutoCompare from './review/AutoCompare';
 import RuleCheck from './review/RuleCheck';
@@ -459,6 +460,14 @@ function CaseView({ id }) {
           {item.sourceBlocksSigning && !['DA_HUY', 'DA_GOP', 'TU_CHOI', 'KHONG_DUYET'].includes(item.status) && (
             <div className="alert warn">Tờ trình liên quan chưa được ký duyệt. Vẫn rà soát được, nhưng chưa xác nhận ký hồ sơ này được.</div>
           )}
+          {item.valueGap && (
+            <div className="alert warn">
+              {item.valueGap.amount && <span>Hồ sơ còn thiếu giá trị. </span>}
+              {item.valueGap.budgetCode && <span>Hồ sơ còn thiếu mã ngân sách đang dùng trong danh mục. </span>}
+              <span>Bổ sung thì mới trình duyệt, phê duyệt hay ký được. </span>
+              {item.canFillValue && <button type="button" className="outline" onClick={open('fillValue')}>Bổ sung</button>}
+            </div>
+          )}
           {item.status === 'CHO_DUYET' && (
             <div className="notice"><b>Chờ phê duyệt:</b><span>Hồ sơ đã đạt rà soát, đang phê duyệt trên hệ thống.</span></div>
           )}
@@ -572,6 +581,7 @@ function CaseView({ id }) {
       {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} related={dialog.related} />}
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} review />}
       {dialog?.type === 'signedFiles' && <SignedUploadModal done={item.finalCopy ? 'Đã đính bản ký cuối, chờ FAD xác nhận.' : undefined} path={`/review/cases/${item.id}/signed-files`} limits={meta.limits} initialFiles={dialog.files} onClose={close} onDone={done} />}
+      {dialog?.type === 'fillValue' && <FillValueModal {...common} />}
       {dialog?.type === 'signing' && <ConfirmSigningModal path={`/review/cases/${item.id}/signing`} review={item} finalCopy={item.finalCopy} actions={item.finalCopy ? ['APPROVE'] : undefined} onClose={close} onDone={done} />}
       {dialog?.type === 'approve' && <ConfirmSigningModal path={`/review/cases/${item.id}/approval`} review={item} system last={item.lastApprovalStep} actions={item.approvalActions} onClose={close} onDone={done} />}
       {dialog?.type === 'removeFile' && (

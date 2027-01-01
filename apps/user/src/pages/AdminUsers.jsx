@@ -71,9 +71,10 @@ export default function AdminUsers() {
   };
 
   const saveAccess = async (id, body) => {
-    await api(`/admin/users/${id}/access`, { method: 'PUT', body });
+    const saved = await api(`/admin/users/${id}/access`, { method: 'PUT', body });
     setDrawer(null);
     done('Đã cập nhật phân quyền.');
+    (saved?.warnings || []).forEach((text) => notify(text));
   };
 
   const openForm = (u) => { setError(''); setForm(u ? { ...EMPTY, ...u, systemRole: systemRoleOf(u) } : EMPTY); };

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { ask } from '../dialog';
+import { notify } from '../notify';
 import { ROLE_LABEL } from '../status';
 import { Alerts, Modal } from '../ui';
 
@@ -31,7 +32,8 @@ export default function RoleHolders({ role, meId, canAssign, onChanged, onClose 
     setError('');
     setMsg('');
     try {
-      await request();
+      const saved = await request();
+      (saved?.warnings || []).forEach((text) => notify(text));
       setMsg(ok);
       setUserId('');
       setDivisions([]);
