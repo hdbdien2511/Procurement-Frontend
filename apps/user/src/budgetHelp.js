@@ -37,7 +37,7 @@ export default {
      ],
      [
       "Theo dõi việc nộp",
-      "Vào màn Lập và duyệt phiếu để xem tổng quan: ai chưa lập, ai đã nộp, ai bị trả lại. Đến bước duyệt của FAD, mở phiếu và duyệt hoặc trả lại."
+      "Vào màn Tổng quan kỳ ngân sách để xem ai chưa lập, ai đã nộp, ai bị trả lại. Đến bước duyệt của FAD, mở phiếu và duyệt hoặc trả lại."
      ],
      [
       "Tổng hợp và khóa kỳ",
@@ -84,7 +84,7 @@ export default {
  },
  "/plans": {
   "title": "Lập và duyệt phiếu",
-  "purpose": "Danh sách phiếu dự toán của bạn. Khung Tổng quan kỳ ngân sách ở trên cho biết hạn và việc đang Chờ bạn.",
+  "purpose": "Danh sách phiếu dự toán của bạn. Màn Tổng quan kỳ ngân sách cho biết hạn và việc đang Chờ bạn.",
   "roles": [
    {
     "key": "leader",

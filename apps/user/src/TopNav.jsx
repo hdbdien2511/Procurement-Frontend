@@ -59,11 +59,24 @@ export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme,
       <span className="bar-crumbs">{crumb}</span>
 
       <nav className="top-tabs" aria-label="Điều hướng chính">
-        {tabs.map(({ name, groups, badge }) => {
+        {tabs.map(({ name, groups, badge, home }) => {
           const count = badge > 0 && <b className="tab-badge">{badge}</b>;
           const list = groups.flatMap(([, items]) => items);
           if (list.length === 1) {
             return <Link key={name} to={list[0][0]} className={`top-tab ${isOn(groups) ? 'on' : ''}`}>{name}{count}</Link>;
+          }
+          // Tab có trang tổng quan: bấm tên thì vào trang, bấm mũi tên thì mở menu.
+          if (home) {
+            const on = isOn(groups) ? 'on' : '';
+            return (
+              <div key={name} className="menu-wrap top-split" data-open={open === name || undefined}>
+                <Link to={home} onClick={close} className={`top-tab ${on}`}>{name}{count}</Link>
+                <button type="button" className={`top-tab ${on}`} aria-expanded={open === name} aria-label={`Mở menu ${name}`} title={`Mở menu ${name}`} onClick={() => toggle(name)}>
+                  <Icon name="down" size={12} />
+                </button>
+                {open === name && <div className="menu">{links(list)}</div>}
+              </div>
+            );
           }
           return (
             <div key={name} className="menu-wrap" data-open={open === name || undefined}>

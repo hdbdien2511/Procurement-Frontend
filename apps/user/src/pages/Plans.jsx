@@ -5,7 +5,6 @@ import { useAuth } from '../auth';
 import { useCatalog } from '../catalog';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead } from '../ui';
-import CycleProgress from './plan/CycleProgress';
 import PlanForm from './PlanForm';
 import { notify } from '../notify';
 import { ask, askText } from '../dialog';
@@ -74,7 +73,6 @@ export default function Plans() {
         {canCreate && <button onClick={() => setCreating(true)}>+ Lập phiếu mới</button>}
       </PageHead>
       <Alerts error={error} />
-      <CycleProgress />
       <DataTable
         columns={columns}
         rows={rows.filter((p) => (!year || p.year === Number(year)) && (!division || p.division === division) && (!status || p.status === status))}

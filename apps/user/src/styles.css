@@ -17,6 +17,9 @@ small { display: block; color: var(--text-secondary); font-size: 12px; font-weig
 .top-tabs { display: flex; gap: 2px; margin-left: 12px; }
 .menu-wrap { position: relative; display: flex; align-items: center; }
 .top-tab, button.top-tab, button.top-tab:hover:not(:disabled), button.top-tab:active:not(:disabled) { display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.top-split { gap: 1px; }
+.top-split > a.top-tab { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.top-split > button.top-tab { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: 0 8px; }
 .top-tab:hover, button.top-tab:hover:not(:disabled) { background: var(--accent-soft-bg); color: var(--text-primary); }
 .top-tab.on, button.top-tab.on:hover:not(:disabled), button.top-tab.on:active:not(:disabled) { background: var(--accent-primary); color: var(--text-inverse); font-weight: 600; }
 .tab-badge { min-width: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--solid-bad); color: var(--text-inverse); font-size: 11px; line-height: 18px; text-align: center; }
@@ -506,7 +509,9 @@ label.choice b { display: block; font-size: 13px; color: var(--text-primary); }
 .guide-steps li > * > b { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-pill); background: var(--accent-soft-bg); color: var(--link); font-size: 12px; }
 .guide-steps li.current > * { border-color: var(--accent-primary); background: var(--accent-soft-bg); }
 .guide-steps li.current > * > b { background: var(--accent-primary); color: var(--text-inverse); }
-.guide-show { margin-bottom: 10px; }
+.guide-show { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.guide > h3 { margin-top: 0; }
+.guide-steps small { display: block; }
 .mail-preview { display: grid; gap: 6px; }
 .mail-preview textarea { width: 100%; background: var(--bg-surface-subtle); }
 .guide .tabs { margin-top: 14px; }

@@ -8,6 +8,7 @@ import { ROLE_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
 import TopNav from './TopNav';
 import BudgetGuide, { canBudgetGuide } from './pages/BudgetGuide';
+import BudgetHome from './pages/BudgetHome';
 import MyAccess from './pages/MyAccess';
 import { COMMIT } from './version';
 import Adjustments from './pages/Adjustments';
@@ -152,6 +153,7 @@ export default function App() {
   const sections = [
     ['Ngân sách', [
       ['/dashboard', 'Tổng quan ngân sách', 'grid', canControl, <Dashboard />],
+      ['/budget-overview', 'Tổng quan kỳ ngân sách', 'flow', canBudget, null],
       ['/budget-cycles', 'Kỳ ngân sách', 'history', can('budget_cycle.manage'), <BudgetCycles />],
       ['/import', 'Nạp từ Excel', 'upload', can('budget_plan.import'), <Import />],
       ['/plans', 'Lập và duyệt phiếu', 'file', canBudget, <Plans />],
@@ -207,6 +209,9 @@ export default function App() {
   // Trang quyền liệt kê các chức năng ở trên nên được thêm sau.
   const myAccess = ['/my-access', 'Tài khoản của tôi', 'lock', true, <MyAccess sections={sections} />];
   const items = [...sections.flatMap(([, list]) => list), myAccess];
+  // Trang tổng quan cần biết người dùng mở được màn nào nên gắn sau.
+  const overview = items.find(([path]) => path === '/budget-overview');
+  if (overview) overview[4] = <BudgetHome allowed={items.map(([path]) => path)} />;
   // Lấy đường dẫn khớp dài nhất vì '/review' là tiền tố của '/review/queue'.
   const match = items.filter(([path]) => pathname.startsWith(path)).sort((a, b) => b[0].length - a[0].length)[0];
   const isDetail = pathname.startsWith('/review/cases/') || /^\/plans\/./.test(pathname);
@@ -219,14 +224,14 @@ export default function App() {
   const dashboard = all['Ngân sách']?.filter(([path]) => path === '/dashboard') || [];
   const tabs = [
     ['Tổng quan', [['Tổng quan', dashboard]]],
-    ['Ngân sách', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')]]],
+    ['Ngân sách', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')]], overview?.[0]],
     ['Chi tiêu', [['Theo dõi chi tiêu', all['Theo dõi chi tiêu']]]],
     ['Nhà cung cấp', [['Nhà cung cấp', all['Nhà cung cấp']]]],
     ['Rà soát hồ sơ', [['Rà soát hồ sơ', all['Rà soát hồ sơ']]]],
     ['Cấu hình', [['Cấu hình nghiệp vụ', all['Cấu hình nghiệp vụ']]]],
     ['Hệ thống', [['Hệ thống', all['Hệ thống']]]],
   ]
-    .map(([name, groups]) => ({ name, groups: groups.filter(([, list]) => list?.length) }))
+    .map(([name, groups, home]) => ({ name, home, groups: groups.filter(([, list]) => list?.length) }))
     .filter((t) => t.groups.length)
     // Số việc đang chờ của tab: cộng các mục trên chuông thuộc đường dẫn trong tab.
     .map((t) => {
@@ -264,8 +269,8 @@ export default function App() {
         {notices.map((n) => (
           <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
         ))}
-        <BudgetGuide path={pathname} allowed={items.map(([path]) => path)} />
-        {/* Trang ngân sách đã có thanh hướng dẫn riêng ở trên. */}
+        <BudgetGuide path={pathname} />
+        {/* Trang ngân sách đã có nút xem hướng dẫn riêng ở trên. */}
         {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
         <div className="page" key={pathname}>
           <Routes>

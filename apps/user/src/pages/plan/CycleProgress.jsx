@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../../api';
 import { Badge, CycleBadge } from '../../status';
+import { Skeleton } from '../../ui';
 import { LEVEL_LABEL } from './PackagePanel';
 
 const DEADLINES = [
@@ -154,10 +155,12 @@ export default function CycleProgress() {
   const [d, setD] = useState(null);
   const [error, setError] = useState('');
   const [view, setView] = useState(null);
+  const [empty, setEmpty] = useState(false);
 
   useEffect(() => {
     api('/budget-cycles').then((list) => {
       setCycles(list);
+      setEmpty(!list.length);
       setYear((list.find((c) => c.status === 'OPEN') || list[0])?.year || null);
     }).catch((e) => setError(e.message));
   }, []);
@@ -168,7 +171,8 @@ export default function CycleProgress() {
   }, [year]);
 
   if (error) return <div className="alert error" role="alert">{error}</div>;
-  if (!d) return null;
+  if (empty) return <div className="card"><p className="empty">Chưa có kỳ ngân sách nào. FAD tạo kỳ ở màn Kỳ ngân sách.</p></div>;
+  if (!d) return <Skeleton />;
   const today = new Date().toLocaleDateString('en-CA');
   const views = d.views || ['VIEWER'];
   const current = views.includes(view) ? view : views[0];
