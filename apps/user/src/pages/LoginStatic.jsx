@@ -4,9 +4,8 @@ import logo from '../assets/hsc-logo.png';
 import { useAuth } from '../auth';
 import LangSwitch from '../LangSwitch';
 import ProcurementArt from './ProcurementArt';
-import './intro/intro-button.css';
 
-// Phim giới thiệu chỉ tải khi người dùng bấm xem.
+// Phim giới thiệu tải sau, trong lúc chờ thì hiện hình minh họa.
 const IntroPlayer = lazy(() => import('./intro/IntroPlayer'));
 
 const REMEMBER_KEY = 'eproc.username';
@@ -21,7 +20,6 @@ export default function LoginStatic() {
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   const [caps, setCaps] = useState(false);
-  const [intro, setIntro] = useState(false);
 
   useEffect(() => {
     api('/auth/config')
@@ -55,11 +53,9 @@ export default function LoginStatic() {
         <header className="ls-head">
           <h1>Mua sắm dịch vụ minh bạch, đúng thẩm quyền</h1>
           <p>Từ đề xuất, so sánh báo giá, phê duyệt đến hợp đồng và thanh toán.</p>
-          <button type="button" className="ls-intro" onClick={() => setIntro(true)}>Xem giới thiệu (khoảng 2 phút)</button>
         </header>
-        <ProcurementArt />
+        <Suspense fallback={<ProcurementArt />}><IntroPlayer /></Suspense>
       </section>
-      {intro && <Suspense fallback={null}><IntroPlayer onClose={() => setIntro(false)} /></Suspense>}
       <div className="ls-side">
         <form className="ls-card" onSubmit={submit}>
           <img src={logo} alt="HSC" />

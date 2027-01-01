@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Icon } from '../../icons';
-import { Modal } from '../../ui';
-import ProcurementArt, { Box } from '../ProcurementArt';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Screen from './Screen';
 import { SCENES } from './scenes';
 import './intro.css';
 
 const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
-const LINES = SCENES.flatMap((s, scene) => s.lines.map((text) => ({ scene, text })));
-// Không có giọng đọc thì phụ đề tự chạy: khoảng 14 ký tự mỗi giây.
+const LINES = SCENES.flatMap((s, scene) => s.lines.map((text, step) => ({ scene, step, text })));
+// Phát không tiếng thì phụ đề tự chạy: khoảng 14 ký tự mỗi giây, cả phim khoảng 4 phút.
 const readingMs = (text) => Math.max(2800, text.length * 70);
+const TOTAL_MS = LINES.reduce((sum, l) => sum + readingMs(l.text), 0);
+const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
 function useVietnameseVoices() {
   const [voices, setVoices] = useState([]);
@@ -24,100 +24,126 @@ function useVietnameseVoices() {
   return voices;
 }
 
-function SceneArt({ icon }) {
-  return (
-    <div className="intro-art" aria-hidden="true">
-      <svg viewBox="-150 -130 300 220">
-        <Box x={0} y={0} z={0} w={170} d={170} h={18} />
-        <Box x={0} y={0} z={18} w={124} d={124} h={16} tone="blue" />
-        <Box x={0} y={0} z={34} w={78} d={78} h={12} tone="metal" />
-      </svg>
-      <span className="intro-badge float"><Icon name={icon} size={48} /></span>
-    </div>
-  );
+// Thu phóng khung 960×540 theo bề rộng thật của vùng phát.
+function useScale(ref) {
+  const [scale, setScale] = useState(0.7);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    const fit = () => setScale(box.clientWidth / 960);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [ref]);
+  return scale;
 }
 
-export default function IntroPlayer({ onClose }) {
+export default function IntroPlayer() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [muted, setMuted] = useState(false);
+  // Trình duyệt chặn tự phát tiếng khi người xem chưa bấm gì, nên bắt đầu không tiếng.
+  const [sound, setSound] = useState(false);
   const [voiceName, setVoiceName] = useState('');
   const voices = useVietnameseVoices();
   const voice = voices.find((v) => v.name === voiceName) || voices[0];
+  const box = useRef(null);
+  const view = useRef(null);
+  const scale = useScale(view);
   const line = LINES[index];
-  const scene = SCENES[line.scene];
-  const done = index === LINES.length - 1 && !playing;
+  const elapsed = LINES.slice(0, index).reduce((sum, l) => sum + readingMs(l.text), 0);
+
+  // Giữ cảnh cũ thêm một nhịp để hai cảnh chuyển chồng mờ vào nhau. Đặt ngay lúc render để cảnh cũ không bị dựng lại.
+  const [last, setLast] = useState(line);
+  const [leaving, setLeaving] = useState(null);
+  if (last !== line) {
+    setLast(line);
+    if (last.scene !== line.scene) setLeaving(last);
+  }
+  useEffect(() => {
+    if (!leaving) return undefined;
+    const timer = setTimeout(() => setLeaving(null), 900);
+    return () => clearTimeout(timer);
+  }, [leaving]);
 
   const next = useCallback(() => {
     if (index < LINES.length - 1) setIndex(index + 1);
-    else setPlaying(false);
+    else {
+      // Hết phim thì phát lại từ đầu, tắt tiếng để không đọc lặp mãi.
+      setSound(false);
+      setIndex(0);
+    }
   }, [index]);
 
   useEffect(() => {
     if (!playing) return undefined;
-    if (!voice || muted) {
+    if (!sound || !voice) {
       const timer = setTimeout(next, readingMs(line.text));
       return () => clearTimeout(timer);
     }
     let live = true;
-    let fallback;
+    const advance = () => {
+      if (!live) return;
+      live = false;
+      next();
+    };
+    // Giọng trực tuyến đôi khi không báo đã đọc xong: quá giờ thì tự chuyển để phim không đứng.
+    let guard = setTimeout(advance, readingMs(line.text) * 2 + 3000);
     const u = new SpeechSynthesisUtterance(line.text);
     u.voice = voice;
     u.lang = voice.lang;
-    u.onend = () => { if (live) next(); };
-    // Giọng trực tuyến có thể lỗi khi mất mạng: vẫn chạy tiếp bằng phụ đề.
-    u.onerror = () => { if (live) fallback = setTimeout(next, readingMs(line.text)); };
+    u.onend = advance;
+    u.onerror = () => {
+      if (!live) return;
+      clearTimeout(guard);
+      guard = setTimeout(advance, readingMs(line.text));
+    };
     synth.cancel();
     synth.speak(u);
     return () => {
       live = false;
-      clearTimeout(fallback);
+      clearTimeout(guard);
       synth.cancel();
     };
-  }, [playing, muted, voice, line.text, next]);
+  }, [playing, sound, voice, line.text, next]);
 
   const goScene = (n) => {
     setIndex(LINES.findIndex((l) => l.scene === n));
     setPlaying(true);
   };
-  const toggle = () => {
-    if (done) goScene(0);
-    else setPlaying(!playing);
+  const full = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void box.current.requestFullscreen?.();
   };
 
   return (
-    <Modal title="Giới thiệu hệ thống" wide onClose={onClose}>
-      <div className="intro">
-        <div className={`intro-stage ${playing ? '' : 'paused'}`} key={line.scene}>
-          <div className="intro-copy">
-            <span className="intro-count">{line.scene + 1}/{SCENES.length}</span>
-            <h2>{scene.title}</h2>
-            <ul>{scene.points.map((p) => <li key={p}><Icon name="check" size={16} />{p}</li>)}</ul>
-          </div>
-          {line.scene === 0 ? <ProcurementArt /> : <SceneArt icon={scene.icon} />}
+    <div className={`tour ${playing ? '' : 'paused'}`} ref={box}>
+      <div className="tour-view" ref={view} aria-hidden="true">
+        <div className="tour-scaler" style={{ transform: `scale(${scale})` }}>
+          {leaving && <div className="tour-layer out" key={leaving.scene}><Screen scene={SCENES[leaving.scene]} step={leaving.step} /></div>}
+          <div className="tour-layer" key={line.scene}><Screen scene={SCENES[line.scene]} step={line.step} /></div>
         </div>
-        <p className="intro-caption" lang="vi">{line.text}</p>
-        <div className="intro-progress">
-          {SCENES.map((s, n) => (
-            <button type="button" key={s.title} className={n <= line.scene ? 'on' : ''} onClick={() => goScene(n)} aria-label={s.title} title={s.title} />
-          ))}
-        </div>
-        <div className="intro-controls">
-          <button type="button" onClick={toggle}>{done ? 'Xem lại' : playing ? 'Tạm dừng' : 'Phát tiếp'}</button>
-          <button type="button" className="outline" disabled={line.scene === 0} data-why="Đang ở cảnh đầu tiên." onClick={() => goScene(line.scene - 1)}>Cảnh trước</button>
-          <button type="button" className="outline" disabled={line.scene === SCENES.length - 1} data-why="Đang ở cảnh cuối." onClick={() => goScene(line.scene + 1)}>Cảnh sau</button>
-          {voice && <button type="button" className="outline" aria-pressed={muted} onClick={() => setMuted(!muted)}>{muted ? 'Bật tiếng' : 'Tắt tiếng'}</button>}
-          {voices.length > 1 && (
-            <label>
-              Giọng đọc
-              <select value={voice.name} onChange={(e) => setVoiceName(e.target.value)}>
-                {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft | - Vietnamese.*$/g, '')}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-        {!voice && <p className="intro-note" role="status">Trình duyệt này chưa có giọng đọc tiếng Việt nên chỉ chạy phụ đề. Mở bằng Microsoft Edge để nghe thuyết minh.</p>}
+        {!sound && voice && (
+          <button type="button" className="tour-sound" onClick={() => { setSound(true); goScene(0); }}>Bật thuyết minh</button>
+        )}
       </div>
-    </Modal>
+      <p className="tour-caption" lang="vi">{line.text}</p>
+      <div className="tour-progress">
+        {SCENES.map((s, n) => (
+          <button type="button" key={s.title} className={n < line.scene ? 'done' : n === line.scene ? 'now' : ''} style={n === line.scene ? { '--p': `${((line.step + 1) / s.lines.length) * 100}%` } : undefined} onClick={() => goScene(n)} aria-label={s.title} title={s.title} />
+        ))}
+      </div>
+      <div className="tour-controls">
+        <button type="button" onClick={() => setPlaying(!playing)}>{playing ? 'Tạm dừng' : 'Phát tiếp'}</button>
+        {voice && <button type="button" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? 'Tắt tiếng' : 'Bật tiếng'}</button>}
+        {voices.length > 1 && (
+          <select value={voice.name} onChange={(e) => setVoiceName(e.target.value)} aria-label="Giọng đọc">
+            {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft | - Vietnamese.*$/g, '')}</option>)}
+          </select>
+        )}
+        <span className="tour-time">{clock(elapsed)} / {clock(TOTAL_MS)}</span>
+        <button type="button" onClick={full}>Toàn màn hình</button>
+      </div>
+      {!voice && <p className="tour-hint">Trình duyệt này chưa có giọng đọc tiếng Việt nên chỉ chạy phụ đề. Mở bằng Microsoft Edge để nghe thuyết minh.</p>}
+    </div>
   );
 }
