@@ -32,7 +32,7 @@ export default function Org() {
   };
 
   const open = (row) => { setError(''); setMsg(''); setForm(row); };
-  const payload = (row) => ({ name: row.name, active: row.active, groupName: row.groupName || null, costCodes: row.costCodes || [], budgetControl: row.budgetControl ?? true });
+  const payload = (row) => ({ name: row.name, active: row.active, groupName: row.groupName || null, budgetControl: row.budgetControl ?? true });
 
   const save = (e) => {
     e.preventDefault();
@@ -53,7 +53,7 @@ export default function Org() {
   return (
     <>
       <PageHead title="Khối, Phòng ban" note="Chỉ tài khoản quản trị được thiết lập. Phòng ban đã có dữ liệu chỉ ngừng dùng được.">
-        <button onClick={() => open(isGroup ? { isNew: true, name: '' } : { isNew: true, code: '', name: '', active: true, groupName: '', costCodes: [] })}>+ Thêm {title}</button>
+        <button onClick={() => open(isGroup ? { isNew: true, name: '' } : { isNew: true, code: '', name: '', active: true, groupName: '' })}>+ Thêm {title}</button>
       </PageHead>
       <div className="tabs">
         {[['divisions', 'Phòng ban'], ['groups', 'Khối']].map(([key, label]) => (
@@ -81,7 +81,6 @@ export default function Org() {
             { key: 'name', label: 'Tên Phòng ban' },
             { key: 'groupName', label: 'Khối', value: (r) => r.groupName || '' },
             { key: 'budgetControl', label: 'Lập ngân sách', value: (r) => (r.budgetControl ? 'Có' : 'Không') },
-            { key: 'costCodes', label: 'Mã chi phí', value: (r) => (r.costCodes?.length ? r.costCodes.join(', ') : 'Mọi mã') },
             {
               key: 'active',
               label: 'Trạng thái',
@@ -122,20 +121,7 @@ export default function Org() {
                     Thuộc phạm vi lập ngân sách
                   </button>
                 </div>
-                <div className="full">
-                  <h4>Mã chi phí của Phòng ban</h4>
-                  <small>Không chọn mã nào thì Phòng ban dùng được mọi mã.</small>
-                  <div className="checks">
-                    {(data?.costCodes || []).filter((c) => c.active || form.costCodes?.includes(c.code)).map((c) => {
-                      const on = !!form.costCodes?.includes(c.code);
-                      return (
-                        <button type="button" key={c.code} title={c.name} className={`check ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setForm({ ...form, costCodes: on ? form.costCodes.filter((x) => x !== c.code) : [...(form.costCodes || []), c.code] })}>
-                          {c.code}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <small className="full">Mã chi phí của Phòng ban được giao tại Cấu hình, Danh mục, Mã chi phí.</small>
               </>
             )}
             <div className="full"><Alerts error={error} /></div>

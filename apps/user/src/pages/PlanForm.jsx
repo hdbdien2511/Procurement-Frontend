@@ -20,11 +20,11 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
   const inVnd = (l) => Math.round((Number(l.amount) || 0) * rateOf(l.currency || 'VND'));
 
   const typeOf = (code) => catalog.costCodes.find((c) => c.code === code)?.expenseType || 'BAU';
-  // Phòng ban đã khai danh sách mã thì chỉ chọn trong đó.
+  // Máy chủ trả danh sách mã Phòng ban được dùng; null là không giới hạn.
   // allowed: người được giao việc chỉ chọn được mã trong phần của mình.
   const codesOf = (division) => {
     const own = catalog.divisions.find((d) => d.code === division)?.costCodes;
-    const list = own?.length ? catalog.costCodes.filter((c) => own.includes(c.code)) : catalog.costCodes;
+    const list = own ? catalog.costCodes.filter((c) => own.includes(c.code)) : catalog.costCodes;
     return allowed ? list.filter(allowed) : list;
   };
   const compared = new Map((comparison?.rows || []).map((r) => [r.costCode, r]));

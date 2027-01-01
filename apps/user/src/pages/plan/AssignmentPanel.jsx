@@ -20,7 +20,7 @@ export default function AssignmentPanel({ d, catalog, editable, onDone, onError 
   }, [d.id, manage]);
 
   const own = catalog.divisions.find((x) => x.code === d.division)?.costCodes;
-  const codes = catalog.costCodes.filter((c) => c.active && (!own?.length || own.includes(c.code)));
+  const codes = catalog.costCodes.filter((c) => c.active && (!own || own.includes(c.code)));
   const levels = [...new Set(codes.map((c) => c.budgetLevel).filter(Boolean))].sort();
 
   const run = async (path, options, ok) => {

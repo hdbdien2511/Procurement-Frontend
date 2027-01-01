@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 import { ask } from '../dialog';
+import CostCodeOwners, { OwnerOptions, ownerKey, ownerName, ownerOf } from './CostCodeOwners';
 
 const KINDS = [
   ['cost-codes', 'costCodes', 'Mã chi phí'],
@@ -16,6 +17,7 @@ export default function Catalog() {
   const [form, setForm] = useState(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [assigning, setAssigning] = useState(false);
   const [path, key, title] = kind;
   const isMoney = path === 'currencies';
   const isCost = path === 'cost-codes';
@@ -42,7 +44,7 @@ export default function Catalog() {
     }
   };
 
-  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU', consultGroup: row.consultGroup || null } : {}) });
+  const payload = (row) => ({ name: row.name, active: row.active, ...(isMoney ? { rate: Number(row.rate) } : {}), ...(isCost ? { expenseType: row.expenseType || 'BAU', consultGroup: row.consultGroup || null, ownerGroup: row.ownerGroup || null, ownerDivision: row.ownerDivision || null } : {}) });
 
   const save = (e) => {
     e.preventDefault();
@@ -62,8 +64,9 @@ export default function Catalog() {
     { key: 'code', label: 'Mã' },
     { key: 'name', label: `Tên ${title.toLowerCase()}` },
     ...(isCost ? [
+      { key: 'owner', label: 'Đơn vị quản lý', value: ownerName },
       { key: 'expenseType', label: 'BAU/NEW' },
-      { key: 'consultGroup', label: 'Nhóm thẩm định', value: (r) => data?.consultGroups?.find((g) => g.code === r.consultGroup)?.name || '' },
+      { key: 'consultGroup', label: 'Nhóm thẩm định chuyên môn', value: (r) => data?.consultGroups?.find((g) => g.code === r.consultGroup)?.name || '' },
     ] : []),
     ...(isMoney ? [{ key: 'rate', label: 'Tỷ giá quy đổi VND', num: true, render: (r) => Number(r.rate).toLocaleString('vi-VN') }] : []),
     {
@@ -77,6 +80,7 @@ export default function Catalog() {
   return (
     <>
       <PageHead title="Danh mục" note={isMoney ? 'Tỷ giá được chụp lại vào từng dòng ngân sách khi lưu.' : 'Mã đã sử dụng chỉ có thể ngừng dùng.'}>
+        {isCost && <button className="outline" onClick={() => { setError(''); setMsg(''); setAssigning(true); }}>Giao mã cho đơn vị</button>}
         <button onClick={() => { setError(''); setMsg(''); setForm({ isNew: true, code: '', name: '', rate: '', active: true }); }}>+ Thêm {title.toLowerCase()}</button>
       </PageHead>
       <div className="tabs">
@@ -99,11 +103,20 @@ export default function Catalog() {
           </>
         )}
       />
+      {assigning && <CostCodeOwners data={data} onClose={() => setAssigning(false)} onSaved={() => { setAssigning(false); setMsg('Đã lưu.'); load(); }} />}
       {form && (
         <Modal title={form.isNew ? `Thêm ${title.toLowerCase()}` : `Sửa ${form.code}`} onClose={close}>
           <form className="form-grid" onSubmit={save}>
             <label><span>Mã<Req /></span><input required value={form.code} disabled={!form.isNew} maxLength={isMoney ? 3 : 30} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
             <label className="full"><span>Tên<Req /></span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+            {isCost && (
+              <label className="full">Đơn vị quản lý
+                <select value={ownerKey(form)} onChange={(e) => setForm({ ...form, ...ownerOf(e.target.value) })}>
+                  <option value="">Dùng chung (mọi Phòng ban)</option>
+                  <OwnerOptions data={data} />
+                </select>
+              </label>
+            )}
             {isCost && (
               <label>BAU/NEW mặc định
                 <select value={form.expenseType || 'BAU'} onChange={(e) => setForm({ ...form, expenseType: e.target.value })}>

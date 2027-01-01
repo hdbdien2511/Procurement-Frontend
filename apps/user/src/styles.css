@@ -220,6 +220,16 @@ i.remaining { background: var(--chart-remaining); }
 .checks { display: flex; flex-wrap: wrap; gap: 6px; }
 button.check, button.check:hover:not(:disabled) { background: var(--bg-surface); color: var(--text-secondary); border-color: var(--border-strong); border-radius: 20px; padding: 3px 12px; }
 button.check.on, button.check.on:hover:not(:disabled) { background: var(--accent-primary); color: var(--text-inverse); border-color: var(--accent-primary); }
+button.check.taken, button.check.taken:hover:not(:disabled) { background: var(--bg-surface-subtle); color: var(--text-secondary); border-style: dashed; }
+.code-picker { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.code-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.code-tools input { flex: 1 1 240px; width: auto; }
+.code-count { color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.code-groups { max-height: 320px; overflow-y: auto; border: 1px solid var(--border-default); border-radius: 8px; padding: 8px 12px; }
+.code-groups section { padding: 6px 0; }
+.code-groups section + section { border-top: 1px solid var(--border-default); }
+button.code-group { font-weight: 600; margin-bottom: 6px; }
+.code-groups .checks { margin-bottom: 0; }
 .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 14px; border-bottom: 1px solid var(--border-default); }
 .tabs button, .tabs button:hover:not(:disabled), .tabs button:active:not(:disabled) { margin-bottom: -1px; padding: 6px 14px; background: none; color: var(--text-secondary); border: 0; border-bottom: 2px solid transparent; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
 .tabs button:hover:not(:disabled) { background: var(--accent-soft-bg); }
