@@ -1,47 +1,79 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth';
+import HELP from '../budgetHelp';
+import { Badge } from '../status';
 
 const HIDE_KEY = 'budgetGuideHidden';
 
-// Năm bước của một vòng ngân sách. Bước rà soát và ký làm ngay trên danh sách phiếu.
+// Năm chặng của một vòng ngân sách. Các bước duyệt cụ thể theo luồng cấu hình, xem trong từng phiếu.
 const STEPS = [
   ['/plans', 'Lập phiếu', 'Đơn vị đề xuất'],
-  ['/plans', 'Rà soát và ký', 'Người rà soát, FAD đính bản ký'],
+  ['/plans', 'Rà soát và duyệt', 'Theo luồng đã cấu hình'],
   ['/consolidation', 'Tổng hợp và áp dụng', 'FAD ngân sách'],
   ['/control', 'Số dư ngân sách', 'Mọi người được xem'],
   ['/adjustments', 'Điều chỉnh khi cần', 'Đơn vị lập, cấp trên duyệt'],
 ];
 
-// Mỗi trang: các bước đang đứng, trang để làm gì, nên làm gì tiếp.
-const PAGES = {
-  '/dashboard': [[3], 'Xem nhanh cả công ty đã dùng bao nhiêu ngân sách.', 'Mở tab "Chi tiêu" để xem từng dòng.'],
-  '/import': [[0], 'Đưa ngân sách từ file Excel theo mẫu vào hệ thống.', 'Tải file mẫu, điền, nạp lên, kiểm tra lỗi rồi mở phiếu nháp để gửi duyệt.'],
-  '/plans': [[0, 1], 'Danh sách phiếu dự toán của từng Phòng ban theo năm.', 'Phiếu Nháp hoặc Trả lại thì sửa rồi gửi duyệt. Phiếu Chờ duyệt thì người đến lượt mở ra để rà soát; Chờ ký thì đính bản đã ký.'],
-  '/consolidation': [[2], 'Cộng dự toán mọi Phòng ban, biết đơn vị nào chưa nộp.', 'Khi cấp trên đã phê duyệt, bấm áp dụng để số liệu bắt đầu có hiệu lực.'],
-  '/control': [[3], 'Mỗi dòng ngân sách còn lại bao nhiêu.', 'Còn lại = Dự toán trừ Tạm giữ (đang chờ mua) trừ Thực chi (đã thanh toán).'],
-  '/adjustments': [[4], 'Xin bổ sung, chuyển tiền giữa hai dòng, hoặc giảm ngân sách.', 'Lập đề nghị, nêu lý do, chờ duyệt. Số liệu chỉ đổi khi được duyệt.'],
-  '/ledger': [[3], 'Lịch sử từng lần tăng, giảm, tạm giữ, thực chi.', 'Dùng khi cần giải thích vì sao số còn lại thay đổi.'],
+const CURRENT = {
+  '/dashboard': [3], '/budget-cycles': [0], '/import': [0], '/plans': [0, 1], '/plans/:id': [0, 1],
+  '/consolidation': [2], '/control': [3], '/adjustments': [4], '/ledger': [3],
 };
 
-export const canBudgetGuide = (path) => Boolean(PAGES[path]);
+const STATUSES = [
+  ['DRAFT', 'Phiếu đang soạn, chưa gửi ai.'],
+  ['PENDING', 'Đã gửi, đang chờ người duyệt ở bước hiện tại.'],
+  ['RETURNED', 'Người duyệt gửi về để sửa rồi gửi lại.'],
+  ['APPROVED', 'Đã duyệt xong, chờ áp dụng chính thức.'],
+  ['ACTIVE', 'Ngân sách đang được dùng để kiểm soát chi.'],
+  ['REJECTED', 'Kết thúc, không sửa lại được.'],
+  ['CANCELLED', 'Hồ sơ lỗi đã bị hủy.'],
+];
+
+const routeOf = (path) => path.replace(/^\/plans\/\d+$/, '/plans/:id');
+
+export const canBudgetGuide = (path) => Boolean(CURRENT[routeOf(path)]);
+
+// Chọn sẵn vai trò theo quyền. Người có nhiều quyền vẫn bấm xem được vai khác.
+function Roles({ roles }) {
+  const { can } = useAuth();
+  const mine = (r) => !r.perms.length || can(...r.perms);
+  const [picked, setPicked] = useState(null);
+  const current = roles.find((r) => r.key === picked) || roles.find(mine) || roles[0];
+  return (
+    <>
+      {roles.length > 1 && (
+        <div className="tabs" role="group" aria-label="Chọn vai trò của bạn">
+          {roles.map((r) => (
+            <button key={r.key} type="button" className={r.key === current.key ? 'on' : ''} aria-pressed={r.key === current.key} onClick={() => setPicked(r.key)}>{r.label}</button>
+          ))}
+        </div>
+      )}
+      <ol className="help-steps">
+        {current.steps.map(([title, detail]) => <li key={title}><b>{title}</b><p>{detail}</p></li>)}
+      </ol>
+    </>
+  );
+}
 
 export default function BudgetGuide({ path, allowed }) {
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDE_KEY) === '1');
-  const page = PAGES[path];
-  if (!page) return null;
+  const route = routeOf(path);
+  const current = CURRENT[route];
+  if (!current) return null;
   const toggle = () => {
     localStorage.setItem(HIDE_KEY, hidden ? '0' : '1');
     setHidden(!hidden);
   };
-  if (hidden) return <button type="button" className="outline guide-show" onClick={toggle}>Hiện hướng dẫn ngân sách</button>;
+  if (hidden) return <button type="button" className="outline guide-show" onClick={toggle}>Hiện hướng dẫn thao tác</button>;
 
-  const [current, purpose, action] = page;
+  const help = HELP[route];
   return (
-    <section className="card guide" aria-label="Hướng dẫn ngân sách">
+    <section className="card guide" aria-label="Hướng dẫn thao tác">
       <div className="guide-head">
         <div>
-          <b>{purpose}</b>
-          <small>{action}</small>
+          <b>{help ? help.title : 'Xem nhanh cả công ty đã dùng bao nhiêu ngân sách.'}</b>
+          <small>{help ? help.purpose : 'Mở tab "Chi tiêu" để xem từng dòng.'}</small>
         </div>
         <button type="button" className="outline" onClick={toggle}>Ẩn hướng dẫn</button>
       </div>
@@ -55,6 +87,23 @@ export default function BudgetGuide({ path, allowed }) {
           );
         })}
       </ol>
+      {help && <Roles key={route} roles={help.roles} />}
+      {help?.faq.length > 0 && (
+        <details>
+          <summary>Lỗi thường gặp và cách xử lý</summary>
+          <dl className="role-guide">
+            {help.faq.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
+          </dl>
+        </details>
+      )}
+      {(route === '/plans' || route === '/plans/:id') && (
+        <details>
+          <summary>Ý nghĩa các trạng thái</summary>
+          <dl className="role-guide">
+            {STATUSES.map(([code, text]) => <div key={code}><dt><Badge status={code} /></dt><dd>{text}</dd></div>)}
+          </dl>
+        </details>
+      )}
     </section>
   );
 }

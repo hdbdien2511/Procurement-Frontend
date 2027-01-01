@@ -18,6 +18,7 @@ import AttachmentsSection from './plan/AttachmentsSection';
 import BudgetReference from './plan/BudgetReference';
 import AuditTrailDrawer from './plan/AuditTrailDrawer';
 import L8AllocationTable from './plan/L8AllocationTable';
+import PlanNext from './plan/PlanNext';
 import RecordInfoSection from './plan/RecordInfoSection';
 import StageStrip from './plan/StageStrip';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
@@ -168,6 +169,7 @@ export default function PlanDetail() {
       )}
       {d.scoped && <div className="alert warn">Bạn đang xem phần được giao. Tổng tiền và các dòng dưới đây chỉ gồm phần đó.</div>}
       {d.stage && <StageStrip stage={d.stage} />}
+      <PlanNext d={d} can={can} editable={editable} restricted={restricted} myOpen={myOpen} canAdjust={canAdjust} frozen={frozen} />
 
       <div className="detail">
         <WorkflowProgressPanel status={d.status} route={route} steps={steps} onAudit={() => setAudit(true)} />
