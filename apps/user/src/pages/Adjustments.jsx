@@ -17,7 +17,9 @@ export default function Adjustments() {
   const [params] = useSearchParams();
   const [open, setOpen] = useState(params.has('new') && can('budget_adjustment.create'));
   const close = useCallback(() => setOpen(false), []);
-  const [lines, setLines] = useState([]);
+  // null: đang tải.
+  const [lines, setLines] = useState(null);
+  const [linesError, setLinesError] = useState('');
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [type, setType] = useState('SUPPLEMENT');
@@ -34,8 +36,10 @@ export default function Adjustments() {
 
   const load = useCallback(() => {
     api('/budget-adjustments').then(setRows).catch((e) => setError(e.message));
-    api('/budget-control').then((r) => setLines(r.rows)).catch(() => setLines([]));
-  }, []);
+    if (!canCreate) return;
+    setLinesError('');
+    api('/budget-adjustments/lines').then(setLines).catch((e) => setLinesError(e.message));
+  }, [canCreate]);
   useEffect(load, [load]);
 
   const label = (l) => `#${l.lineId} ${l.year} ${l.division} ${l.costCode}/${l.costCenter}${l.projectCode ? `/${l.projectCode}` : ''} ${l.expenseType} (còn ${money(l.remaining)})`;
@@ -87,12 +91,14 @@ export default function Adjustments() {
     }
   };
 
+  const noLines = lines?.length === 0 ? 'Không có dòng ngân sách đang hiệu lực thuộc Phòng ban của bạn, nên chưa lập được đề nghị.' : '';
+
   // Điều chuyển: dòng đích phải cùng năm với dòng nguồn.
-  const sourceYear = type === 'TRANSFER' ? lines.find((l) => l.lineId === sourceLineId)?.year : undefined;
+  const sourceYear = type === 'TRANSFER' ? lines?.find((l) => l.lineId === sourceLineId)?.year : undefined;
   const select = (value, set, year) => (
     <select value={value} onChange={(e) => set(e.target.value)}>
       <option value="">-- chọn dòng --</option>
-      {lines.filter((l) => !year || l.year === year).map((l) => <option key={l.lineId} value={l.lineId}>{label(l)}</option>)}
+      {lines?.filter((l) => !year || l.year === year).map((l) => <option key={l.lineId} value={l.lineId}>{label(l)}</option>)}
     </select>
   );
 
@@ -123,7 +129,7 @@ export default function Adjustments() {
       <PageHead title="Điều chỉnh, điều chuyển, bổ sung ngân sách">
         {canCreate && <button onClick={() => setOpen(true)}>+ Tạo đề nghị</button>}
       </PageHead>
-      <Alerts error={open ? '' : error} msg={msg} />
+      <Alerts error={open ? '' : error || linesError} msg={msg} />
       <DataTable
         columns={columns}
         rows={rows}
@@ -155,8 +161,9 @@ export default function Adjustments() {
             {type !== 'ADJUST' && <label className="full"><span>Đích<Req /></span>{select(target, setTarget, sourceYear)}</label>}
             <label className="full"><span>Lý do<Req /></span><input required value={reason} onChange={(e) => setReason(e.target.value)} /></label>
             {ready && <div className="full"><FlowMap type="budget_adjustment" url="/budget-adjustments/route-preview" body={{ sourceLineId, targetLineId, amount }} /></div>}
-            <div className="full"><Alerts error={error} /></div>
-            <div className="full form-actions"><button type="button" disabled={!amount || !reason.trim()} data-why="Nhập số tiền và lý do." onClick={() => void create()}>Gửi đề nghị</button></div>
+            {noLines && <div className="full alert warn">{noLines}</div>}
+            <div className="full"><Alerts error={error || linesError} /></div>
+            <div className="full form-actions"><button type="button" disabled={!ready || !reason.trim()} data-why="Chọn dòng ngân sách, nhập số tiền và lý do." onClick={() => void create()}>Gửi đề nghị</button></div>
           </div>
         </Modal>
       )}

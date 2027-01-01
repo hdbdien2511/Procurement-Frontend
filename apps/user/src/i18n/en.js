@@ -3001,4 +3001,6 @@ export default {
   "Giao chồng": "Overlap",
   "Còn phần được giao chưa nộp: ": "Assigned parts not yet submitted: ",
   "Vẫn gửi duyệt được, số đang có trong phiếu sẽ được trình.": "You can still submit; the figures currently in the plan will be sent.",
+  "Không có dòng ngân sách đang hiệu lực thuộc Phòng ban của bạn, nên chưa lập được đề nghị.": "Your department has no active budget line, so a request cannot be created yet.",
+  "Chọn dòng ngân sách, nhập số tiền và lý do.": "Choose a budget line, then enter the amount and reason.",
 };
