@@ -39,6 +39,12 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       ],
     });
   const total = v.lines.reduce((s, l) => s + inVnd(l), 0);
+  // Sửa số cả năm của dòng có 12 tháng thì chia đều, phần lẻ dồn vào tháng 12.
+  const setYearly = (i, value) => {
+    const all = Math.max(0, Number(value) || 0);
+    const each = Math.floor(all / 12);
+    setLine(i, { amount: value, months: v.lines[i].months && [...Array(11).fill(each), Math.round((all - each * 11) * 100) / 100] });
+  };
   // Dòng có 12 tháng thì số tiền cả năm tự cộng từ các tháng.
   const setMonth = (i, n, value) => {
     const months = v.lines[i].months.map((m, k) => (k === n ? value : m));
@@ -157,7 +163,7 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
                     {options(catalog.currencies, l.currency).map((c) => <option key={c.code}>{c.code}</option>)}
                   </select>
                 </td>
-                <td className="num"><input aria-label="Số tiền" type="number" min={0} value={l.amount} readOnly={Boolean(l.months)} onChange={(e) => setLine(i, { amount: e.target.value })} /></td>
+                <td className="num"><input aria-label="Số tiền" type="number" min={0} value={l.amount} title={l.months ? 'Sửa số cả năm thì chia đều 12 tháng.' : undefined} onChange={(e) => setYearly(i, e.target.value)} /></td>
                 <td className="num">{money(inVnd(l))}</td>
                 <td><button type="button" className="danger" onClick={() => setV({ ...v, lines: v.lines.filter((_, idx) => idx !== i) })} aria-label="Xóa dòng">✕</button></td>
               </tr>
