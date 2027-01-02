@@ -5,8 +5,8 @@ import { ask, askText } from '../../dialog';
 import { Icon } from '../../icons';
 import { dateTime, saveFile } from '../../review';
 import { Alerts, Modal, Skeleton } from '../../ui';
-import { compact } from '../../workspace';
 import PlanLink from './PlanLink';
+import { UnitSwitch, useUnit } from './unit';
 import './forecast.css';
 
 const METHODS = [['AVERAGE', 'Bình quân tháng'], ['NONE', 'Không phát sinh thêm'], ['MANUAL', 'Nhập tay']];
@@ -38,6 +38,7 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const unit = useUnit();
 
   const accept = useCallback((d) => {
     setData(d);
@@ -172,10 +173,12 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
       {dirty && <div className="alert warn">Có thay đổi chưa lưu. Bấm Lưu và tính lại để cập nhật số.</div>}
       {data.lastMonth === 0 && <div className="alert warn">{`${data.division} chưa có thực chi năm ${data.year - 1}. Thêm mã rồi nhập số forecast và giải trình.`}</div>}
 
+      <div className="forecast-unit"><UnitSwitch /><span className="muted">{`Số đang hiện theo ${unit.name}. Ô nhập số vẫn nhập bằng VND.`}</span></div>
+
       <div className="forecast-kpis">
-        <div className="card"><small>{full ? `Thực chi ${data.year - 1}, đủ 12 tháng` : `Thực chi ${data.year - 1}, mới có ${data.lastMonth} tháng`}</small><b title={money(toDate)}>{compact(toDate)}</b></div>
-        {!full && <div className="card"><small>{`Ước cả năm ${data.year - 1}`}</small><b title={money(estimate)}>{compact(estimate)}</b></div>}
-        <div className="card"><small>{`Forecast ${data.year}`}</small><b title={money(amount)}>{compact(amount)}</b></div>
+        <div className="card"><small>{full ? `Thực chi ${data.year - 1}, đủ 12 tháng` : `Thực chi ${data.year - 1}, mới có ${data.lastMonth} tháng`}</small><b title={money(toDate)}>{unit.show(toDate)}</b></div>
+        {!full && <div className="card"><small>{`Ước cả năm ${data.year - 1}`}</small><b title={money(estimate)}>{unit.show(estimate)}</b></div>}
+        <div className="card"><small>{`Forecast ${data.year}`}</small><b title={money(amount)}>{unit.show(amount)}</b></div>
         <div className="card"><small>{`So với ${base}`}</small><b>{estimate > 0 ? signed(Math.round(((amount - estimate) / estimate) * 1000) / 10) : '-'}</b></div>
         <div className="card"><small>Thiếu giải trình</small><b className={missing ? 'bad' : ''}>{missing}</b></div>
       </div>
@@ -220,8 +223,8 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
                           <small>{l.editedBy ? `Sửa bởi ${l.editedBy}, ${dateTime(l.editedAt)}` : l.added ? 'Mã mới thêm, chưa lưu' : 'Hệ thống tự tính'}</small>
                         </td>
                         <td>
-                          <strong className="forecast-num">{money(l.estimate)}</strong>
-                          {!full && <small>{`Đã chi ${money(l.toDate)}`}</small>}
+                          <strong className="forecast-num">{unit.show(l.estimate)}</strong>
+                          {!full && <small>{`Đã chi ${unit.show(l.toDate)}`}</small>}
                           {(!full || l.method === 'MANUAL') && <select aria-label="Cách ước" value={method} disabled={!editable} onChange={(e) => setLine(key, { method: e.target.value })}>
                             {METHODS.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
                           </select>}
@@ -235,7 +238,7 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
                         </td>
                         <td><input type="number" step="0.5" aria-label="Tỷ lệ tăng giá của dòng" placeholder={`${blank(l.usedRate)}`} value={blank(l.ratePct)} disabled={!editable} onChange={(e) => setLine(key, { ratePct: e.target.value })} /></td>
                         <td>
-                          <strong className="forecast-num">{money(l.amount)}</strong>
+                          <strong className="forecast-num">{unit.show(l.amount)}</strong>
                           {!l.added && <small className={l.needsNote ? 'forecast-warn' : ''}>{`${signed(l.changePct)} so với ${base}`}</small>}
                           <input type="number" min="0" aria-label="Nhập số forecast" placeholder="Nhập số khác số tự tính" value={blank(l.override)} disabled={!editable} onChange={(e) => setLine(key, { override: e.target.value })} />
                         </td>
@@ -253,11 +256,11 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
                           <td colSpan={6}>
                             <b>{`Thực chi ${data.year - 1} theo tháng`}</b>
                             <div className="forecast-months">
-                              {l.actuals.map((n, i) => <span key={i}><small>{`T${i + 1}`}</small>{i < data.lastMonth ? money(n) : '-'}</span>)}
+                              {l.actuals.map((n, i) => <span key={i}><small>{`T${i + 1}`}</small>{i < data.lastMonth ? unit.show(n) : '-'}</span>)}
                             </div>
                             <b>{`Forecast ${data.year} theo quý (chia đều 12 tháng)`}</b>
                             <div className="forecast-months">
-                              {quarters(l.amount).map((n, i) => <span key={i}><small>{`Q${i + 1}`}</small>{money(n)}</span>)}
+                              {quarters(l.amount).map((n, i) => <span key={i}><small>{`Q${i + 1}`}</small>{unit.show(n)}</span>)}
                             </div>
                           </td>
                         </tr>
@@ -297,7 +300,7 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
                 <b>{ACTIONS[h.action]}</b> <span>{`${h.actorName || '-'}, ${dateTime(h.at)}`}</span>
                 {h.detail?.reason && <small>{`Lý do: ${h.detail.reason}`}</small>}
                 {h.detail?.changed?.map((x) => (
-                  <small key={x.costCode}>{x.excluded ? `${x.costCode}: bỏ` : x.before === null ? `${x.costCode}: thêm ${money(x.after || 0)}` : `${x.costCode}: ${money(x.before)} thành ${money(x.after || 0)}`}</small>
+                  <small key={x.costCode}>{x.excluded ? `${x.costCode}: bỏ` : x.before === null ? `${x.costCode}: thêm ${unit.show(x.after || 0)}` : `${x.costCode}: ${unit.show(x.before)} thành ${unit.show(x.after || 0)}`}</small>
                 ))}
               </li>
             ))}

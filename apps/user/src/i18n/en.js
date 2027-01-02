@@ -3868,4 +3868,8 @@ export default {
   "thực chi {0}": "{0} actuals",
   "ước {0}": "{0} estimate",
   "So với {0}": "Against {0}",
+  "Triệu VND": "Million VND",
+  "Tỷ VND": "Billion VND",
+  "Đơn vị tiền": "Money unit",
+  "Số đang hiện theo {0}. Ô nhập số vẫn nhập bằng VND.": "Figures are shown in {0}. Input boxes still take VND.",
 };
