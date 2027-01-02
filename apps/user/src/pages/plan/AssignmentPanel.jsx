@@ -21,7 +21,9 @@ export default function AssignmentPanel({ d, catalog, editable, onDone, onError 
 
   const own = catalog.divisions.find((x) => x.code === d.division)?.costCodes;
   const codes = catalog.costCodes.filter((c) => c.active && (!own || own.includes(c.code)));
-  const levels = [...new Set(codes.map((c) => c.budgetLevel).filter(Boolean))].sort();
+  // Theo thứ tự đã sắp ở Danh mục.
+  const used = new Set(codes.map((c) => c.budgetLevel).filter(Boolean));
+  const levels = (catalog?.mainItems || []).map((x) => x.name).filter((name) => used.has(name));
 
   const run = async (path, options, ok) => {
     setBusy(true);

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
+import { useAuth } from '../auth';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 import { ask } from '../dialog';
 import CostCodeOwners, { OwnerOptions, ownerKey, ownerName, ownerOf } from './CostCodeOwners';
+import MainItems from './MainItems';
 
 const KINDS = [
   ['cost-codes', 'costCodes', 'Mã chi phí'],
@@ -10,6 +12,7 @@ const KINDS = [
   ['projects', 'projects', 'Dự án'],
   ['currencies', 'currencies', 'Loại tiền'],
 ];
+const MAIN_ITEMS = ['main-items', 'mainItems', 'Main Item'];
 
 export default function Catalog() {
   const [kind, setKind] = useState(KINDS[0]);
@@ -21,6 +24,9 @@ export default function Catalog() {
   const [path, key, title] = kind;
   const isMoney = path === 'currencies';
   const isCost = path === 'cost-codes';
+  const isMain = path === MAIN_ITEMS[0];
+  const { can } = useAuth();
+  const tabs = can('catalog.manage') ? [...KINDS, MAIN_ITEMS] : KINDS;
   const base = isMoney ? '/currencies' : `/catalog/${path}`;
   const close = useCallback(() => { setForm(null); setError(''); }, []);
 
@@ -86,17 +92,18 @@ export default function Catalog() {
 
   return (
     <>
-      <PageHead title="Danh mục" note={isMoney ? 'Tỷ giá được chụp lại vào từng dòng ngân sách khi lưu.' : 'Mã đã sử dụng chỉ có thể ngừng dùng.'}>
+      <PageHead title="Danh mục" note={isMain ? 'Mỗi mã thuộc một Main Item. Các màn gom theo Main Item hiện tại của mã, kể cả năm cũ.' : isMoney ? 'Tỷ giá được chụp lại vào từng dòng ngân sách khi lưu.' : 'Mã đã sử dụng chỉ có thể ngừng dùng.'}>
         {isCost && <button className="outline" onClick={() => { setError(''); setMsg(''); setAssigning(true); }}>Giao mã cho đơn vị</button>}
-        <button onClick={() => { setError(''); setMsg(''); setForm({ isNew: true, code: '', name: '', rate: '', active: true }); }}>+ Thêm {title.toLowerCase()}</button>
+        {!isMain && <button onClick={() => { setError(''); setMsg(''); setForm({ isNew: true, code: '', name: '', rate: '', active: true }); }}>+ Thêm {title.toLowerCase()}</button>}
       </PageHead>
       <div className="tabs">
-        {KINDS.map((k) => (
+        {tabs.map((k) => (
           <button key={k[0]} className={k[0] === path ? 'on' : ''} onClick={() => { setKind(k); setForm(null); setError(''); setMsg(''); }}>{k[2]}</button>
         ))}
       </div>
       <Alerts error={form ? '' : error} msg={msg} />
-      <DataTable
+      {isMain && <MainItems costCodes={data?.costCodes || []} onChanged={load} />}
+      {!isMain && <DataTable
         key={path}
         columns={columns}
         rows={data?.[key] || []}
@@ -109,7 +116,7 @@ export default function Catalog() {
             {r.code !== 'VND' && <button className="danger" onClick={() => remove(r)}>Xóa</button>}
           </>
         )}
-      />
+      />}
       {assigning && <CostCodeOwners data={data} onClose={() => setAssigning(false)} onSaved={() => { setAssigning(false); setMsg('Đã lưu.'); load(); }} />}
       {form && (
         <Modal title={form.isNew ? `Thêm ${title.toLowerCase()}` : `Sửa ${form.code}`} onClose={close}>

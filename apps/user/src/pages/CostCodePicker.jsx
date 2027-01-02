@@ -14,7 +14,8 @@ function matcher(query) {
 }
 
 // owners: Map mã -> đơn vị khác đang giữ mã đó. "Chọn tất cả" bỏ qua các mã này, bấm từng mã thì chuyển đơn vị.
-export default function CostCodePicker({ codes, value, owners, onChange }) {
+// takeAll: "Chọn tất cả" và chọn nhóm lấy cả các mã đó.
+export default function CostCodePicker({ codes, value, owners, onChange, takeAll }) {
   const [query, setQuery] = useState('');
   const chosen = new Set(value);
   const shown = codes.filter(matcher(query));
@@ -24,7 +25,7 @@ export default function CostCodePicker({ codes, value, owners, onChange }) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
   }
-  const free = (list) => list.filter((c) => !owners.has(c.code));
+  const free = (list) => (takeAll ? list : list.filter((c) => !owners.has(c.code)));
   const add = (list) => onChange([...new Set([...value, ...list.map((c) => c.code)])]);
   const drop = (list) => {
     const out = new Set(list.map((c) => c.code));
