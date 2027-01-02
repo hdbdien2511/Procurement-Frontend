@@ -685,7 +685,7 @@ export default function Workflows() {
   const phased = (phase, list) => list.filter(Boolean).map((r) => ({ ...r, phase }));
   const table = [
     ...phased('Phát hành', [
-      isPlan && cycleRow('draft', 'draftName', 'draftRole', 'FAD tổng hợp', STAGE.start, 'Tạo bản nháp và trình phát hành ở màn Kỳ ngân sách'),
+      isPlan && cycleRow('draft', 'draftName', 'draftRole', 'FAD tổng hợp', STAGE.start, 'Lập forecast và trình phát hành ở màn Kỳ ngân sách'),
       isPlan && cycleRow('publish', 'publishName', 'publishRole', 'FAD phê duyệt và phát hành', STAGE.release, 'Người duyệt phải khác người trình'),
       isPlan && mailRow(),
     ]),

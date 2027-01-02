@@ -1,60 +1,60 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { api, money } from '../../api';
+import { Link } from 'react-router-dom';
+import { money } from '../../api';
 import { useAuth } from '../../auth';
 import { Icon } from '../../icons';
 import { Badge } from '../../status';
-import DivisionDetail from './DivisionDetail';
 import People from './People';
 import { compact } from '../../workspace';
 
 const vnDate = (s) => (s ? s.split('-').reverse().join('/') : '-');
 const released = (d) => d.planId && !d.fadDraft;
 
-// Bảng Phòng ban của bước chuẩn bị số: tạo bản nháp, mở phiếu để nhập, xem so với thực chi.
-function Prepare({ cycle, divisions, canDraft, onError }) {
-  const navigate = useNavigate();
-  const [detail, setDetail] = useState(null);
-  const [busy, setBusy] = useState('');
+// Forecast của từng Phòng ban đang ở đâu.
+export function forecastState(d) {
+  const f = d.forecast;
+  if (!f) return ['DRAFT', 'Chưa lập forecast'];
+  if (f.decision === 'RETURNED') return ['RETURNED', 'Bị trả lại'];
+  if (f.decision === 'REJECTED') return ['REJECTED', 'Bị từ chối đợt này'];
+  if (f.problem) return ['PENDING', 'Chưa đủ điều kiện'];
+  return ['APPROVED', 'Đủ forecast'];
+}
+
+export function ForecastNote({ d }) {
+  const f = d.forecast;
+  return (
+    <>
+      {f?.decision && <small>{f.reason}</small>}
+      {f && !f.decision && f.problem && <small>{f.problem}</small>}
+      {f?.stale && <small>Có thực chi mới, cần tính lại</small>}
+    </>
+  );
+}
+
+// Bảng Phòng ban của bước lập forecast.
+function Prepare({ cycle, divisions, canDraft, onForecast }) {
   const locked = cycle.publishRequest?.divisions || [];
-
-  const draft = async (code) => {
-    setBusy(code);
-    onError('');
-    try {
-      await api(`/budget-cycles/${cycle.id}/draft`, { method: 'POST', body: { divisions: [code] } });
-      const list = await api(`/budget-cycles/${cycle.id}/divisions`);
-      navigate(`/plans/${list.find((d) => d.code === code).planId}`);
-    } catch (e) {
-      onError(e.message);
-      setBusy('');
-    }
-  };
-
   return (
     <div className="table-scroll">
       <table className="dept-table">
-        <thead><tr><th>Phòng ban</th><th>Tình trạng</th><th className="num">{`Thực chi ${cycle.year - 1}`}</th><th className="num">{`Dự kiến ${cycle.year}`}</th><th>Thao tác</th></tr></thead>
-        {divisions.map((d) => (
-          <tbody key={d.code}>
-            <tr>
+        <thead><tr><th>Phòng ban</th><th>Tình trạng</th><th className="num">{`Thực chi ${cycle.year - 1}`}</th><th className="num">{`Ước cả năm ${cycle.year - 1}`}</th><th className="num">{`Forecast ${cycle.year}`}</th><th>Thao tác</th></tr></thead>
+        <tbody>
+          {divisions.map((d) => (
+            <tr key={d.code}>
               <td><b>{d.code}</b><small>{d.name}</small></td>
               <td>
-                {!d.planId && 'Chưa có số'}
-                {d.planId && d.fadDraft && (locked.includes(d.code) ? 'Bản nháp, đang khóa chờ duyệt' : 'Bản nháp FAD')}
-                {released(d) && <><Badge status={d.status} /> Đã phát hành</>}
+                {released(d) ? <><Badge status={d.status} /> Đã phát hành</> : <><span className={`badge ${forecastState(d)[0]}`}>{forecastState(d)[1]}</span><ForecastNote d={d} />{locked.includes(d.code) && <small>Đang chờ duyệt phát hành</small>}</>}
               </td>
               <td className="num">{money(d.actual)}</td>
-              <td className="num">{d.planId ? money(d.total) : '-'}</td>
+              <td className="num">{d.forecast ? money(d.forecast.estimate) : '-'}</td>
+              <td className="num">{d.forecast ? money(d.forecast.total) : '-'}</td>
               <td className="row-actions">
-                <button type="button" className="outline" aria-expanded={detail === d.code} onClick={() => setDetail(detail === d.code ? null : d.code)}>{detail === d.code ? 'Ẩn chi tiết' : 'Xem chi tiết'}</button>
-                {d.planId && <Link className="btn outline" to={`/plans/${d.planId}`}>{d.fadDraft && !locked.includes(d.code) ? 'Nhập số' : 'Mở phiếu'}</Link>}
-                {!d.planId && canDraft && !locked.includes(d.code) && <button type="button" disabled={busy === d.code} data-why="Đang tạo bản nháp." onClick={() => void draft(d.code)}>Nhập số dự kiến</button>}
+                {released(d) && <Link className="btn outline" to={`/plans/${d.planId}`}>Mở phiếu</Link>}
+                <button type="button" className={!released(d) && !d.forecast && canDraft ? '' : 'outline'} onClick={() => onForecast(d.code)}>{d.forecast || released(d) ? 'Xem forecast' : 'Lập forecast'}</button>
               </td>
             </tr>
-            {detail === d.code && <tr><td colSpan={5}><DivisionDetail cycle={cycle} code={d.code} /></td></tr>}
-          </tbody>
-        ))}
+          ))}
+        </tbody>
       </table>
     </div>
   );
@@ -95,7 +95,7 @@ function ReleaseTrack({ cycle, divisions, people }) {
 }
 
 // Năm việc của một kỳ, làm từ trên xuống. Mỗi việc ghi ai làm, làm gì, xong thì sang đâu.
-export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals, onPublish, onLock, onError }) {
+export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals, onForecast, onPublish, onLock }) {
   const { user } = useAuth();
   const [opened, setOpened] = useState(null);
   const closed = cycle.status === 'CLOSED';
@@ -103,8 +103,8 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
   const mine = request?.by === user.id;
   const total = divisions.length;
   const releasedCount = divisions.filter(released).length;
-  const drafts = divisions.filter((d) => d.fadDraft);
-  const filled = drafts.filter((d) => d.lineCount > 0).length;
+  const open = divisions.filter((d) => !released(d));
+  const ready = open.filter((d) => d.forecast && !d.forecast.problem).length;
   const due = cycle.deadlines.departmentSubmit;
   const hasActuals = cycle.previousActualDivisions > 0;
   const allReleased = total > 0 && releasedCount === total;
@@ -117,7 +117,7 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
   else if (request) current = 4;
   else if (!due && !releasedCount) current = 1;
   else if (!hasActuals && !releasedCount) current = 2;
-  else if (!allReleased) current = drafts.length || releasedCount ? 4 : 3;
+  else if (!allReleased) current = ready || releasedCount ? 4 : 3;
 
   const look = (n) => (n === current ? '' : 'outline');
   let publishLabel = 'Chọn Phòng ban để phát hành';
@@ -130,8 +130,8 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
       figure: `Ngưỡng: >${cycle.variancePct}%`,
       done: Boolean(due),
       who: preparers,
-      detail: <p>{due ? `Phòng ban nộp trước ${vnDate(due)}.` : 'Chưa đặt hạn Phòng ban nộp.'} {`Lệch quá ${cycle.variancePct}% so với thực chi thì phải giải trình.`}</p>,
-      actions: !closed && <button type="button" className={look(1)} onClick={onEdit}>Sửa hạn và ngưỡng</button>,
+      detail: <p>{due ? `Phòng ban nộp trước ${vnDate(due)}.` : 'Chưa đặt hạn Phòng ban nộp.'} {`Forecast tăng quá ${cycle.variancePct}% so với ước năm trước, hoặc là mã mới, thì phải giải trình.`}</p>,
+      actions: !closed && <button type="button" className={look(1)} onClick={onEdit}><Icon name="pencil" size={16} /> Sửa hạn và ngưỡng</button>,
     },
     {
       title: 'Nạp thực chi năm trước làm số so sánh',
@@ -141,20 +141,20 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
       who: preparers,
       detail: <p>{hasActuals
         ? `Đã có thực chi năm ${cycle.year - 1} của ${cycle.previousActualDivisions} Phòng ban, tổng ${money(cycle.previousActual)} VND.`
-        : `Chưa có thực chi năm ${cycle.year - 1}. Vẫn phát hành được, nhưng phiếu không có số để so sánh.`}</p>,
-      actions: <button type="button" className={look(2)} onClick={onActuals}>{hasActuals ? 'Xem số đã nạp' : 'Nạp thực chi'}</button>,
+        : `Chưa có thực chi năm ${cycle.year - 1}. Nạp thực chi để hệ thống tự tính forecast, nếu không thì FAD phải nhập tay kèm giải trình.`}</p>,
+      actions: <button type="button" className={look(2)} onClick={onActuals}><Icon name="upload" size={16} /> {hasActuals ? 'Xem số đã nạp' : 'Nạp thực chi'}</button>,
     },
     {
-      title: `FAD chuẩn bị số dự kiến ${cycle.year}`,
-      state: ['DRAFT', 'Không bắt buộc'],
-      figure: `${filled}/${total} Phòng ban đã có số`,
+      title: `FAD lập forecast ${cycle.year}`,
+      state: allReleased || (open.length > 0 && ready === open.length) ? ['APPROVED', 'Đã lập đủ'] : ['PENDING', 'Còn thiếu'],
+      figure: `${ready + releasedCount}/${total} Phòng ban đủ`,
       bodyLabel: 'danh sách Phòng ban',
-      done: filled > 0 || allReleased,
+      done: allReleased || (open.length > 0 && ready === open.length),
       who: preparers,
       detail: <p>{request
-        ? `Số đang khóa để người duyệt xem đúng số sẽ phát hành. ${mine ? 'Muốn sửa thì rút lại yêu cầu ở bước 4.' : ''}`
-        : 'Bấm Nhập số dự kiến ở từng Phòng ban. Bản nháp chỉ FAD thấy. Bỏ qua bước này thì Phòng ban nhận phiếu trống và tự điền.'}</p>,
-      body: total > 0 && <Prepare cycle={cycle} divisions={divisions} canDraft={canDraft} onError={onError} />,
+        ? `Đang chờ duyệt phát hành, người trình không sửa được. ${mine ? 'Muốn sửa thì rút lại yêu cầu ở bước 4.' : 'Người duyệt mở forecast để rà soát và chỉnh.'}`
+        : `Hệ thống ước cả năm ${cycle.year - 1} từ thực chi rồi đề xuất số ${cycle.year}. Bắt buộc có forecast mới phát hành được.`}</p>,
+      body: total > 0 && <Prepare cycle={cycle} divisions={divisions} canDraft={canDraft} onForecast={onForecast} />,
     },
     {
       title: 'Phát hành cho Phòng ban lập dự toán',

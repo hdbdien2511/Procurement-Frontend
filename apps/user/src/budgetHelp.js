@@ -17,7 +17,7 @@ export default {
      ],
      [
       "Kiểm tra hạn và ngưỡng",
-      "Ở việc 1, bấm Sửa hạn và ngưỡng nếu cần đổi. Dòng lệch quá ngưỡng so với thực chi năm trước sẽ được đếm là cần giải trình."
+      "Ở việc 1, bấm Sửa hạn và ngưỡng nếu cần đổi. Forecast tăng quá ngưỡng so với ước năm trước, hoặc là mã mới, thì phải giải trình."
      ],
      [
       "Nạp thực chi năm trước",
@@ -28,12 +28,12 @@ export default {
       "Bấm Mẫu và hướng dẫn trên thẻ kỳ, ghi chú (nếu cần) rồi bấm Đính tài liệu. Người lập thấy các tệp này ngay trong phiếu của họ."
      ],
      [
-      "Chuẩn bị số dự kiến (không bắt buộc)",
-      "Ở việc 3, bấm Nhập số dự kiến ở dòng Phòng ban. Phiếu nháp mở ra để điền số rồi lưu. Bấm Xem chi tiết để so với thực chi. Phòng ban chưa nhìn thấy bản nháp."
+      "Lập forecast (bắt buộc)",
+      "Ở việc 3, bấm Lập forecast ở dòng Phòng ban, rồi bấm Tính forecast từ thực chi. Xem cảnh báo, chọn cách ước, tỷ lệ tăng giá, nhập số và giải trình nếu cần, bấm Lưu và tính lại. Phòng ban chưa nhìn thấy cho đến khi phát hành."
      ],
      [
       "Phát hành cho Phòng ban",
-      "Ở việc 4, bấm Chọn Phòng ban để phát hành, tích Khối hoặc Phòng ban, bấm Trình phát hành (hoặc Phát hành nếu luồng không yêu cầu người duyệt). Khi trình, một người FAD khác phải duyệt."
+      "Ở việc 4, bấm Chọn Phòng ban để phát hành, tích Khối hoặc Phòng ban, bấm Trình phát hành (hoặc Phát hành nếu luồng không yêu cầu người duyệt). Chỉ chọn được Phòng ban đã đủ forecast. Khi trình, một người FAD khác phải duyệt."
      ],
      [
       "Theo dõi việc nộp",
@@ -58,11 +58,11 @@ export default {
      ],
      [
       "Xem số từng Phòng ban",
-      "Trong cửa sổ, bấm Xem chi tiết ở từng Phòng ban để so số dự kiến với thực chi. Bấm Mở phiếu nếu cần xem cả phiếu."
+      "Trong cửa sổ, bấm Xem forecast ở từng Phòng ban. Bạn sửa, thêm, xóa dòng và góp ý được, rồi bấm Lưu và tính lại."
      ],
      [
       "Duyệt hoặc trả lại",
-      "Bấm Duyệt phát hành: phiếu xuất hiện cho Phòng ban. Bấm Trả lại nếu chưa đạt. Người đã trình không tự duyệt được, chỉ Rút lại."
+      "Bấm Duyệt phát hành: phiếu xuất hiện cho Phòng ban. Trả lại để người trình sửa, Từ chối để loại Phòng ban khỏi đợt này. Người đã trình không tự duyệt được, chỉ Rút lại."
      ]
     ]
    }

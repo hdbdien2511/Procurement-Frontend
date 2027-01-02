@@ -171,7 +171,7 @@ export default function PlanDetail() {
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
       {msg && <div className="alert ok">{msg}</div>}
-      {d.fadDraft && <div className="alert warn">Bản nháp FAD: Phòng ban chưa thấy phiếu này. Điền số, lưu, rồi phát hành ở màn Kỳ ngân sách.</div>}
+      {d.fadDraft && <div className="alert warn">Bản nháp FAD: Phòng ban chưa thấy phiếu này. Số lấy từ forecast, sửa và phát hành ở màn Kỳ ngân sách.</div>}
 
       {d.locked && open && (
         <div className="alert warn">{d.canEditLocked ? 'Kỳ đã khóa. Bạn vẫn sửa được, mỗi lần lưu phải nhập lý do và số cũ được giữ ở lịch sử phiên bản.' : 'Kỳ ngân sách đã khóa. Chỉ Quản trị mua sắm hoặc FAD sửa được.'}</div>

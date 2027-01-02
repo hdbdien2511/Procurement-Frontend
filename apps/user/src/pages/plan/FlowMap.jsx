@@ -13,9 +13,9 @@ const STAGES = [
     result: 'Có hạn nộp và số thực chi năm trước để so sánh.',
   },
   {
-    title: 'FAD chuẩn bị số dự kiến', icon: 'pencil', to: '/budget-cycles', screen: 'Kỳ ngân sách', role: 'FAD tổng hợp', people: 'preparers', optional: true,
-    actions: [['Nhập số dự kiến', 'Tạo bản nháp của một Phòng ban và mở phiếu để nhập.'], ['Xem chi tiết', 'So từng mã: thực chi năm trước và số dự kiến.']],
-    result: 'Bản nháp chỉ FAD thấy.',
+    title: 'FAD lập forecast', icon: 'pencil', to: '/budget-cycles', screen: 'Kỳ ngân sách', role: 'FAD tổng hợp', people: 'preparers',
+    actions: [['Lập forecast', 'Ước cả năm trước từ thực chi, đề xuất số năm sau.'], ['Lưu và tính lại', 'Chỉnh cách ước, tỷ lệ, số và giải trình.']],
+    result: 'Forecast đủ giải trình thì mới phát hành được.',
   },
   {
     title: 'Trình và duyệt phát hành', icon: 'megaphone', to: '/budget-cycles', screen: 'Kỳ ngân sách', role: 'Người trình, rồi một người khác duyệt', people: 'both',

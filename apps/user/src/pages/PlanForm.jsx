@@ -165,9 +165,11 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
                 <tr>
                   <td colSpan={8}>
                     <label>
-                      {compared.get(l.costCode)?.changePct != null
-                        ? <span>{`Diễn giải. Thực chi ${v.year - 1}: ${money(compared.get(l.costCode).actual)} VND, chênh lệch ${compared.get(l.costCode).changePct}%`}</span>
-                        : <span>{comparison.rows ? `Diễn giải. Mã chưa có thực chi năm ${v.year - 1}` : 'Diễn giải'}</span>}
+                      {compared.get(l.costCode)?.forecast != null
+                        ? <span>{`Diễn giải khi đổi số. FAD forecast: ${money(compared.get(l.costCode).forecast)} VND, thực chi ${v.year - 1}: ${money(compared.get(l.costCode).actual)} VND`}</span>
+                        : compared.get(l.costCode)?.changePct != null
+                          ? <span>{`Diễn giải. Thực chi ${v.year - 1}: ${money(compared.get(l.costCode).actual)} VND, chênh lệch ${compared.get(l.costCode).changePct}%`}</span>
+                          : <span>{comparison.rows ? `Diễn giải. Mã chưa có thực chi năm ${v.year - 1}` : 'Diễn giải'}</span>}
                       <input value={l.justification || ''} maxLength={2000} onChange={(e) => setLine(i, { justification: e.target.value })} />
                     </label>
                   </td>

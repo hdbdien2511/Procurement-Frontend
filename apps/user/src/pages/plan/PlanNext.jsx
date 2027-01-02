@@ -22,7 +22,7 @@ function todo({ d, can, editable, restricted, myOpen, canAdjust, frozen }) {
       'Chưa đạt: ghi Nhận xét rồi bấm Trả lại / Yêu cầu bổ sung.',
     ];
   }
-  if (d.fadDraft) return ['Điền số vào các dòng rồi bấm Lưu thay đổi.', 'Sang màn Kỳ ngân sách để phát hành cho Phòng ban.'];
+  if (d.fadDraft) return ['Sửa số ở màn Kỳ ngân sách, mục forecast.', 'Đủ forecast thì trình phát hành cho Phòng ban.'];
   if (frozen) return ['Kỳ đã khóa, bạn chỉ xem được.'];
   if (restricted) {
     return editable && myOpen.length

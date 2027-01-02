@@ -3,12 +3,14 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { ask, askText } from '../dialog';
+import { Icon } from '../icons';
 import { notify } from '../notify';
 import { CycleBadge } from '../status';
 import { Alerts, Modal, PageHead, Req, Skeleton } from '../ui';
 import ActualsPanel from './plan/ActualsPanel';
 import CycleFiles from './plan/CycleFiles';
 import CycleTasks from './plan/CycleTasks';
+import ForecastView from './plan/ForecastView';
 import { CycleFlow, TemplateCard, WarningCard } from './plan/CycleSide';
 import { GuideButton } from './BudgetGuide';
 import PublishCycleModal from './plan/PublishCycleModal';
@@ -23,7 +25,7 @@ const DEADLINES = [
 function CycleForm({ cycle, onClose, onSaved }) {
   const [year, setYear] = useState(cycle?.year || new Date().getFullYear() + 1);
   const [deadlines, setDeadlines] = useState(cycle?.deadlines || {});
-  const [variance, setVariance] = useState(cycle?.variancePct ?? 10);
+  const [variance, setVariance] = useState(cycle?.variancePct ?? 5);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -96,6 +98,11 @@ export default function BudgetCycles() {
     setParams({}, { replace: true });
   }, [cycles, params]);
 
+  const forecastOf = params.get('forecast');
+  const forecastCycle = forecastOf && cycles?.find((c) => String(c.year) === params.get('year'));
+  const showForecast = (code) => { setPublishing(null); setParams({ year: String(cycle.year), forecast: code }); };
+  const hideForecast = () => { setYear(forecastCycle.year); setParams({}); };
+
   const load = useCallback(() => {
     api('/budget-cycles').then(setCycles).catch((e) => setError(e.message));
   }, []);
@@ -141,11 +148,18 @@ export default function BudgetCycles() {
     }
   };
 
+  if (forecastCycle) {
+    return (
+      <ForecastView key={`${forecastCycle.id}-${forecastOf}`} cycle={forecastCycle} code={forecastOf} onBack={hideForecast} onChanged={load}
+        onPublish={() => { setYear(forecastCycle.year); setParams({}); setPublishing(forecastCycle.id); }} />
+    );
+  }
+
   return (
     <>
       <PageHead title={cycle ? <>{`Kỳ ngân sách ${cycle.year}`} <CycleBadge status={cycle.status} /></> : 'Kỳ ngân sách'}>
         <GuideButton route="/budget-cycles" />
-        <button type="button" onClick={() => setEditing({})}>+ Tạo kỳ ngân sách</button>
+        <button type="button" onClick={() => setEditing({})}><Icon name="plus" size={16} /> Tạo kỳ ngân sách</button>
       </PageHead>
       <Alerts error={error} msg={msg} />
       {!cycles && !error && <Skeleton />}
@@ -180,6 +194,7 @@ export default function BudgetCycles() {
                     onError={setError}
                     onEdit={() => setEditing({ cycle })}
                     onActuals={() => setActualsYear(cycle.year - 1)}
+                    onForecast={showForecast}
                     onPublish={() => { setMsg(''); setPublishing(cycle.id); }}
                     onLock={() => void lock(cycle)}
                   />
@@ -199,7 +214,7 @@ export default function BudgetCycles() {
         </Modal>
       )}
       {filesOf && <CycleFiles cycle={filesOf} onClose={closeFiles} />}
-      {publishCycle && <PublishCycleModal cycle={publishCycle} onClose={closePublish} onDone={(text) => { setMsg(text); load(); }} />}
+      {publishCycle && <PublishCycleModal cycle={publishCycle} onClose={closePublish} onForecast={showForecast} onDone={(text) => { setMsg(text); load(); }} />}
       {editing && <CycleForm cycle={editing.cycle} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </>
   );
