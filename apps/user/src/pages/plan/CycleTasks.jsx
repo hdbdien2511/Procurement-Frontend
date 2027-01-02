@@ -33,7 +33,7 @@ export function ForecastNote({ d }) {
 }
 
 // Bảng Phòng ban của bước lập forecast.
-function Prepare({ cycle, divisions, canDraft, onForecast }) {
+export function Prepare({ cycle, divisions, canDraft, onForecast }) {
   const locked = cycle.publishRequest?.divisions || [];
   return (
     <div className="table-scroll">

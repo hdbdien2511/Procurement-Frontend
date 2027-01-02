@@ -3853,4 +3853,6 @@ export default {
   "(Khối, FAD)": "(Division group, FAD)",
   "Việc được giao cho bạn": "Tasks assigned to you",
   "Bấm tên Khối để xem chi tiết L8_Code.": "Select a division group to see L8_Code detail.",
+  "Lập forecast {0} cho Phòng ban": "Prepare the {0} forecast by department",
+  "{0}/{1} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.": "{0}/{1} departments have a complete forecast. Only those can be released.",
 };

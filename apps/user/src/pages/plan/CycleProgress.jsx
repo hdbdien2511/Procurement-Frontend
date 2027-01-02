@@ -5,6 +5,7 @@ import { Badge, CycleBadge } from '../../status';
 import { Modal, Skeleton } from '../../ui';
 import { CycleForm } from '../BudgetCycles';
 import ActualsPanel from './ActualsPanel';
+import { Prepare } from './CycleTasks';
 import ForecastView from './ForecastView';
 import PlanLink from './PlanLink';
 import PublishCycleModal from './PublishCycleModal';
@@ -149,13 +150,24 @@ function SeniorView({ d }) {
 }
 
 // Kỳ chưa có phiếu nào: thay hàng thẻ số 0 bằng các việc khởi tạo. Chỉ việc kế tiếp có nút nổi.
-function StartTasks({ cycle, canManage, onTask }) {
+function StartTasks({ cycle, canManage, onTask, onForecast, refresh }) {
+  const [divisions, setDivisions] = useState([]);
+  const [failed, setFailed] = useState('');
+  // Đóng cửa sổ forecast thì bảng cập nhật tại chỗ.
+  useEffect(() => {
+    if (!canManage || cycle.status === 'CLOSED') return;
+    api(`/budget-cycles/${cycle.id}/divisions`).then(setDivisions).catch((e) => setFailed(e.message));
+  }, [cycle.id, cycle.status, canManage, refresh]);
   if (cycle.status === 'CLOSED') return <p className="empty">Kỳ đã khóa, không có phiếu nào.</p>;
   const due = cycle.deadlines.departmentSubmit;
   const actuals = cycle.previousActualDivisions > 0;
+  const ready = divisions.filter((x) => x.forecast && !x.forecast.problem).length;
+  // Phòng ban có thực chi lên đầu.
+  const listed = [...divisions].sort((a, b) => (b.actual || 0) - (a.actual || 0));
   const tasks = [
     ['edit', 'Đặt hạn nộp và ngưỡng giải trình', Boolean(due), due ? `Phòng ban nộp trước ${day(due)}.` : 'Chưa đặt hạn Phòng ban nộp.', 'Sửa hạn & ngưỡng'],
     ['actuals', 'Nạp thực chi năm trước làm số so sánh', actuals, actuals ? 'Đã có thực chi năm trước.' : 'Chưa có thực chi năm trước. Vẫn phát hành được, nhưng phiếu không có số để so sánh.', 'Nạp thực chi Excel'],
+    ...(canManage ? [['forecast', `Lập forecast ${cycle.year} cho Phòng ban`, ready > 0, failed || `${ready}/${divisions.length} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.`]] : []),
     ['publish', 'Phát hành cho Phòng ban lập dự toán', false, 'Chưa có phiếu nào trong kỳ này.', 'Phát hành kỳ'],
   ];
   const next = tasks.findIndex((t) => !t[2]);
@@ -168,11 +180,12 @@ function StartTasks({ cycle, canManage, onTask }) {
             <h4>{title}{i === next && <span className="badge IN_PROGRESS">Việc cần làm</span>}</h4>
             <p>{detail}</p>
           </div>
-          {canManage && (
+          {canManage && label && (
             <div className="task-actions">
               <button type="button" className={i === next ? '' : 'outline'} onClick={() => onTask(key)}>{label}</button>
             </div>
           )}
+          {key === 'forecast' && listed.length > 0 && <div className="task-body"><Prepare cycle={cycle} divisions={listed} canDraft={canManage} onForecast={onForecast} /></div>}
         </li>
       ))}
     </ol>
@@ -239,7 +252,7 @@ export default function CycleProgress({ canManage }) {
       )}
       {current === 'DELEGATE' && <DelegateView d={d} today={today} />}
       {current === 'SENIOR' && <SeniorView d={d} />}
-      {noPlans && current === 'FAD' && cycle && <StartTasks cycle={cycle} canManage={canManage} onTask={setTask} />}
+      {noPlans && current === 'FAD' && cycle && <StartTasks cycle={cycle} canManage={canManage} onTask={setTask} onForecast={setForecastOf} refresh={seen} />}
       {noPlans && ['LEADER', 'DIRECTOR', 'VIEWER'].includes(current) && <p className="empty">Chưa có phiếu nào trong kỳ này.</p>}
       {!noPlans && current === 'FAD' && (
         <>
