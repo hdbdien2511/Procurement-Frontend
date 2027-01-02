@@ -2,7 +2,7 @@
 export default {
  "/budget-cycles": {
   "title": "Kỳ ngân sách",
-  "purpose": "Nơi FAD mở một năm ngân sách, đặt hạn, nạp số so sánh và giao phiếu cho Phòng ban. Làm từ việc 1 đến việc 4 trên thẻ của kỳ; việc có nhãn Việc cần làm là việc kế tiếp.",
+  "purpose": "Nơi FAD mở một năm ngân sách, đặt hạn, nạp số so sánh và giao phiếu cho Phòng ban. Làm từ việc 1 đến việc 5 trên thẻ của kỳ; việc có nhãn Việc cần làm là việc kế tiếp.",
   "roles": [
    {
     "key": "fad",
@@ -21,19 +21,19 @@ export default {
      ],
      [
       "Nạp thực chi năm trước",
-      "Ở việc 2, bấm Nạp thực chi. Bấm Tải file mẫu, điền số theo đúng các cột, bấm Chọn tệp thực chi. Hệ thống kiểm tra trước: nếu báo lỗi thì sửa tệp và chọn lại; nếu đạt thì bấm Xác nhận nạp. Nạp lại cùng tháng của một Phòng ban sẽ thay số cũ."
+      "Ở việc 2, bấm Nạp thực chi. Bấm Tải file mẫu, điền số theo đúng các cột, bấm Chọn tệp thực chi. Hệ thống kiểm tra trước: nếu báo lỗi thì sửa tệp và chọn lại; nếu đạt thì xem bảng theo mã và tháng rồi bấm Xác nhận nạp. Nạp lại cùng tháng của một Phòng ban sẽ thay số cũ."
      ],
      [
       "Đính mẫu và hướng dẫn cho Phòng ban",
       "Bấm Mẫu và hướng dẫn trên thẻ kỳ, ghi chú (nếu cần) rồi bấm Đính tài liệu. Người lập thấy các tệp này ngay trong phiếu của họ."
      ],
      [
-      "Điền số trước (không bắt buộc)",
-      "Ở việc 3, bấm Chọn Phòng ban để phát hành, tích các Phòng ban, bấm Tạo bản nháp. Bấm Mở phiếu để điền số rồi lưu. Phòng ban chưa nhìn thấy bản nháp."
+      "Chuẩn bị số dự kiến (không bắt buộc)",
+      "Ở việc 3, bấm Nhập số dự kiến ở dòng Phòng ban. Phiếu nháp mở ra để điền số rồi lưu. Bấm Xem chi tiết để so với thực chi. Phòng ban chưa nhìn thấy bản nháp."
      ],
      [
       "Phát hành cho Phòng ban",
-      "Mở lại Chọn Phòng ban để phát hành, tích Khối hoặc Phòng ban, bấm Trình phát hành (hoặc Phát hành nếu luồng không yêu cầu người duyệt). Khi trình, một người FAD khác phải duyệt."
+      "Ở việc 4, bấm Chọn Phòng ban để phát hành, tích Khối hoặc Phòng ban, bấm Trình phát hành (hoặc Phát hành nếu luồng không yêu cầu người duyệt). Khi trình, một người FAD khác phải duyệt."
      ],
      [
       "Theo dõi việc nộp",
@@ -54,11 +54,11 @@ export default {
     "steps": [
      [
       "Mở yêu cầu",
-      "Vào Kỳ ngân sách. Việc 3 ghi rõ ai đã trình. Bấm Xem và duyệt phát hành."
+      "Vào Kỳ ngân sách. Việc 4 ghi rõ ai đã trình và ai được duyệt. Bấm Xem số và duyệt."
      ],
      [
       "Xem số từng Phòng ban",
-      "Trong cửa sổ, bấm Mở phiếu ở từng Phòng ban để xem số FAD đã điền."
+      "Trong cửa sổ, bấm Xem chi tiết ở từng Phòng ban để so số dự kiến với thực chi. Bấm Mở phiếu nếu cần xem cả phiếu."
      ],
      [
       "Duyệt hoặc trả lại",

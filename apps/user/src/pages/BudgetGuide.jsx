@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
 import HELP from '../budgetHelp';
 import VISUAL from '../budgetVisual';
@@ -7,16 +6,7 @@ import { Icon } from '../icons';
 import { Badge } from '../status';
 import { Modal } from '../ui';
 import GuideShot from './GuideShot';
-
-// Các chặng của một vòng ngân sách, hiện ở trang Tổng quan kỳ. Bước duyệt cụ thể theo luồng cấu hình, xem trong từng phiếu.
-const STEPS = [
-  ['/budget-cycles', 'Mở kỳ và phát hành', 'FAD ngân sách', 'Đặt hạn, nạp số so sánh, giao phiếu cho Phòng ban.'],
-  ['/plans', 'Lập phiếu', 'Đơn vị đề xuất', 'Nhập số, giải trình dòng lệch, đính minh chứng.'],
-  ['/plans', 'Rà soát và duyệt', 'Theo luồng đã cấu hình', 'Từng cấp duyệt. Bị trả lại thì sửa và gửi lại.'],
-  ['/consolidation', 'Tổng hợp và áp dụng', 'FAD ngân sách', 'Gom số toàn công ty, trình cấp cao rồi áp dụng.'],
-  ['/control', 'Số dư ngân sách', 'Mọi người được xem', 'Theo dõi đã dùng, tạm giữ và còn lại.'],
-  ['/adjustments', 'Điều chỉnh khi cần', 'Đơn vị lập, cấp trên duyệt', 'Bổ sung hoặc chuyển ngân sách giữa năm.'],
-];
+import FlowMap from './plan/FlowMap';
 
 // Màn có hướng dẫn thao tác. Trang Tổng quan kỳ gộp hướng dẫn của tất cả.
 const GUIDED = ['/budget-cycles', '/plans', '/plans/:id', '/consolidation', '/control', '/adjustments', '/import', '/ledger'];
@@ -90,20 +80,6 @@ function Statuses() {
   );
 }
 
-export function ProcessSteps({ allowed }) {
-  return (
-    <section className="card guide">
-      <h3>Quy trình các bước</h3>
-      <ol className="guide-steps">
-        {STEPS.map(([to, label, who, what], i) => {
-          const body = <><b>{i + 1}</b><span><span>{label}</span><small>{who}</small><small>{what}</small></span></>;
-          return <li key={label}>{allowed.includes(to) ? <Link to={to}>{body}</Link> : <div>{body}</div>}</li>;
-        })}
-      </ol>
-    </section>
-  );
-}
-
 // Nút mở cửa sổ hướng dẫn. Không truyền route thì chọn màn muốn xem trong các màn người dùng mở được.
 export function GuideButton({ route, allowed = [] }) {
   const [open, setOpen] = useState(false);
@@ -117,7 +93,8 @@ export function GuideButton({ route, allowed = [] }) {
       {open && help && (
         <Modal drawer title={route ? help.title : 'Hướng dẫn quy trình ngân sách'} onClose={() => setOpen(false)}>
           <div className="guide">
-            {!route && <ProcessSteps allowed={allowed} />}
+            {(!route || route === '/budget-cycles') && <FlowMap allowed={route ? ['/budget-cycles', '/plans', '/consolidation'] : allowed} />}
+            <h3>Thao tác chi tiết từng màn</h3>
             {!route && (
               <div className="shot-topics" role="group" aria-label="Chọn màn cần hướng dẫn">
                 {topics.map((path) => (

@@ -1132,3 +1132,40 @@ main:has(.stagebar) { padding-top: 0; }
 /* Tab đang mở danh sách tô xanh; tab của trang hiện tại lùi về nền nhạt để chỉ một tab nổi. */
 .top-tabs .menu-wrap[data-open] > .top-tab, .top-tabs .menu-wrap[data-open] > button.top-tab:hover:not(:disabled) { background: var(--accent-primary); color: var(--text-inverse); }
 .top-tabs:has([data-open]) .menu-wrap:not([data-open]) > .top-tab.on, .top-tabs:has([data-open]) > .top-tab.on { background: var(--accent-soft-bg); color: var(--link); }
+
+.people { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; }
+.person { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border: 1px solid var(--border-default); border-radius: var(--radius-pill); background: var(--bg-surface); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.person b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft-bg); color: var(--link); font-size: 11px; }
+.task-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.task-who > span:first-child { color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.task-list li > .task-body { flex: 1 1 100%; min-width: 0; }
+.dept-table td, .dept-table th { vertical-align: middle; }
+td small, .month-grid th small { display: block; color: var(--text-secondary); font-weight: 400; }
+.row-actions { white-space: nowrap; }
+.row-actions > * + * { margin-left: 6px; }
+.month-grid th[scope='row'] { text-align: left; min-width: 180px; }
+.preview-box { margin: 10px 0 16px; padding: 12px 14px; border: 1px solid var(--accent-primary); border-radius: var(--radius-md); }
+.release-track { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; list-style: none; margin: 8px 0 0; padding: 0; }
+.task-list .release-track li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; border: 1px solid var(--border-default); border-top: 3px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); }
+.task-list .release-track li.is-done { border-top-color: var(--solid-ok); }
+.task-list .release-track li.is-now { border-top-color: var(--accent-primary); }
+.release-track h5 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.release-track h5 b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft-bg); color: var(--link); font-size: 12px; }
+.release-track .is-done h5 b { background: var(--solid-ok); color: var(--text-inverse); }
+.release-track .is-now h5 b { background: var(--accent-primary); color: var(--text-inverse); }
+
+.modal.drawer:has(.flow-map) { max-width: 760px; }
+.flow-map ol { list-style: none; margin: 10px 0 20px; padding: 0; }
+.flow-map > ol > li { display: flex; gap: 12px; position: relative; padding-bottom: 12px; }
+.flow-map > ol > li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--border-strong); }
+.flow-map > ol > li > b { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-primary); color: var(--text-inverse); }
+.flow-card { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-surface); }
+.flow-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--link); }
+.flow-card header h4 { flex: 1; margin: 0; color: var(--text-primary); }
+.flow-card header h4 .badge { margin-left: 8px; }
+.flow-card p { margin: 4px 0; }
+.flow-card ul { list-style: none; margin: 8px 0; padding: 0; }
+.flow-card ul li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border-default); }
+.flow-card ul li > span:last-child { flex: 1; min-width: 220px; }
+.flow-card .key { flex: none; min-width: 190px; padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface-subtle); font-size: 12px; font-weight: 600; text-align: center; }
+.flow-result { display: flex; align-items: center; gap: 6px; color: var(--ok-ink); font-weight: 600; }

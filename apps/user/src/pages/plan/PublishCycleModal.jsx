@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../../api';
+import { api, money } from '../../api';
 import { useAuth } from '../../auth';
 import { ask, askText } from '../../dialog';
 import { Badge } from '../../status';
 import { Alerts, Modal, Skeleton } from '../../ui';
+import DivisionDetail from './DivisionDetail';
+import People from './People';
 
 const released = (d) => d.planId && !d.fadDraft;
 
@@ -18,11 +20,17 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [people, setPeople] = useState(null);
+  // Người duyệt thấy luôn số của Phòng ban đầu tiên trong yêu cầu.
+  const [detail, setDetail] = useState(() => (request && !mine ? request.divisions[0] : null));
 
   const load = useCallback(() => {
     api(`/budget-cycles/${cycle.id}/divisions`).then(setList).catch((e) => setError(e.message));
   }, [cycle.id]);
   useEffect(load, [load]);
+  useEffect(() => {
+    api(`/budget-cycles/${cycle.id}/people`).then(setPeople).catch((e) => setError(e.message));
+  }, [cycle.id, request]);
 
   const open = (list || []).filter((d) => !released(d));
   const groups = [...new Set((list || []).map((d) => d.groupName || ''))];
@@ -76,9 +84,10 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
       {request && (
         <div className="alert warn">
           {`Chờ duyệt phát hành ${request.divisions.length} Phòng ban, do ${request.byName} trình lúc ${new Date(request.at).toLocaleString('vi-VN')}.`}
-          {' '}{mine ? 'Cần một người FAD khác duyệt.' : 'Mở phiếu xem số rồi duyệt hoặc trả lại.'}
+          {' '}{mine ? 'Bạn không tự duyệt được. Chờ người bên dưới duyệt.' : 'Xem số từng Phòng ban bên dưới rồi duyệt hoặc trả lại.'}
         </div>
       )}
+      <p className="task-who"><span>{request ? 'Người duyệt:' : 'Người sẽ duyệt:'}</span> <People names={people?.approvers.map((p) => p.name)} /></p>
       {!list ? <Skeleton /> : (
         <>
           <label className="inline">
@@ -86,14 +95,14 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
           </label>
           <div className="table-scroll tall">
             <table>
-              <thead><tr><th>Phòng ban</th><th>Tình trạng</th><th className="num">Số dòng</th><th /></tr></thead>
+              <thead><tr><th>Phòng ban</th><th>Người nhận phiếu</th><th>Tình trạng</th><th className="num">{`Thực chi ${cycle.year - 1}`}</th><th className="num">{`Dự kiến ${cycle.year}`}</th><th>Thao tác</th></tr></thead>
               {groups.map((group) => {
                 const items = list.filter((d) => (d.groupName || '') === group);
                 const free = items.filter((d) => !released(d));
                 return (
                   <tbody key={group}>
                     <tr>
-                      <td colSpan={4}>
+                      <td colSpan={6}>
                         <label className="inline">
                           <input type="checkbox" checked={allOn(free)} disabled={Boolean(request) || !free.length} onChange={(e) => toggle(free.map((d) => d.code), e.target.checked)} />
                           <strong>{group || 'Chưa gán Khối'}</strong>
@@ -101,17 +110,25 @@ export default function PublishCycleModal({ cycle, onClose, onDone }) {
                       </td>
                     </tr>
                     {items.map((d) => (
-                      <tr key={d.code}>
+                      <Fragment key={d.code}>
+                      <tr>
                         <td>
                           <label className="inline">
                             <input type="checkbox" checked={request ? request.divisions.includes(d.code) : picked.includes(d.code)} disabled={Boolean(request) || released(d)} onChange={(e) => toggle([d.code], e.target.checked)} />
                             {d.code} - {d.name}
                           </label>
                         </td>
+                        <td><People names={d.receivers} empty="Chưa có người nhận" /></td>
                         <td>{!d.planId ? 'Chưa có phiếu' : d.fadDraft ? 'Bản nháp FAD' : <><Badge status={d.status} /> Đã phát hành</>}</td>
-                        <td className="num">{d.planId ? d.lineCount : '-'}</td>
-                        <td>{d.planId && <Link to={`/plans/${d.planId}`}>Mở phiếu</Link>}</td>
+                        <td className="num">{money(d.actual)}</td>
+                        <td className="num">{d.planId ? money(d.total) : '-'}</td>
+                        <td className="row-actions">
+                          <button type="button" className="outline" aria-expanded={detail === d.code} onClick={() => setDetail(detail === d.code ? null : d.code)}>{detail === d.code ? 'Ẩn chi tiết' : 'Xem chi tiết'}</button>
+                          {d.planId && <Link to={`/plans/${d.planId}`}>Mở phiếu</Link>}
+                        </td>
                       </tr>
+                      {detail === d.code && <tr><td colSpan={6}><DivisionDetail cycle={cycle} code={d.code} /></td></tr>}
+                      </Fragment>
                     ))}
                   </tbody>
                 );
