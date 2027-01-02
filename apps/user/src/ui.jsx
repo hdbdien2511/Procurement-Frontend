@@ -47,7 +47,12 @@ export function Modal({ title, wide, drawer, onClose, children }) {
     }
   };
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      const own = box.current.parentElement;
+      const top = document.querySelector('.overlay.top') || [...document.querySelectorAll('.overlay')].pop();
+      if (own === top) onClose();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);

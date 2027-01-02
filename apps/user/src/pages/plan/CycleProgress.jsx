@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../../api';
 import { Badge, CycleBadge } from '../../status';
-import { Skeleton } from '../../ui';
+import { Modal, Skeleton } from '../../ui';
+import { CycleForm } from '../BudgetCycles';
+import ActualsPanel from './ActualsPanel';
+import ForecastView from './ForecastView';
+import PlanLink from './PlanLink';
+import PublishCycleModal from './PublishCycleModal';
 import { Icon } from '../../icons';
 import DeadlineCard from './DeadlineCard';
 import { LEVEL_LABEL } from './PackagePanel';
@@ -52,7 +57,7 @@ function PlanTable({ rows }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td><Link to={`/plans/${r.id}`}>{`#${r.id} ${r.division}`}</Link></td>
+              <td><PlanLink to={`/plans/${r.id}`}>{`#${r.id} ${r.division}`}</PlanLink></td>
               <td><Badge status={r.status} /></td>
               <td className="num">{money(r.total)}</td>
               <td className="num">{money(r.actual)}</td>
@@ -87,7 +92,7 @@ function DelegateView({ d, today }) {
           <tbody>
             {d.parts.map((p) => (
               <tr key={`${p.planId}|${p.scope}`}>
-                <td><Link to={`/plans/${p.planId}`}>{`#${p.planId} ${p.division}`}</Link></td>
+                <td><PlanLink to={`/plans/${p.planId}`}>{`#${p.planId} ${p.division}`}</PlanLink></td>
                 <td>{p.scope}</td>
                 <td className={!p.submitted && p.dueAt && p.dueAt < today ? 'neg' : ''}>{p.dueAt ? day(p.dueAt) : '-'}</td>
                 <td className="num">{money(p.total)}</td>
@@ -144,7 +149,7 @@ function SeniorView({ d }) {
 }
 
 // Kỳ chưa có phiếu nào: thay hàng thẻ số 0 bằng các việc khởi tạo. Chỉ việc kế tiếp có nút nổi.
-function StartTasks({ cycle, canManage }) {
+function StartTasks({ cycle, canManage, onTask }) {
   if (cycle.status === 'CLOSED') return <p className="empty">Kỳ đã khóa, không có phiếu nào.</p>;
   const due = cycle.deadlines.departmentSubmit;
   const actuals = cycle.previousActualDivisions > 0;
@@ -165,7 +170,7 @@ function StartTasks({ cycle, canManage }) {
           </div>
           {canManage && (
             <div className="task-actions">
-              <Link className={`btn ${i === next ? '' : 'outline'}`} to={`/budget-cycles?year=${cycle.year}&do=${key}`}>{label}</Link>
+              <button type="button" className={i === next ? '' : 'outline'} onClick={() => onTask(key)}>{label}</button>
             </div>
           )}
         </li>
@@ -182,6 +187,10 @@ export default function CycleProgress({ canManage }) {
   const [error, setError] = useState('');
   const [view, setView] = useState(null);
   const [empty, setEmpty] = useState(false);
+  const [task, setTask] = useState(null);
+  const [forecastOf, setForecastOf] = useState(null);
+  const [seen, setSeen] = useState(0);
+  const closeTask = useCallback(() => setTask(null), []);
 
   useEffect(() => {
     api('/budget-cycles').then((list) => {
@@ -195,6 +204,13 @@ export default function CycleProgress({ canManage }) {
     setD(null);
     api(`/budget-dashboard?year=${year}`).then(setD).catch((e) => setError(e.message));
   }, [year]);
+
+  // Làm xong một việc thì tải lại số tại chỗ, cửa sổ và góc nhìn đang mở giữ nguyên.
+  const reload = () => {
+    setSeen((n) => n + 1);
+    api('/budget-cycles').then((list) => { setCycles(list); setEmpty(!list.length); }).catch((e) => setError(e.message));
+    api(`/budget-dashboard?year=${year}`).then(setD).catch((e) => setError(e.message));
+  };
 
   if (error) return <div className="alert error" role="alert">{error}</div>;
   if (empty) return <div className="card"><p className="empty">Chưa có kỳ ngân sách nào. FAD tạo kỳ ở màn Kỳ ngân sách.</p></div>;
@@ -223,7 +239,7 @@ export default function CycleProgress({ canManage }) {
       )}
       {current === 'DELEGATE' && <DelegateView d={d} today={today} />}
       {current === 'SENIOR' && <SeniorView d={d} />}
-      {noPlans && current === 'FAD' && cycle && <StartTasks cycle={cycle} canManage={canManage} />}
+      {noPlans && current === 'FAD' && cycle && <StartTasks cycle={cycle} canManage={canManage} onTask={setTask} />}
       {noPlans && ['LEADER', 'DIRECTOR', 'VIEWER'].includes(current) && <p className="empty">Chưa có phiếu nào trong kỳ này.</p>}
       {!noPlans && current === 'FAD' && (
         <>
@@ -279,6 +295,17 @@ export default function CycleProgress({ canManage }) {
         </div>
       )}
     </div>
+    {task === 'edit' && cycle && <CycleForm cycle={cycle} onClose={closeTask} onSaved={() => { setTask(null); reload(); }} />}
+    {task === 'actuals' && cycle && (
+      <Modal title="Thực chi theo tháng" wide onClose={closeTask}>
+        <ActualsPanel initialYear={cycle.year - 1} onImported={reload} />
+      </Modal>
+    )}
+    {task === 'publish' && cycle && <PublishCycleModal cycle={cycle} onClose={closeTask} onForecast={setForecastOf} refresh={seen} onDone={reload} />}
+    {forecastOf && cycle && (
+      <ForecastView key={forecastOf} cycle={cycle} code={forecastOf} onBack={() => setForecastOf(null)} onChanged={reload}
+        onPublish={() => { setForecastOf(null); setTask('publish'); }} />
+    )}
     <Rail><DeadlineCard cycle={d.cycle} /></Rail>
     </>
   );

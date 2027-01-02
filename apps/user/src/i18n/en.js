@@ -3846,4 +3846,7 @@ export default {
   "Tờ trình liên quan đã ký duyệt": "Related submission is signed",
   "Chưa đạt": "Not met",
   "Xem lịch sử thay đổi và nhật ký Audit": "View change history and audit log",
+  "Quay lại Kỳ ngân sách": "Back to Budget cycles",
+  "Quay lại Tổng hợp ngân sách": "Back to Budget consolidation",
+  "Quay lại Tổng quan ngân sách": "Back to Budget overview",
 };

@@ -1,12 +1,12 @@
 // Forecast ngân sách của một Phòng ban: FAD lập, người duyệt rà soát và chỉnh.
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api, money } from '../../api';
 import { ask, askText } from '../../dialog';
 import { Icon } from '../../icons';
 import { dateTime, saveFile } from '../../review';
-import { Alerts, Skeleton } from '../../ui';
+import { Alerts, Modal, Skeleton } from '../../ui';
 import { compact } from '../../workspace';
+import PlanLink from './PlanLink';
 import './forecast.css';
 
 const METHODS = [['AVERAGE', 'Bình quân tháng'], ['NONE', 'Không phát sinh thêm'], ['MANUAL', 'Nhập tay']];
@@ -27,6 +27,7 @@ const quarters = (amount) => {
 };
 const keyOf = (l) => `${l.costCode}|${l.expenseType}`;
 
+// Mở đè lên màn đang đứng: đóng lại là về đúng chỗ cũ.
 export default function ForecastView({ cycle, code, onBack, onPublish, onChanged }) {
   const path = `/budget-cycles/${cycle.id}/forecast/${encodeURIComponent(code)}`;
   const [data, setData] = useState(null);
@@ -60,7 +61,13 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
     }
   };
 
-  if (!data || !form) return error ? <div className="alert error">{error}</div> : <Skeleton />;
+  if (!data || !form) {
+    return (
+      <Modal title={`Forecast ${cycle.year} - ${code}`} wide onClose={onBack}>
+        <div className="forecast">{error ? <div className="alert error">{error}</div> : <Skeleton />}</div>
+      </Modal>
+    );
+  }
 
   const editable = Boolean(data.role);
   const change = (next) => { setForm({ ...form, ...next }); setDirty(true); };
@@ -135,12 +142,9 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
   const blocked = busy ? 'Đang xử lý.' : !dirty ? 'Chưa có thay đổi.' : '';
 
   return (
+    <Modal title={`Forecast ${data.year} - ${data.division}`} wide onClose={() => void leave()}>
     <div className="forecast">
       <div className="page-head">
-        <div>
-          <button type="button" className="link-btn" onClick={() => void leave()}>{`‹ Kỳ ngân sách ${data.year}`}</button>
-          <h2>{`Forecast ${data.year} - ${data.division}`}</h2>
-        </div>
         <div className="head-actions">
           {data.header && <button type="button" className="outline" onClick={() => void saveFile(`${path}/xlsx`).catch((e) => setError(e.message))}><Icon name="download" size={16} /> Tải Excel</button>}
           {editable && data.lastMonth > 0 && (
@@ -159,7 +163,7 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
         </div>
       </div>
       <Alerts error={error} msg={msg} />
-      {data.block && <div className="alert warn">{data.block}{data.released && data.planId && <> <Link to={`/plans/${data.planId}`}>Mở phiếu</Link></>}</div>}
+      {data.block && <div className="alert warn">{data.block}{data.released && data.planId && <> <PlanLink to={`/plans/${data.planId}`}>Mở phiếu</PlanLink></>}</div>}
       {data.header?.decision && <div className="alert error">{`${data.header.decision === 'RETURNED' ? 'Đã trả lại' : 'Đã từ chối'} bởi ${data.header.decidedBy}: ${data.header.decisionReason}`}</div>}
       {data.stale && <div className="alert warn">Có thực chi mới hoặc cách tính chung đã đổi. Số đang hiện chưa cập nhật, bấm Tính lại từ thực chi.</div>}
       {dirty && <div className="alert warn">Có thay đổi chưa lưu. Bấm Lưu và tính lại để cập nhật số.</div>}
@@ -298,5 +302,6 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
         </section>
       )}
     </div>
+    </Modal>
   );
 }

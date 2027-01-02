@@ -6,6 +6,7 @@ import { Icon } from '../../icons';
 import { Badge } from '../../status';
 import People from './People';
 import { compact } from '../../workspace';
+import PlanLink from './PlanLink';
 
 const vnDate = (s) => (s ? s.split('-').reverse().join('/') : '-');
 const released = (d) => d.planId && !d.fadDraft;
@@ -49,7 +50,7 @@ function Prepare({ cycle, divisions, canDraft, onForecast }) {
               <td className="num">{d.forecast ? money(d.forecast.estimate) : '-'}</td>
               <td className="num">{d.forecast ? money(d.forecast.total) : '-'}</td>
               <td className="row-actions">
-                {released(d) && <Link className="btn outline" to={`/plans/${d.planId}`}>Mở phiếu</Link>}
+                {released(d) && <PlanLink className="btn outline" to={`/plans/${d.planId}`}>Mở phiếu</PlanLink>}
                 <button type="button" className={!released(d) && !d.forecast && canDraft ? '' : 'outline'} onClick={() => onForecast(d.code)}>{d.forecast || released(d) ? 'Xem forecast' : 'Lập forecast'}</button>
               </td>
             </tr>

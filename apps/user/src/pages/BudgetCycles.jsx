@@ -22,7 +22,7 @@ const DEADLINES = [
   ['seniorApproval', 'Hạn trình cấp cao'],
 ];
 
-function CycleForm({ cycle, onClose, onSaved }) {
+export function CycleForm({ cycle, onClose, onSaved }) {
   const [year, setYear] = useState(cycle?.year || new Date().getFullYear() + 1);
   const [deadlines, setDeadlines] = useState(cycle?.deadlines || {});
   const [variance, setVariance] = useState(cycle?.variancePct ?? 5);
@@ -65,7 +65,7 @@ function CycleForm({ cycle, onClose, onSaved }) {
 export default function BudgetCycles() {
   const { can } = useAuth();
   const [cycles, setCycles] = useState(null);
-  const [year, setYear] = useState(null);
+  const [year, setYear] = useState(() => Number(new URLSearchParams(window.location.search).get('year')) || null);
   const [divisions, setDivisions] = useState(null);
   const [people, setPeople] = useState(null);
   const [actualsYear, setActualsYear] = useState(null);
@@ -100,8 +100,9 @@ export default function BudgetCycles() {
 
   const forecastOf = params.get('forecast');
   const forecastCycle = forecastOf && cycles?.find((c) => String(c.year) === params.get('year'));
-  const showForecast = (code) => { setPublishing(null); setParams({ year: String(cycle.year), forecast: code }); };
-  const hideForecast = () => { setYear(forecastCycle.year); setParams({}); };
+  const showForecast = (code) => setParams({ year: String(cycle.year), forecast: code });
+  const hideForecast = () => setParams({ year: String(forecastCycle.year) }, { replace: true });
+  const [seen, setSeen] = useState(0);
 
   const load = useCallback(() => {
     api('/budget-cycles').then(setCycles).catch((e) => setError(e.message));
@@ -148,13 +149,6 @@ export default function BudgetCycles() {
     }
   };
 
-  if (forecastCycle) {
-    return (
-      <ForecastView key={`${forecastCycle.id}-${forecastOf}`} cycle={forecastCycle} code={forecastOf} onBack={hideForecast} onChanged={load}
-        onPublish={() => { setYear(forecastCycle.year); setParams({}); setPublishing(forecastCycle.id); }} />
-    );
-  }
-
   return (
     <>
       <PageHead title={cycle ? <>{`Kỳ ngân sách ${cycle.year}`} <CycleBadge status={cycle.status} /></> : 'Kỳ ngân sách'}>
@@ -168,7 +162,7 @@ export default function BudgetCycles() {
         <>
           {cycles.length > 1 && (
             <div className="tabs" role="group" aria-label="Chọn kỳ ngân sách">
-              {cycles.map((c) => <button key={c.id} type="button" className={c.id === cycle.id ? 'on' : ''} onClick={() => { setYear(c.year); setMsg(''); setError(''); }}>{`Năm ${c.year}`}</button>)}
+              {cycles.map((c) => <button key={c.id} type="button" className={c.id === cycle.id ? 'on' : ''} onClick={() => { setYear(c.year); setParams({ year: String(c.year) }, { replace: true }); setMsg(''); setError(''); }}>{`Năm ${c.year}`}</button>)}
             </div>
           )}
           {divisions?.id !== cycle.id ? <Skeleton /> : (
@@ -214,7 +208,12 @@ export default function BudgetCycles() {
         </Modal>
       )}
       {filesOf && <CycleFiles cycle={filesOf} onClose={closeFiles} />}
-      {publishCycle && <PublishCycleModal cycle={publishCycle} onClose={closePublish} onForecast={showForecast} onDone={(text) => { setMsg(text); load(); }} />}
+      {publishCycle && <PublishCycleModal cycle={publishCycle} onClose={closePublish} onForecast={showForecast} refresh={seen} onDone={(text) => { setMsg(text); load(); }} />}
+      {forecastCycle && (
+        <ForecastView key={`${forecastCycle.id}-${forecastOf}`} cycle={forecastCycle} code={forecastOf} onBack={hideForecast}
+          onChanged={() => { setSeen((n) => n + 1); load(); }}
+          onPublish={() => { setYear(forecastCycle.year); hideForecast(); setPublishing(forecastCycle.id); }} />
+      )}
       {editing && <CycleForm cycle={editing.cycle} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </>
   );

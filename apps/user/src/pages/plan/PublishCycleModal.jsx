@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api, money } from '../../api';
 import { useAuth } from '../../auth';
 import { ask, askText } from '../../dialog';
@@ -7,12 +6,13 @@ import { Badge } from '../../status';
 import { Alerts, Modal, Skeleton } from '../../ui';
 import { ForecastNote, forecastState } from './CycleTasks';
 import People from './People';
+import PlanLink from './PlanLink';
 
 const released = (d) => d.planId && !d.fadDraft;
 const ready = (d) => !released(d) && Boolean(d.forecast) && !d.forecast.problem;
 
 // Chọn Khối, Phòng ban đã đủ forecast rồi trình phát hành. Một người FAD khác duyệt thì mới phát hành.
-export default function PublishCycleModal({ cycle, onClose, onForecast, onDone }) {
+export default function PublishCycleModal({ cycle, onClose, onForecast, onDone, refresh }) {
   const { user } = useAuth();
   const request = cycle.publishRequest;
   const mine = request?.by === user.id;
@@ -26,7 +26,7 @@ export default function PublishCycleModal({ cycle, onClose, onForecast, onDone }
   const load = useCallback(() => {
     api(`/budget-cycles/${cycle.id}/divisions`).then(setList).catch((e) => setError(e.message));
   }, [cycle.id]);
-  useEffect(load, [load]);
+  useEffect(load, [load, refresh]);
   useEffect(() => {
     api(`/budget-cycles/${cycle.id}/people`).then(setPeople).catch((e) => setError(e.message));
   }, [cycle.id, request]);
@@ -134,7 +134,7 @@ export default function PublishCycleModal({ cycle, onClose, onForecast, onDone }
                               <button type="button" className="danger" disabled={busy} data-why="Đang xử lý." onClick={() => void decide(d.code, 'REJECTED')}>Từ chối</button>
                             </>
                           )}
-                          {released(d) && <Link to={`/plans/${d.planId}`}>Mở phiếu</Link>}
+                          {released(d) && <PlanLink to={`/plans/${d.planId}`} back={`/budget-cycles?year=${cycle.year}&do=publish`}>Mở phiếu</PlanLink>}
                         </td>
                       </tr>
                     ))}

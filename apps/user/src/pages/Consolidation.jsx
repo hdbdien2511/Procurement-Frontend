@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
@@ -7,6 +6,7 @@ import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
 import PackagePanel from './plan/PackagePanel';
 import { Kpis } from '../workspace';
 import { ask } from '../dialog';
+import PlanLink from './plan/PlanLink';
 
 export default function Consolidation() {
   const { can } = useAuth();
@@ -49,7 +49,7 @@ export default function Consolidation() {
     { key: 'groupName', label: 'Khối', value: (r) => r.groupName || '' },
     { key: 'division', label: 'Phòng ban' },
     { key: 'status', label: 'Trạng thái', value: (r) => (r.status ? STATUS_LABEL[r.status] : 'Chưa nộp'), render: (r) => (r.status ? <Badge status={r.status} /> : <span className="badge">Chưa nộp</span>) },
-    { key: 'planId', label: 'Phiếu', value: (r) => r.planId || '', render: (r) => (r.planId ? <Link to={`/plans/${r.planId}`}>#{r.planId}</Link> : '-') },
+    { key: 'planId', label: 'Phiếu', value: (r) => r.planId || '', render: (r) => (r.planId ? <PlanLink to={`/plans/${r.planId}`}>#{r.planId}</PlanLink> : '-') },
     { key: 'total', label: 'Tổng dự toán (VND)', num: true, render: (r) => money(r.total) },
   ];
 

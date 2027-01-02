@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
 import { exportPlan, linesForPlan } from '../budgetExport';
@@ -34,6 +34,8 @@ import { ask, askText } from '../dialog';
 
 export default function PlanDetail() {
   const { id } = useParams();
+  // Nơi người dùng vừa đi từ đó, để quay lại đúng chỗ.
+  const back = useLocation().state?.back;
   const { user, can } = useAuth();
   const catalog = useCatalog();
   const nav = useNavigate();
@@ -136,7 +138,7 @@ export default function PlanDetail() {
     <>
       {d.stage && <StageStrip stage={d.stage} />}
       <nav className="crumbs" aria-label="Đường dẫn">
-        <Link to="/plans">Lập và duyệt phiếu</Link><span aria-hidden="true">/</span><span>{`Chi tiết phiếu ${title}`}</span>
+        <Link to={back || '/plans'}>{!back ? 'Lập và duyệt phiếu' : back.startsWith('/budget-cycles') ? 'Quay lại Kỳ ngân sách' : back.startsWith('/consolidation') ? 'Quay lại Tổng hợp ngân sách' : 'Quay lại Tổng quan ngân sách'}</Link><span aria-hidden="true">/</span><span>{`Chi tiết phiếu ${title}`}</span>
       </nav>
       <div className="page-head detail-head">
         <div>
