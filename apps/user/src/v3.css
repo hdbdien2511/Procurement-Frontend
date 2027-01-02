@@ -84,3 +84,14 @@ main .card .track { height: 18px; }
 .flow-table .col-state { width: 9%; }
 .flow-table .col-act { width: 200px; min-width: 200px; }
 .flow-table .actions { margin-top: 0; }
+
+/* Người phụ trách và Khối, Phòng ban là hai cột; chung một ô để mỗi nhóm người thẳng hàng với đơn vị của nhóm. */
+.flow-table { min-width: 1200px; }
+.flow-table .col-step { width: 16%; }
+.flow-table .col-role { width: 12%; }
+.flow-table .col-people, .flow-table .col-unit { width: 14%; }
+.flow-table .col-sla { width: 8%; }
+.flow-table .col-rule { width: 15%; }
+.flow-table > tbody > tr > td.flow-who { background-image: linear-gradient(to right, transparent calc(50% - 1px), var(--border-default) 0, var(--border-default) 50%, transparent 0); }
+.flow-table .flow-group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.flow-table .flow-group > div + div { flex-direction: column; flex-wrap: nowrap; justify-content: center; padding-top: 6px; font-size: 13px; color: var(--text-primary); }
