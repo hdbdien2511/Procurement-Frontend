@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { SCREEN_ABOUT } from './about';
 import { api } from './api';
 import { useAuth } from './auth';
 import { Icon } from './icons';
 import { ROLE_LABEL, STATUS_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
-import { KpiCards, KpiSlot, MyWork, RailSlot, taskKpis } from './workspace';
+import { KpiSlot, MyWork, RailSlot } from './workspace';
 import TopNav from './TopNav';
-import BudgetGuide, { canBudgetGuide } from './pages/BudgetGuide';
+import BudgetGuide from './pages/BudgetGuide';
 import BudgetHome from './pages/BudgetHome';
 import MyAccess from './pages/MyAccess';
 import { COMMIT } from './version';
@@ -234,7 +233,7 @@ export default function App() {
   const isDetail = pathname.startsWith('/review/cases/') || /^\/plans\/./.test(pathname);
   const title = pathname.startsWith('/review/cases/')
     ? 'Chi tiết hồ sơ rà soát'
-    : pathname === '/review/new' ? 'Gửi hồ sơ rà soát' : match?.[1] || 'eProcurement';
+    : pathname === '/review/new' ? 'Gửi hồ sơ rà soát' : match?.[1] || 'Procurement';
 
   // Các màn tự chia cột: không dựng cột KPI và việc được giao chung.
   const ownLayout = isDetail || ['/budget-cycles', '/dashboard', '/quan-tri/workflows'].includes(pathname);
@@ -244,7 +243,7 @@ export default function App() {
   const dashboard = all['Ngân sách']?.filter(([path]) => path === '/dashboard') || [];
   const tabs = [
     ['Tổng quan', [['Tổng quan', dashboard]]],
-    ['Ngân sách (QT-02)', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')]], overview?.[0]],
+    ['Ngân sách', [['Ngân sách', all['Ngân sách']?.filter(([path]) => path !== '/dashboard')]], overview?.[0]],
     ['Chi tiêu', [['Theo dõi chi tiêu', all['Theo dõi chi tiêu']]]],
     ['Nhà cung cấp', [['Nhà cung cấp', all['Nhà cung cấp']]]],
     ['Rà soát hồ sơ', [['Rà soát hồ sơ', all['Rà soát hồ sơ']]]],
@@ -290,11 +289,9 @@ export default function App() {
           <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
         ))}
         <BudgetGuide path={pathname} />
-        {/* Trang ngân sách đã có nút xem hướng dẫn riêng ở trên. */}
-        {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
-        {/* Hai cột: khu làm việc bên trái; thẻ KPI và việc được giao bên phải.
-            Màn chi tiết và màn Kỳ ngân sách tự chia cột nên chỉ có hàng thẻ phía trên. */}
-        <div className={`frame ${ownLayout ? 'solo' : ''}`}>
+        {/* Một cột: thẻ số liệu của màn ở trên, khu làm việc ở dưới. Người không mở được Tổng quan
+            thì danh sách việc được giao nằm ngay trên màn. */}
+        <div className="frame solo">
         <div className="page" key={pathname}>
           <KpiSlot.Provider value={kpiSlot}>
           <RailSlot.Provider value={railSlot}>
@@ -312,8 +309,7 @@ export default function App() {
         </div>
         <aside className="frame-rail">
           <div className="kpi-slot" ref={setKpiSlot} />
-          {!ownLayout && myTasks && <div className="kpi-default"><KpiCards items={taskKpis(myTasks)} /></div>}
-          {!ownLayout && <MyWork tasks={myTasks} />}
+          {!ownLayout && !dashboard.length && <MyWork tasks={myTasks} />}
           <div ref={setRailSlot} />
         </aside>
         </div>

@@ -59,7 +59,7 @@ export default function LoginStatic() {
       <div className="ls-side">
         <form className="ls-card" onSubmit={submit}>
           <img src={logo} alt="HSC" />
-          <h2>Đăng nhập eProcurement</h2>
+          <h2>Đăng nhập Procurement</h2>
           <p className="lead">Dùng tài khoản được cấp cho bạn tại HSC.</p>
           <label>
             Tên đăng nhập

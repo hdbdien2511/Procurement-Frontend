@@ -86,9 +86,9 @@ export default function TopNav({ screens, tabs, active, crumb, todo, news, onRea
 
   return (
     <header className="topbar" ref={ref}>
-      <Link className="brand" to="/" aria-label="HSC eProcurement">
+      <Link className="brand" to="/" aria-label="HSC Procurement">
         <img src={logo} alt="HSC" />
-        <span>eProcurement</span>
+        <span>Procurement</span>
       </Link>
       <span className="bar-crumbs">{crumb}</span>
 

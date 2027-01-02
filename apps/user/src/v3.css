@@ -1,0 +1,71 @@
+/* Giao diện theo hình dựng v3.0 (docs/06-design/hinh-dung-v3). Nạp sau styles.css nên thắng quy tắc cũ. */
+
+/* Chữ Aptos Narrow hẹp: phóng theo chiều cao chữ thường để đọc được, không phải sửa từng cỡ chữ. */
+body { font-size: 14px; font-size-adjust: .56; }
+button, input, select, textarea { font-size-adjust: inherit; }
+
+/* Thanh trên */
+.topbar { height: 58px; gap: 8px; padding: 0 28px; }
+.brand { gap: 10px; margin-right: 14px; font-size: 17px; }
+.brand img { height: 24px; padding: 0; border: 0; border-radius: 0; background: none; }
+:root[data-theme='dark'] .brand img { padding: 3px 6px; border-radius: 6px; background: var(--text-inverse); }
+.top-tab, button.top-tab, button.top-tab:hover:not(:disabled), button.top-tab:active:not(:disabled) { font-size: 14px; }
+.avatar { width: 34px; height: 34px; background: var(--brand); color: var(--text-inverse); }
+
+/* Khung trang */
+main { padding: 20px 28px 28px; }
+main:has(.stagebar) { padding-top: 0; }
+.stagebar { margin: 0 -28px 16px; padding: 8px 28px; }
+.page-head { margin-bottom: 20px; gap: 14px; }
+.page-head h2 { font-size: 22px; font-weight: 700; }
+.card { border-radius: 12px; }
+.card:not(.table-card):not(.kpi):not(.narrow):not(.action-bar) > h3:first-child, .card > .docbox-head:first-child { margin: 0 0 12px; padding: 0; border-bottom: 0; }
+.card > h3:first-child, .card > .docbox-head h3, .my-work h3, .title-row h3 { font-size: 14px; font-weight: 700; text-transform: none; }
+.badge { padding: 2px 11px; border: 0; border-radius: var(--radius-pill); }
+
+/* Thẻ số liệu */
+.kpi-row { gap: 16px; margin-bottom: 16px; }
+.card.kpi { position: relative; min-height: 104px; }
+.card.kpi h2, .kpi-row h2 { margin: 4px 0; font-size: 24px; }
+.kpi-meter { position: absolute; right: 16px; bottom: 19px; width: 90px; height: 6px; border: 0; border-radius: 3px; overflow: hidden; appearance: none; background: var(--chart-remaining); }
+.kpi-meter::-webkit-progress-bar { background: var(--chart-remaining); }
+.kpi-meter::-webkit-progress-value { background: var(--accent-primary); }
+.kpi-meter::-moz-progress-bar { background: var(--accent-primary); }
+
+/* Tổng quan */
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.title-row h3, .title-row .keys { margin: 0; }
+main .card .bar-row { grid-template-columns: 158px minmax(0, 1fr) 70px 44px; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border-default); }
+main .card .bar-row > span:first-child { overflow-wrap: anywhere; }
+.bar-amount { text-align: right; white-space: nowrap; }
+main .card .track { height: 18px; }
+.card-note { margin: 10px 0 0; font-size: 12px; color: var(--text-secondary); }
+.queue-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-default); }
+.queue-row > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.queue-row b { display: block; font-weight: 600; }
+.queue-row small { color: var(--text-secondary); }
+.queue-row .btn-link { flex: none; height: 30px; padding: 0 12px; }
+
+/* Thanh các bước: mũi tên xám, bước đã xong có dấu xanh, bước hiện tại khối xanh đậm. */
+.cycle-flow, .stagebar .chevrons, .detail > .flowbar { padding: 8px; border: 1px solid var(--border-default); border-radius: 12px; background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.cycle-flow .chevrons, .stagebar .chevrons, .detail > .flowbar .wf-steps { flex-wrap: wrap; align-items: stretch; gap: 4px 2px; }
+.cycle-flow .chevrons li, .stagebar .chevrons li, .detail > .flowbar .wf-steps li,
+.cycle-flow .chevrons li.is-current, .stagebar .chevrons li.is-current, .detail > .flowbar .wf-steps li.is-current { position: relative; isolation: isolate; flex: 1 1 170px; justify-content: center; gap: 8px; min-height: 42px; margin: 0; padding: 4px 22px; clip-path: none; background: none; border-radius: 0; box-shadow: none; color: var(--text-secondary); text-align: left; }
+.cycle-flow .chevrons li::before, .stagebar .chevrons li::before, .detail > .flowbar .wf-steps li::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--gray-bg); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); }
+.cycle-flow .chevrons li:first-child::before, .stagebar .chevrons li:first-child::before, .detail > .flowbar .wf-steps li:first-child::before { border-radius: 8px 0 0 8px; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); }
+.cycle-flow .chevrons li:last-child::before, .stagebar .chevrons li:last-child::before, .detail > .flowbar .wf-steps li:last-child::before { border-radius: 0 8px 8px 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%); }
+.cycle-flow .chevrons li:not(:last-child)::after, .detail > .flowbar .wf-steps li:not(:last-child)::after { content: none; }
+.cycle-flow .chevrons li > div, .stagebar .chevrons li > div, .detail > .flowbar .wf-steps li > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; }
+.cycle-flow .chevrons li small, .stagebar .chevrons li small, .detail > .flowbar .wf-steps li small { font-size: 12px; font-weight: 400; color: inherit; }
+.cycle-flow li a { color: inherit; font-weight: 600; }
+.stagebar .chevrons li > b, .detail > .flowbar .wf-steps li > b { display: block; order: 0; width: auto; height: auto; border: 0; background: none; color: inherit; font-size: 13px; }
+.stagebar .chevrons li:not(.is-done) > b::after, .detail > .flowbar .wf-steps li:not(.is-done) > b::after { content: '.'; }
+.cycle-flow .chevrons li.is-done > b, .stagebar .chevrons li.is-done > b, .detail > .flowbar .wf-steps li.is-done > b { display: grid; place-items: center; order: 0; width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--solid-ok); color: var(--text-inverse); font-size: 13px; }
+.cycle-flow .chevrons li.is-done > b svg { width: 14px; height: 14px; }
+.cycle-flow .chevrons li.is-done, .stagebar .chevrons li.is-done, .detail > .flowbar .wf-steps li.is-done { color: var(--text-primary); }
+.cycle-flow .chevrons li.is-done > div::after, .stagebar .chevrons li.is-done > div::after, .detail > .flowbar .wf-steps li.is-done > div::after { content: ''; width: 5px; height: 9px; margin: -3px 0 0 2px; border: solid var(--solid-ok); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cycle-flow .chevrons li.is-current, .stagebar .chevrons li.is-current, .detail > .flowbar .wf-steps li.is-current { color: var(--text-inverse); filter: drop-shadow(0 4px 8px var(--focus-ring)) drop-shadow(0 2px 4px var(--focus-ring)); }
+.cycle-flow .chevrons li.is-current::before, .stagebar .chevrons li.is-current::before, .detail > .flowbar .wf-steps li.is-current::before { background: var(--accent-primary); }
+.detail > .flowbar .wf-steps li.is-current.is-late::before { background: var(--solid-bad); }
+.detail > .flowbar .wf-steps li.is-returned, .detail > .flowbar .wf-steps li.is-rejected { background: none; color: var(--bad-ink); }
+.detail > .flowbar .wf-steps li.is-returned::before, .detail > .flowbar .wf-steps li.is-rejected::before { background: var(--bad-bg); }

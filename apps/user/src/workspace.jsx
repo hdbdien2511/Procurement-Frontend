@@ -33,6 +33,7 @@ export function KpiCards({ items }) {
             <small>{k.label}</small>
             <h2 className={k.bad ? 'bad' : ''}>{k.value}</h2>
             {k.note && <small>{k.note}</small>}
+            {k.meter !== undefined && <progress className="kpi-meter" max="100" value={Math.max(0, Math.min(k.meter, 100))} aria-hidden="true" />}
           </Tag>
         );
       })}

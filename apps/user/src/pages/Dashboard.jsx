@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import { Icon } from '../icons';
 import { CycleBadge } from '../status';
 import { Modal, Skeleton } from '../ui';
-import { Kpis, MyWork, compact } from '../workspace';
+import { Kpis, compact } from '../workspace';
 
 // Ngưỡng cảnh báo tạm, chờ FAD xác nhận.
 const WARN_PERCENT = 90;
@@ -78,11 +78,35 @@ function Bars({ items, onPick }) {
                 <i className="reserved" style={{ width: `${(g.reserved / max) * 100}%` }} />
               </div>
             </div>
+            <span className="bar-amount">{compact(g.budget)}</span>
             <small className={used >= WARN_PERCENT ? 'neg' : 'muted'}>{used >= WARN_PERCENT && <Icon name="alert" size={16} />}{used}%</small>
           </div>
         );
       })}
-      <div className="keys"><i className="actual" />Thực chi<i className="reserved" />Tạm giữ<i className="remaining" />Dự toán</div>
+    </div>
+  );
+}
+
+const Keys = () => <div className="keys"><i className="actual" />Thực chi<i className="reserved" />Tạm giữ<i className="remaining" />Dự toán</div>;
+
+// Việc đang chờ người dùng: mỗi dòng một nút mở đúng hồ sơ.
+function Queue({ tasks }) {
+  const [all, setAll] = useState(false);
+  if (!tasks) return null;
+  return (
+    <div className="card">
+      <div className="title-row"><h3>Việc được giao cho bạn</h3><span className="count">{tasks.length}</span></div>
+      {!tasks.length && <p className="muted">Không có việc đang chờ bạn.</p>}
+      {(all ? tasks : tasks.slice(0, 5)).map((t) => {
+        const step = t.steps?.find((s) => s.state === 'current');
+        return (
+          <div className="queue-row" key={t.key}>
+            <div><b>{t.title}</b><small>{step ? `${t.type} · ${step.name}` : t.type}</small></div>
+            <Link className="btn-link" to={t.to}>Xử lý</Link>
+          </div>
+        );
+      })}
+      {tasks.length > 5 && <button type="button" className="link-btn" onClick={() => setAll(!all)}>{all ? 'Thu bớt danh sách' : `Xem tất cả ${tasks.length} việc`}</button>}
     </div>
   );
 }
@@ -178,28 +202,32 @@ export default function Dashboard({ tasks }) {
           {can('budget_plan.import') && <Link className="btn-link" to="/import"><Icon name="upload" size={16} />Import Excel</Link>}
         </div>
       </div>
-      {rows.length > 0 && <Kpis items={cards.map(([label, value, bad, note]) => ({ label, value: compact(value), note, bad, title: `${money(value)} VND` }))} />}
+      {rows.length > 0 && <Kpis items={cards.map(([label, value, bad, note], i) => ({ label, value: compact(value), note, bad, title: `${money(value)} VND`, meter: i ? percent(value, total.budget) : undefined }))} />}
 
       <div className="overview-grid">
         <div>
           {!rows.length && <StartSteps year={cycle?.year || cycles[0]?.year} />}
           {rows.length > 0 && (
             <>
-              <div className="card"><h3>Tiến độ theo Khối</h3><Bars items={groupBy(rows, 'group')} onPick={setPicked} /></div>
+              <div className="card">
+                <div className="title-row"><h3>Tiến độ theo Khối</h3><Keys /></div>
+                <Bars items={groupBy(rows, 'group')} onPick={setPicked} />
+                <p className="card-note">Bấm tên Khối để xem chi tiết L8_Code.</p>
+              </div>
               <div className="card"><h3>Chi tiết theo Phòng ban (VND)</h3><AmountTable head="Phòng ban" items={groupBy(rows, 'division')} /></div>
             </>
           )}
         </div>
         <div>
-          <MyWork tasks={tasks} />
+          <Queue tasks={tasks} />
           {rows.length > 0 && <div className="card"><h3>Cơ cấu sử dụng</h3><Donut total={total} /></div>}
         </div>
       </div>
 
       {rows.length > 0 && (
         <div className="grid-2">
-          <div className="card"><h3>Theo BAU / NEW</h3><Bars items={groupBy(rows, 'expenseType')} /></div>
-          <div className="card"><h3>Theo dự án (L10)</h3><Bars items={groupBy(rows, 'project')} /></div>
+          <div className="card"><div className="title-row"><h3>Theo BAU / NEW</h3><Keys /></div><Bars items={groupBy(rows, 'expenseType')} /></div>
+          <div className="card"><div className="title-row"><h3>Theo dự án (L10)</h3><Keys /></div><Bars items={groupBy(rows, 'project')} /></div>
         </div>
       )}
 

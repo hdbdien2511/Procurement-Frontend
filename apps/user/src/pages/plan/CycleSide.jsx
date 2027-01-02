@@ -13,9 +13,9 @@ const released = (d) => d.planId && !d.fadDraft;
 const SUBMITTED = (d) => released(d) && !['DRAFT', 'RETURNED'].includes(d.status);
 
 const STEPS = [
-  ['Lập phiếu', '/plans'],
-  ['Rà soát & duyệt', '/plans'],
-  ['Tổng hợp & Áp dụng', '/consolidation'],
+  ['Lập phiếu', '/plans', 'Đơn vị đề xuất'],
+  ['Rà soát & duyệt', '/plans', 'Khối, FAD'],
+  ['Tổng hợp & áp dụng', '/consolidation'],
   ['Số dư ngân sách', '/control'],
   ['Điều chỉnh khi cần', '/adjustments'],
 ];
@@ -29,12 +29,12 @@ export function CycleFlow({ divisions }) {
   return (
     <nav className="card cycle-flow" aria-label="Các bước của kỳ ngân sách">
       <ol className="chevrons">
-        {STEPS.map(([name, to], i) => {
+        {STEPS.map(([name, to, who], i) => {
           const state = i < at ? 'done' : i === at ? 'current' : 'todo';
           return (
             <li key={name} className={`is-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
               <b aria-hidden="true">{state === 'done' ? <Icon name="check" size={14} /> : i + 1}</b>
-              <div><Link to={to}><em>{`${i + 1}. `}</em><span>{name}</span></Link></div>
+              <div><Link to={to}><em>{`${i + 1}. `}</em><span>{name}</span></Link>{who && <small>{`(${who})`}</small>}</div>
             </li>
           );
         })}

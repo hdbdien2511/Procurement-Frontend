@@ -54,7 +54,7 @@ export default function Login() {
       <main className="login-side">
         <form className="login-form" onSubmit={submit}>
           <img src={logo} alt="HSC" />
-          <h2>Đăng nhập eProcurement</h2>
+          <h2>Đăng nhập Procurement</h2>
           <p className="lead">Dùng tài khoản được cấp cho bạn tại HSC.</p>
           <label>
             Tên đăng nhập
