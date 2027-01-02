@@ -60,13 +60,20 @@ export default function Catalog() {
     if (await ask(`Xóa mã ${row.code}?`)) void run(() => api(`${base}/${row.code}`, { method: 'DELETE' }), 'Đã xóa.');
   };
 
+  // Khối suy ra từ đơn vị được giao: giao cho Phòng ban thì lấy Khối của Phòng ban đó.
+  const blockName = (r) => {
+    if (r.ownerGroup) return r.ownerGroup;
+    if (!r.ownerDivision) return 'Dùng chung';
+    return data?.divisions?.find((d) => d.code === r.ownerDivision)?.groupName || 'Chưa gán Khối';
+  };
+
   const columns = [
     { key: 'code', label: 'Mã' },
     { key: 'name', label: `Tên ${title.toLowerCase()}` },
     ...(isCost ? [
+      { key: 'ownerBlock', label: 'Khối quản lý ngân sách', value: blockName },
       { key: 'owner', label: 'Đơn vị quản lý', value: ownerName },
       { key: 'expenseType', label: 'BAU/NEW' },
-      { key: 'consultGroup', label: 'Nhóm thẩm định chuyên môn', value: (r) => data?.consultGroups?.find((g) => g.code === r.consultGroup)?.name || '' },
     ] : []),
     ...(isMoney ? [{ key: 'rate', label: 'Tỷ giá quy đổi VND', num: true, render: (r) => Number(r.rate).toLocaleString('vi-VN') }] : []),
     {

@@ -3575,4 +3575,5 @@ export default {
   "Không có mã nào khớp.": "No matching code.",
   "{0} - Đang thuộc {1}": "{0} - Owned by {1}",
   "Mã chi phí của Phòng ban được giao tại Cấu hình, Danh mục, Mã chi phí.": "Department cost codes are assigned under Settings, Catalog, Cost codes.",
+  "Khối quản lý ngân sách": "Budget owning block",
 };
