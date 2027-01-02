@@ -12,7 +12,7 @@ export function useUnit() {
   const value = useSyncExternalStore(subscribe, read);
   const [size, name, digits] = UNITS.find((u) => u[0] === value) || UNITS[0];
   const show = (n) => (size === '1' ? money(n) : (Number(n || 0) / Number(size)).toLocaleString('vi-VN', { maximumFractionDigits: digits }));
-  return { show, name };
+  return { show, name, size: Number(size) };
 }
 
 export function UnitSwitch() {

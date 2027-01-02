@@ -40,3 +40,27 @@ export function buildActuals(rows, year) {
     };
   });
 }
+
+// Tệp ngân sách năm trước: ngân sách gốc, điều chỉnh và thực chi năm liền trước đó.
+export const REFERENCE_HEADERS = ['Department', 'L8_Code', 'Original_Budget', 'Adjustment', 'Prior_Actual'];
+
+export function buildReference(rows) {
+  const data = rows.map((cells, i) => ({ cells, row: i + 1 })).filter((r) => r.cells.some((c) => String(c ?? '').trim() !== ''));
+  if (data.length < 2) throw new Error('Cần dòng tiêu đề và ít nhất một dòng dữ liệu.');
+  const headers = data[0].cells.map(key);
+  const at = REFERENCE_HEADERS.map((h) => headers.indexOf(key(h)));
+  const lacking = REFERENCE_HEADERS.filter((_, i) => at[i] < 0);
+  if (lacking.length) throw new Error(`Thiếu cột: ${lacking.join(', ')}.`);
+  const value = (v) => (String(v).trim() === '' ? 0 : signedAmount(v));
+  return data.slice(1).map(({ cells, row }) => {
+    const [division, costCode, original, adjustment, priorActual] = at.map((i) => cells[i] ?? '');
+    return {
+      row,
+      division: String(division).trim().toUpperCase(),
+      costCode: String(costCode).trim().toUpperCase(),
+      original: value(original),
+      adjustment: value(adjustment),
+      priorActual: value(priorActual),
+    };
+  });
+}

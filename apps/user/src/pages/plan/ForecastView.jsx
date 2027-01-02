@@ -5,6 +5,7 @@ import { ask, askText } from '../../dialog';
 import { Icon } from '../../icons';
 import { dateTime, saveFile } from '../../review';
 import { Alerts, Modal, Skeleton } from '../../ui';
+import ForecastSheet, { keyOf } from './ForecastSheet';
 import PlanLink from './PlanLink';
 import { UnitSwitch, useUnit } from './unit';
 import './forecast.css';
@@ -25,7 +26,6 @@ const quarters = (amount) => {
   const each = Math.floor(amount / 12);
   return [each * 3, each * 3, each * 3, amount - each * 9];
 };
-const keyOf = (l) => `${l.costCode}|${l.expenseType}`;
 
 // Mở đè lên màn đang đứng: đóng lại là về đúng chỗ cũ.
 export default function ForecastView({ cycle, code, onBack, onPublish, onChanged }) {
@@ -87,11 +87,13 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
         groupRates: Object.fromEntries(Object.entries(form.settings.groupRates).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])),
         months: Number(form.settings.months),
         spreadPct: Number(form.settings.spreadPct) || 0,
+        outlookRatePct: numberOrNull(form.settings.outlookRatePct),
+        required: form.settings.required,
       },
       lines: form.lines.map((l) => ({
         costCode: l.costCode, expenseType: l.expenseType, method: l.method || null, months: l.months || null,
         ratePct: numberOrNull(l.ratePct), manualEstimate: numberOrNull(l.manualEstimate), override: numberOrNull(l.override),
-        note: l.note || null, comment: l.comment || null, excluded: Boolean(l.excluded),
+        note: l.note || null, comment: l.comment || null, excluded: Boolean(l.excluded), sheet: l.sheet || {},
       })),
     },
   }), 'Đã lưu và tính lại.');
@@ -120,7 +122,7 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
     if (!found) return;
     const expenseType = found.expenseType || 'BAU';
     const line = {
-      costCode: found.code, expenseType, name: found.name, group: found.code.split(/[_.]/)[0], actuals: Array(12).fill(0),
+      costCode: found.code, expenseType, name: found.name, mainItem: found.mainItem, sheet: {}, group: found.code.split(/[_.]/)[0], actuals: Array(12).fill(0),
       method: null, months: null, ratePct: null, manualEstimate: null, override: null, note: '', comment: '', excluded: false,
       toDate: 0, estimate: 0, amount: 0, warnings: ['NO_ACTUAL'], added: true,
     };
@@ -141,9 +143,45 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
   const amount = sum('amount');
   const missing = data.lines.filter((l) => l.needsNote && !l.note?.trim()).length;
   const groups = [...new Set(live.map((l) => l.group))].sort();
+  const incomplete = data.lines.filter((l) => l.missing?.length).length;
+  const toggle = (field, on) => setSetting({ required: on ? [...form.settings.required, field] : form.settings.required.filter((x) => x !== field) });
   const free = data.codes.filter((c) => !live.some((l) => l.costCode === c.code));
   const canAdd = editable && (data.header || data.lastMonth === 0);
   const blocked = busy ? 'Đang xử lý.' : !dirty ? 'Chưa có thay đổi.' : '';
+
+  const detail = (l) => {
+    const key = keyOf(l);
+    const method = l.method || l.usedMethod || 'AVERAGE';
+    return (
+      <>
+        {l.warnings?.map((w) => <small key={w} className="forecast-warn"><Icon name="alert" size={16} /> {WARNINGS[w]}</small>)}
+        <div className="sheet-method">
+          {!full && (
+            <label>Cách ước<select value={method} disabled={!editable} onChange={(e) => setLine(key, { method: e.target.value })}>
+              {METHODS.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+            </select></label>
+          )}
+          {!full && method === 'AVERAGE' && (
+            <label>Số tháng bình quân<select value={l.months || ''} disabled={!editable} onChange={(e) => setLine(key, { months: numberOrNull(e.target.value) })}>
+              <option value="">{`Theo chung (${form.settings.months} tháng)`}</option>
+              {[1, 2, 3].map((n) => <option key={n} value={n}>{`${n} tháng gần nhất`}</option>)}
+            </select></label>
+          )}
+          <label>Tỷ lệ tăng giá của dòng<input type="number" step="0.5" placeholder={`${blank(l.usedRate)}`} value={blank(l.ratePct)} disabled={!editable} onChange={(e) => setLine(key, { ratePct: e.target.value })} /></label>
+          {!l.added && <small className={l.needsNote ? 'forecast-warn' : ''}>{`${signed(l.changePct)} so với ${base}`}</small>}
+        </div>
+        <small>{l.editedBy ? `Sửa bởi ${l.editedBy}, ${dateTime(l.editedAt)}` : l.added ? 'Mã mới thêm, chưa lưu' : 'Hệ thống tự tính'}</small>
+        <b>{`Thực chi ${data.year - 1} theo tháng`}</b>
+        <div className="forecast-months">
+          {l.actuals.map((n, i) => <span key={i}><small>{`T${i + 1}`}</small>{i < data.lastMonth ? unit.show(n) : '-'}</span>)}
+        </div>
+        <b>{`Forecast ${data.year} theo quý (chia đều 12 tháng)`}</b>
+        <div className="forecast-months">
+          {quarters(l.amount).map((n, i) => <span key={i}><small>{`Q${i + 1}`}</small>{unit.show(n)}</span>)}
+        </div>
+      </>
+    );
+  };
 
   return (
     <Modal title={`Forecast ${data.year} - ${data.division}`} wide onClose={() => void leave()}>
@@ -167,13 +205,14 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
         </div>
       </div>
       <Alerts error={error} msg={msg} />
+      {incomplete > 0 && <div className="alert warn">{`Còn ${incomplete} mã chưa điền đủ ô bắt buộc (viền đỏ). Điền đủ mới trình duyệt phát hành được.`}</div>}
       {data.block && <div className="alert warn">{data.block}{data.released && data.planId && <> <PlanLink to={`/plans/${data.planId}`}>Mở phiếu</PlanLink></>}</div>}
       {data.header?.decision && <div className="alert error">{`${data.header.decision === 'RETURNED' ? 'Đã trả lại' : 'Đã từ chối'} bởi ${data.header.decidedBy}: ${data.header.decisionReason}`}</div>}
       {data.stale && <div className="alert warn">Có thực chi mới hoặc cách tính chung đã đổi. Số đang hiện chưa cập nhật, bấm Tính lại từ thực chi.</div>}
       {dirty && <div className="alert warn">Có thay đổi chưa lưu. Bấm Lưu và tính lại để cập nhật số.</div>}
       {data.lastMonth === 0 && <div className="alert warn">{`${data.division} chưa có thực chi năm ${data.year - 1}. Thêm mã rồi nhập số forecast và giải trình.`}</div>}
 
-      <div className="forecast-unit"><UnitSwitch /><span className="muted">{`Số đang hiện theo ${unit.name}. Ô nhập số vẫn nhập bằng VND.`}</span></div>
+      <div className="forecast-unit"><UnitSwitch /><span className="muted">{`Bảng và ô nhập đang theo ${unit.name}.`}</span></div>
 
       <div className="forecast-kpis">
         <div className="card"><small>{full ? `Thực chi ${data.year - 1}, đủ 12 tháng` : `Thực chi ${data.year - 1}, mới có ${data.lastMonth} tháng`}</small><b title={money(toDate)}>{unit.show(toDate)}</b></div>
@@ -189,88 +228,28 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
           <label>Tăng giá chung (%)<input type="number" step="0.5" value={form.settings.ratePct} disabled={!editable} onChange={(e) => setSetting({ ratePct: e.target.value })} /></label>
           {!full && <label>Bình quân mấy tháng gần nhất<select value={form.settings.months} disabled={!editable} onChange={(e) => setSetting({ months: Number(e.target.value) })}>{[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
           {!full && <label>Cảnh báo khi tháng chênh quá (%)<input type="number" min="0" value={form.settings.spreadPct} disabled={!editable} onChange={(e) => setSetting({ spreadPct: e.target.value })} /></label>}
+          <label>Tăng mỗi năm của định hướng (%)<input type="number" step="0.5" placeholder={`${form.settings.ratePct}`} value={blank(form.settings.outlookRatePct)} disabled={!editable} onChange={(e) => setSetting({ outlookRatePct: e.target.value })} /></label>
           <label>{`Cost Center của ${data.division}`}<select value={form.costCenter} disabled={!editable} onChange={(e) => change({ costCenter: e.target.value })}>{data.costCenters.map((c) => <option key={c}>{c}</option>)}</select></label>
           {groups.map((g) => (
             <label key={g}>{`Tăng giá nhóm ${g} (%)`}<input type="number" step="0.5" placeholder={`${form.settings.ratePct}`} disabled={!editable}
               value={blank(form.settings.groupRates[g])} onChange={(e) => setSetting({ groupRates: { ...form.settings.groupRates, [g]: e.target.value } })} /></label>
           ))}
         </div>
+        <div className="forecast-add">
+          <span className="muted">Bắt buộc điền trước khi trình:</span>
+          {[['basis', 'Cơ sở ước tính'], ['factors', 'Yếu tố cấu thành (FAD)'], ['khoiAmount', 'Ngân sách Khối'], ['khoiFactors', 'Yếu tố cấu thành (Khối)']].map(([field, name]) => (
+            <label key={field}><input type="checkbox" checked={form.settings.required.includes(field)} disabled={!editable} onChange={(e) => toggle(field, e.target.checked)} /> {name}</label>
+          ))}
+        </div>
         <p className="muted">{`Tỷ lệ của từng dòng được ưu tiên, sau đó đến nhóm mã, rồi tỷ lệ chung. Khoản trả một lần không tự cộng tăng giá. Tăng quá ${data.variancePct}% hoặc mã mới phải giải trình.`}</p>
       </section>
 
       <section className="card">
-        <h3>Chi tiết theo mã chi phí</h3>
+        <h3>Bảng lập ngân sách</h3>
         {!live.length && <p className="muted">{data.lastMonth > 0 ? 'Chưa có dòng nào. Bấm Tính forecast từ thực chi.' : 'Chưa có dòng nào. Thêm mã bên dưới.'}</p>}
         {live.length > 0 && (
-          <div className="table-scroll">
-            <table className="forecast-table">
-              <thead>
-                <tr>
-                  <th>Mã chi phí</th><th>{full ? `Thực chi ${data.year - 1}` : `Ước cả năm ${data.year - 1}`}</th><th>Tăng giá %</th><th>{`Forecast ${data.year}`}</th><th>Giải trình và góp ý</th><th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {live.map((l) => {
-                  const key = keyOf(l);
-                  const method = l.method || l.usedMethod || 'AVERAGE';
-                  return (
-                    <Fragment key={key}>
-                      <tr>
-                        <td>
-                          <b>{l.costCode}</b> <span className="badge DRAFT">{l.expenseType}</span>
-                          {l.name && <small>{l.name}</small>}
-                          {l.warnings?.map((w) => <small key={w} className="forecast-warn"><Icon name="alert" size={16} /> {WARNINGS[w]}</small>)}
-                          <small>{l.editedBy ? `Sửa bởi ${l.editedBy}, ${dateTime(l.editedAt)}` : l.added ? 'Mã mới thêm, chưa lưu' : 'Hệ thống tự tính'}</small>
-                        </td>
-                        <td>
-                          <strong className="forecast-num">{unit.show(l.estimate)}</strong>
-                          {!full && <small>{`Đã chi ${unit.show(l.toDate)}`}</small>}
-                          {(!full || l.method === 'MANUAL') && <select aria-label="Cách ước" value={method} disabled={!editable} onChange={(e) => setLine(key, { method: e.target.value })}>
-                            {METHODS.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
-                          </select>}
-                          {!full && method === 'AVERAGE' && (
-                            <select aria-label="Số tháng bình quân" value={l.months || ''} disabled={!editable} onChange={(e) => setLine(key, { months: numberOrNull(e.target.value) })}>
-                              <option value="">{`Theo chung (${form.settings.months} tháng)`}</option>
-                              {[1, 2, 3].map((n) => <option key={n} value={n}>{`${n} tháng gần nhất`}</option>)}
-                            </select>
-                          )}
-                          {method === 'MANUAL' && <input type="number" min="0" aria-label="Ước cả năm nhập tay" value={blank(l.manualEstimate)} disabled={!editable} onChange={(e) => setLine(key, { manualEstimate: e.target.value })} />}
-                        </td>
-                        <td><input type="number" step="0.5" aria-label="Tỷ lệ tăng giá của dòng" placeholder={`${blank(l.usedRate)}`} value={blank(l.ratePct)} disabled={!editable} onChange={(e) => setLine(key, { ratePct: e.target.value })} /></td>
-                        <td>
-                          <strong className="forecast-num">{unit.show(l.amount)}</strong>
-                          {!l.added && <small className={l.needsNote ? 'forecast-warn' : ''}>{`${signed(l.changePct)} so với ${base}`}</small>}
-                          <input type="number" min="0" aria-label="Nhập số forecast" placeholder="Nhập số khác số tự tính" value={blank(l.override)} disabled={!editable} onChange={(e) => setLine(key, { override: e.target.value })} />
-                        </td>
-                        <td>
-                          <textarea rows={2} maxLength={2000} aria-label="Giải trình" placeholder={l.needsNote ? 'Bắt buộc: vì sao tăng hoặc mã mới' : 'Giải trình'} className={l.needsNote && !l.note?.trim() ? 'forecast-missing' : ''} value={l.note || ''} disabled={!editable} onChange={(e) => setLine(key, { note: e.target.value })} />
-                          <input maxLength={2000} aria-label="Góp ý" placeholder="Góp ý giữa người lập và người duyệt" value={l.comment || ''} disabled={!editable} onChange={(e) => setLine(key, { comment: e.target.value })} />
-                        </td>
-                        <td className="row-actions">
-                          <button type="button" className="outline" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>{open === key ? 'Ẩn tháng' : 'Xem tháng'}</button>
-                          {editable && <button type="button" className="danger" onClick={() => remove(l)} aria-label="Xóa dòng" title="Xóa dòng"><Icon name="trash" size={16} /></button>}
-                        </td>
-                      </tr>
-                      {open === key && (
-                        <tr>
-                          <td colSpan={6}>
-                            <b>{`Thực chi ${data.year - 1} theo tháng`}</b>
-                            <div className="forecast-months">
-                              {l.actuals.map((n, i) => <span key={i}><small>{`T${i + 1}`}</small>{i < data.lastMonth ? unit.show(n) : '-'}</span>)}
-                            </div>
-                            <b>{`Forecast ${data.year} theo quý (chia đều 12 tháng)`}</b>
-                            <div className="forecast-months">
-                              {quarters(l.amount).map((n, i) => <span key={i}><small>{`Q${i + 1}`}</small>{unit.show(n)}</span>)}
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ForecastSheet lines={live} year={data.year} lastMonth={data.lastMonth} editable={editable} required={form.settings.required}
+            unit={unit} open={open} onOpen={setOpen} onLine={setLine} onRemove={remove} detail={detail} />
         )}
         {canAdd && (
           <div className="forecast-add">

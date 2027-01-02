@@ -6,16 +6,6 @@
 .forecast-kpis b { font-size: 24px; font-variant-numeric: tabular-nums; }
 .forecast-kpis b.bad { color: var(--bad-ink); }
 .forecast-settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; align-items: end; }
-.forecast-table td { vertical-align: top; }
-.forecast-table td small { display: block; color: var(--text-secondary); }
-.forecast-table td small.forecast-warn { color: var(--warn-ink); }
-.forecast-table input, .forecast-table select, .forecast-table textarea { width: 100%; margin-top: 4px; }
-.forecast-table th:nth-child(1) { width: 25%; }
-.forecast-table th:nth-child(2) { width: 18%; }
-.forecast-table th:nth-child(3) { width: 9%; }
-.forecast-table th:nth-child(4) { width: 18%; }
-.forecast-table textarea.forecast-missing { border-color: var(--bad-ink); }
-.forecast-num { display: block; font-variant-numeric: tabular-nums; }
 .forecast-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; font-variant-numeric: tabular-nums; }
 .forecast-months small { display: block; color: var(--text-secondary); }
 .forecast-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
@@ -28,3 +18,24 @@
 .modal-body .forecast .table-scroll { max-height: none; }
 
 .forecast-unit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+
+/* Bảng lập ngân sách kiểu Excel: cuộn ngang, giữ cố định cột tên và hàng tiêu đề. */
+.sheet-scroll { overflow: auto; max-height: 62vh; border: 1px solid var(--border-default); border-radius: 8px; }
+.sheet { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+.sheet th, .sheet td { border-right: 1px solid var(--border-default); border-bottom: 1px solid var(--border-default); padding: 6px 8px; vertical-align: top; min-width: 104px; }
+.sheet thead th { position: sticky; top: 0; z-index: 3; background: var(--bg-surface-subtle); text-align: center; height: 36px; white-space: nowrap; }
+.sheet thead tr:nth-child(2) th { top: 36px; }
+.sheet .sheet-no { min-width: 48px; width: 48px; position: sticky; left: 0; background: var(--bg-surface); z-index: 2; }
+.sheet .sheet-name { min-width: 260px; max-width: 260px; position: sticky; left: 48px; background: var(--bg-surface); z-index: 2; white-space: normal; }
+.sheet thead .sheet-no, .sheet thead .sheet-name { z-index: 4; background: var(--bg-surface-subtle); top: 0; }
+.sheet .sheet-text { min-width: 220px; }
+.sheet .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sheet input.sheet-num { width: 120px; text-align: right; font-variant-numeric: tabular-nums; }
+.sheet textarea { width: 220px; }
+.sheet small { display: block; color: var(--text-secondary); }
+.sheet small.forecast-warn { color: var(--warn-ink); }
+.sheet-actions { display: flex; gap: 4px; margin-top: 4px; }
+.sheet .sheet-group td { background: var(--bg-surface-subtle); font-weight: 600; }
+.sheet .forecast-missing { border-color: var(--bad-ink); }
+.sheet-detail div { position: sticky; left: 8px; width: min(900px, 80vw); }
+.sheet-detail .sheet-method { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; margin-bottom: 8px; }
