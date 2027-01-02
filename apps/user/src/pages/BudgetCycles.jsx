@@ -210,9 +210,8 @@ export default function BudgetCycles() {
       {filesOf && <CycleFiles cycle={filesOf} onClose={closeFiles} />}
       {publishCycle && <PublishCycleModal cycle={publishCycle} onClose={closePublish} onForecast={showForecast} refresh={seen} onDone={(text) => { setMsg(text); load(); }} />}
       {forecastCycle && (
-        <ForecastView key={`${forecastCycle.id}-${forecastOf}`} cycle={forecastCycle} code={forecastOf} onBack={hideForecast}
-          onChanged={() => { setSeen((n) => n + 1); load(); }}
-          onPublish={() => { setYear(forecastCycle.year); hideForecast(); setPublishing(forecastCycle.id); }} />
+        <ForecastView key={`${forecastCycle.id}-${forecastOf}`} cycle={forecastCycle} code={forecastOf} onBack={hideForecast} onSwitch={showForecast}
+          onChanged={() => { setSeen((n) => n + 1); load(); }} />
       )}
       {editing && <CycleForm cycle={editing.cycle} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </>

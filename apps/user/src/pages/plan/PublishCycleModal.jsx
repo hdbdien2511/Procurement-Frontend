@@ -9,7 +9,7 @@ import People from './People';
 import PlanLink from './PlanLink';
 
 const released = (d) => d.planId && !d.fadDraft;
-const ready = (d) => !released(d) && Boolean(d.forecast) && !d.forecast.problem;
+export const ready = (d) => !released(d) && Boolean(d.forecast) && !d.forecast.problem;
 
 // Chọn Khối, Phòng ban đã đủ forecast rồi trình phát hành. Một người FAD khác duyệt thì mới phát hành.
 export default function PublishCycleModal({ cycle, onClose, onForecast, onDone, refresh }) {
@@ -64,7 +64,10 @@ export default function PublishCycleModal({ cycle, onClose, onForecast, onDone, 
     await run('publish', { divisions: picked }, (r) => (r.requested ? `Đã trình phát hành ${r.requested} Phòng ban, chờ người FAD khác duyệt.` : `Đã phát hành ${r.created} phiếu.`));
   };
   const approve = async () => {
-    if (!await ask(`Phát hành ngân sách năm ${cycle.year} cho ${request.divisions.length} Phòng ban?`)) return;
+    const rows = list.filter((d) => request.divisions.includes(d.code));
+    const total = money(rows.reduce((s, d) => s + (d.forecast?.total || 0), 0));
+    const receivers = [...new Set(rows.flatMap((d) => d.receivers))].join(', ') || '-';
+    if (!await ask(`Phát hành ngân sách năm ${cycle.year} cho ${request.divisions.join(', ')}? Tổng forecast ${total} VND. Mail gửi tới: ${receivers}.`)) return;
     await run('publish/approve', {}, (r) => `Đã phát hành ${r.created} phiếu.`);
   };
   const sendBack = async () => {
@@ -73,9 +76,9 @@ export default function PublishCycleModal({ cycle, onClose, onForecast, onDone, 
     await run('publish/reject', { reason }, () => 'Đã trả lại yêu cầu phát hành.');
   };
   const decide = async (division, decision) => {
-    const reason = await askText(decision === 'RETURNED' ? `Lý do trả lại ${division}` : `Lý do từ chối ${division} khỏi đợt phát hành này`);
+    const reason = await askText(decision === 'RETURNED' ? `Lý do trả lại ${division}` : `Lý do loại ${division} khỏi đợt phát hành này`);
     if (reason === null) return;
-    await run('publish/decide', { division, decision, reason }, () => (decision === 'RETURNED' ? `Đã trả lại ${division}.` : `Đã từ chối ${division}.`));
+    await run('publish/decide', { division, decision, reason }, () => (decision === 'RETURNED' ? `Đã trả lại ${division}.` : `Đã loại ${division} khỏi đợt.`));
   };
   const withdraw = async () => {
     if (!await ask('Rút lại yêu cầu phát hành?')) return;
@@ -89,7 +92,7 @@ export default function PublishCycleModal({ cycle, onClose, onForecast, onDone, 
       {request && (
         <div className="alert warn">
           {`Chờ duyệt phát hành ${request.divisions.length} Phòng ban, do ${request.byName} trình lúc ${new Date(request.at).toLocaleString('vi-VN')}.`}
-          {' '}{mine ? 'Bạn không tự duyệt được. Chờ người bên dưới duyệt.' : 'Xem forecast từng Phòng ban, chỉnh nếu cần, rồi duyệt, trả lại hoặc từ chối.'}
+          {' '}{mine ? 'Bạn không tự duyệt được. Chờ người bên dưới duyệt.' : 'Xem forecast từng Phòng ban, chỉnh nếu cần, rồi duyệt, trả lại hoặc loại Phòng ban.'}
         </div>
       )}
       <p className="task-who"><span>{request ? 'Người duyệt:' : 'Người sẽ duyệt:'}</span> <People names={people?.approvers.map((p) => p.name)} /></p>
@@ -131,7 +134,7 @@ export default function PublishCycleModal({ cycle, onClose, onForecast, onDone, 
                           {request && !mine && request.divisions.includes(d.code) && (
                             <>
                               <button type="button" className="danger" disabled={busy} data-why="Đang xử lý." onClick={() => void decide(d.code, 'RETURNED')}>Trả lại</button>
-                              <button type="button" className="danger" disabled={busy} data-why="Đang xử lý." onClick={() => void decide(d.code, 'REJECTED')}>Từ chối</button>
+                              <button type="button" className="danger" disabled={busy} data-why="Đang xử lý." onClick={() => void decide(d.code, 'REJECTED')}>Loại Phòng ban</button>
                             </>
                           )}
                           {released(d) && <PlanLink to={`/plans/${d.planId}`} back={`/budget-cycles?year=${cycle.year}&do=publish`}>Mở phiếu</PlanLink>}

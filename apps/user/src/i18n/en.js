@@ -4168,4 +4168,6 @@ export default {
   "Đã loại {0} khỏi đợt.": "Excluded {0} from this cycle.",
   "Phát hành ngân sách năm {0}": "Release {0} budget",
   "Xem forecast từng Phòng ban, chỉnh nếu cần, rồi duyệt, trả lại hoặc loại Phòng ban.": "Review each department's forecast, adjust if needed, then approve, return or exclude the department.",
+  "{0} trình ngày {1}. Đang chờ duyệt: {2}.": "{0} submitted on {1}. Awaiting approval: {2}.",
+  "Gạch xanh dương: bạn đã sửa. Gạch xanh lá: đổi so với lần trước.": "Blue underline: edited by you. Green underline: changed since last time.",
 };

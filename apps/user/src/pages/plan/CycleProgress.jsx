@@ -315,8 +315,7 @@ export default function CycleProgress({ canManage }) {
     )}
     {task === 'publish' && cycle && <PublishCycleModal cycle={cycle} onClose={closeTask} onForecast={setForecastOf} refresh={seen} onDone={reload} />}
     {forecastOf && cycle && (
-      <ForecastView key={forecastOf} cycle={cycle} code={forecastOf} onBack={() => setForecastOf(null)} onChanged={reload}
-        onPublish={() => { setForecastOf(null); setTask('publish'); }} />
+      <ForecastView key={forecastOf} cycle={cycle} code={forecastOf} onBack={() => setForecastOf(null)} onChanged={reload} onSwitch={setForecastOf} />
     )}
     <Rail><DeadlineCard cycle={d.cycle} /></Rail>
     </>
