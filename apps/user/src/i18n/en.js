@@ -3693,4 +3693,7 @@ export default {
   'Ẩn đường đi phát hành': 'Hide release path',
   'Bước {0}/{1}': 'Step {0}/{1}',
   'Các bước của kỳ ngân sách': 'Budget cycle steps',
+  'Mẫu và hướng dẫn nhanh': 'Templates and quick guides',
+  'Tải mẫu chuẩn hoặc xem nhanh hướng dẫn': 'Download standard templates or preview the guides',
+  'Quản lý mẫu và hướng dẫn →': 'Manage templates and guides →',
 };

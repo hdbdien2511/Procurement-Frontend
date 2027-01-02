@@ -1277,3 +1277,28 @@ h2 > .badge { margin-left: 8px; vertical-align: 3px; text-transform: none; lette
   .case-grid .doc-row { grid-template-columns: 34px minmax(0, 1.2fr) minmax(0, 1fr) auto; }
   .case-grid .doc-actions { grid-column: auto; flex-wrap: nowrap; }
 }
+
+/* Màn Kỳ ngân sách sát hình mẫu (2027-01-02). */
+.cycle-flow .chevrons li { justify-content: flex-start; padding: 4px 12px; }
+.cycle-flow li a { text-decoration: none; }
+.cycle-flow li em { font-style: normal; }
+.cycle-flow .chevrons li.is-done > b { font-size: 0; }
+.cycle-grid > .card > h3:first-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 2px; }
+.cycle-grid > .card > h3:first-child + p { margin: 0 -20px; padding: 0 20px 12px; border-bottom: 1px solid var(--border-default); }
+.step-rows { margin: 0 -20px -16px; }
+.step-rows > li, .step-rows > li.is-current { padding: 16px 20px; background: none; box-shadow: none; }
+.step-rows > li:first-child { border-top: 0; }
+.step-rows .task-text h4 { color: var(--text-primary); font-size: 13px; letter-spacing: 0; }
+.card > h3:first-child + .card-sub { margin: -6px 0 8px; color: var(--text-secondary); font-size: 12px; }
+.side-list li { flex-wrap: nowrap; justify-content: flex-start; border-bottom: 0; padding: 6px 0; }
+.side-list .file-name { display: block; flex: 1; }
+.side-list .link-btn { flex: none; margin: 0; }
+.file-type { flex: none; display: grid; place-items: end center; width: 24px; height: 28px; padding-bottom: 3px; border-radius: 4px; border: 1px solid var(--info-line); background: var(--info-bg); color: var(--info-ink); font-size: 8px; text-transform: uppercase; }
+.file-type.is-xls, .file-type.is-csv { border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok-ink); }
+.file-type.is-pdf { border-color: var(--bad-line); background: var(--bad-bg); color: var(--bad-ink); }
+.cycle-warnings { list-style: none; padding: 10px 12px; }
+.cycle-warnings li { display: flex; gap: 8px; align-items: flex-start; padding: 2px 0; }
+.cycle-warnings svg { flex: none; }
+.cycle-sum { gap: 0; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface-subtle); }
+.cycle-sum > div { padding: 10px 12px; }
+.cycle-sum > div + div { border-left: 1px solid var(--border-default); }

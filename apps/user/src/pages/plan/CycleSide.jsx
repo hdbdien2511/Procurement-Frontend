@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { Icon } from '../../icons';
-import { saveFile } from '../../review';
+import { fileSize, saveFile } from '../../review';
+import FilePreviewModal from './FilePreviewModal';
+import { serverFile } from './openFile';
 import { compact } from '../../workspace';
 
 const day = (s) => s.split('-').reverse().join('/');
@@ -32,7 +34,7 @@ export function CycleFlow({ divisions }) {
           return (
             <li key={name} className={`is-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
               <b aria-hidden="true">{state === 'done' ? <Icon name="check" size={14} /> : i + 1}</b>
-              <div><Link to={to}>{name}</Link></div>
+              <div><Link to={to}><em>{`${i + 1}. `}</em><span>{name}</span></Link></div>
             </li>
           );
         })}
@@ -43,22 +45,33 @@ export function CycleFlow({ divisions }) {
 
 export function TemplateCard({ cycle, onManage, onError }) {
   const [files, setFiles] = useState([]);
+  const [preview, setPreview] = useState(null);
+  const path = (f) => `/budget-attachments/${f.id}/download`;
+  const download = (f) => saveFile(path(f)).catch((e) => onError(e.message));
   useEffect(() => {
     api(`/budget-attachments?year=${cycle.year}`).then(setFiles).catch((e) => onError(e.message));
   }, [cycle, onError]);
   return (
     <section className="card">
-      <h3>Mẫu và hướng dẫn</h3>
+      <h3>Mẫu và hướng dẫn nhanh</h3>
+      <p className="card-sub">Tải mẫu chuẩn hoặc xem nhanh hướng dẫn</p>
       {!files.length && <p className="muted">Chưa có tệp mẫu nào cho kỳ này.</p>}
       <ul className="side-list">
-        {files.map((f) => (
-          <li key={f.id}>
-            <span className="file-name"><Icon name="file" size={16} /> {f.name}</span>
-            <button type="button" className="link-btn" onClick={() => saveFile(`/budget-attachments/${f.id}/download`).catch((e) => onError(e.message))}>Tải về</button>
-          </li>
-        ))}
+        {files.map((f) => {
+          const ext = f.name.split('.').pop().toLowerCase();
+          return (
+            <li key={f.id}>
+              <b className={`file-type is-${ext.slice(0, 3)}`} aria-hidden="true">{ext.slice(0, 4)}</b>
+              <span className="file-name">{f.name}<small>{fileSize(f.size)}</small></span>
+              {ext === 'pdf'
+                ? <button type="button" className="link-btn" onClick={() => setPreview(f)}>Xem nhanh</button>
+                : <button type="button" className="link-btn" onClick={() => download(f)}>Tải về</button>}
+            </li>
+          );
+        })}
       </ul>
-      <button type="button" className="outline side-more" onClick={onManage}>Quản lý mẫu và hướng dẫn</button>
+      <button type="button" className="outline side-more" onClick={onManage}>Quản lý mẫu và hướng dẫn →</button>
+      {preview && <FilePreviewModal name={preview.name} load={serverFile(path(preview))} onDownload={() => download(preview)} onClose={() => setPreview(null)} />}
     </section>
   );
 }
@@ -86,7 +99,7 @@ export function WarningCard({ cycle, divisions }) {
     <section className="card">
       <h3>{`Cảnh báo và lưu ý kỳ ${cycle.year}`}</h3>
       {warnings.length
-        ? <ul className="cycle-warnings">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+        ? <ul className="cycle-warnings">{warnings.map((w) => <li key={w}><Icon name="alert" size={16} /><span>{w}</span></li>)}</ul>
         : <p className="muted">Không có lưu ý nào.</p>}
       <dl className="cycle-sum">
         <div><dt>Tổng dự toán đề xuất</dt><dd>{`${compact(total)} VND`}</dd></div>
