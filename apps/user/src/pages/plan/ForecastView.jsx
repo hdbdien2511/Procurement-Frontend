@@ -70,6 +70,9 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
   }
 
   const editable = Boolean(data.role);
+  // Đủ 12 tháng thực chi thì lấy luôn số thực chi, không ước.
+  const full = data.lastMonth >= 12;
+  const base = full ? `thực chi ${data.year - 1}` : `ước ${data.year - 1}`;
   const change = (next) => { setForm({ ...form, ...next }); setDirty(true); };
   const setSetting = (patch) => change({ settings: { ...form.settings, ...patch } });
   const setLine = (key, patch) => change({ lines: form.lines.map((l) => (keyOf(l) === key ? { ...l, ...patch } : l)) });
@@ -170,10 +173,10 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
       {data.lastMonth === 0 && <div className="alert warn">{`${data.division} chưa có thực chi năm ${data.year - 1}. Thêm mã rồi nhập số forecast và giải trình.`}</div>}
 
       <div className="forecast-kpis">
-        <div className="card"><small>{`Thực chi ${data.year - 1} đến tháng ${data.lastMonth}`}</small><b title={money(toDate)}>{compact(toDate)}</b></div>
-        <div className="card"><small>{`Ước cả năm ${data.year - 1}`}</small><b title={money(estimate)}>{compact(estimate)}</b></div>
+        <div className="card"><small>{full ? `Thực chi ${data.year - 1}, đủ 12 tháng` : `Thực chi ${data.year - 1}, mới có ${data.lastMonth} tháng`}</small><b title={money(toDate)}>{compact(toDate)}</b></div>
+        {!full && <div className="card"><small>{`Ước cả năm ${data.year - 1}`}</small><b title={money(estimate)}>{compact(estimate)}</b></div>}
         <div className="card"><small>{`Forecast ${data.year}`}</small><b title={money(amount)}>{compact(amount)}</b></div>
-        <div className="card"><small>{`So với ước ${data.year - 1}`}</small><b>{estimate > 0 ? signed(Math.round(((amount - estimate) / estimate) * 1000) / 10) : '-'}</b></div>
+        <div className="card"><small>{`So với ${base}`}</small><b>{estimate > 0 ? signed(Math.round(((amount - estimate) / estimate) * 1000) / 10) : '-'}</b></div>
         <div className="card"><small>Thiếu giải trình</small><b className={missing ? 'bad' : ''}>{missing}</b></div>
       </div>
 
@@ -181,8 +184,8 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
         <h3>Cách tính (áp dụng chung cho cả kỳ)</h3>
         <div className="forecast-settings">
           <label>Tăng giá chung (%)<input type="number" step="0.5" value={form.settings.ratePct} disabled={!editable} onChange={(e) => setSetting({ ratePct: e.target.value })} /></label>
-          <label>Bình quân mấy tháng gần nhất<select value={form.settings.months} disabled={!editable} onChange={(e) => setSetting({ months: Number(e.target.value) })}>{[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-          <label>Cảnh báo khi tháng chênh quá (%)<input type="number" min="0" value={form.settings.spreadPct} disabled={!editable} onChange={(e) => setSetting({ spreadPct: e.target.value })} /></label>
+          {!full && <label>Bình quân mấy tháng gần nhất<select value={form.settings.months} disabled={!editable} onChange={(e) => setSetting({ months: Number(e.target.value) })}>{[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
+          {!full && <label>Cảnh báo khi tháng chênh quá (%)<input type="number" min="0" value={form.settings.spreadPct} disabled={!editable} onChange={(e) => setSetting({ spreadPct: e.target.value })} /></label>}
           <label>{`Cost Center của ${data.division}`}<select value={form.costCenter} disabled={!editable} onChange={(e) => change({ costCenter: e.target.value })}>{data.costCenters.map((c) => <option key={c}>{c}</option>)}</select></label>
           {groups.map((g) => (
             <label key={g}>{`Tăng giá nhóm ${g} (%)`}<input type="number" step="0.5" placeholder={`${form.settings.ratePct}`} disabled={!editable}
@@ -200,7 +203,7 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
             <table className="forecast-table">
               <thead>
                 <tr>
-                  <th>Mã chi phí</th><th>{`Ước cả năm ${data.year - 1}`}</th><th>Tăng giá %</th><th>{`Forecast ${data.year}`}</th><th>Giải trình và góp ý</th><th>Thao tác</th>
+                  <th>Mã chi phí</th><th>{full ? `Thực chi ${data.year - 1}` : `Ước cả năm ${data.year - 1}`}</th><th>Tăng giá %</th><th>{`Forecast ${data.year}`}</th><th>Giải trình và góp ý</th><th>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -218,11 +221,11 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
                         </td>
                         <td>
                           <strong className="forecast-num">{money(l.estimate)}</strong>
-                          <small>{`Đã chi ${money(l.toDate)}`}</small>
-                          <select aria-label="Cách ước" value={method} disabled={!editable} onChange={(e) => setLine(key, { method: e.target.value })}>
+                          {!full && <small>{`Đã chi ${money(l.toDate)}`}</small>}
+                          {(!full || l.method === 'MANUAL') && <select aria-label="Cách ước" value={method} disabled={!editable} onChange={(e) => setLine(key, { method: e.target.value })}>
                             {METHODS.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
-                          </select>
-                          {method === 'AVERAGE' && (
+                          </select>}
+                          {!full && method === 'AVERAGE' && (
                             <select aria-label="Số tháng bình quân" value={l.months || ''} disabled={!editable} onChange={(e) => setLine(key, { months: numberOrNull(e.target.value) })}>
                               <option value="">{`Theo chung (${form.settings.months} tháng)`}</option>
                               {[1, 2, 3].map((n) => <option key={n} value={n}>{`${n} tháng gần nhất`}</option>)}
@@ -233,7 +236,7 @@ export default function ForecastView({ cycle, code, onBack, onPublish, onChanged
                         <td><input type="number" step="0.5" aria-label="Tỷ lệ tăng giá của dòng" placeholder={`${blank(l.usedRate)}`} value={blank(l.ratePct)} disabled={!editable} onChange={(e) => setLine(key, { ratePct: e.target.value })} /></td>
                         <td>
                           <strong className="forecast-num">{money(l.amount)}</strong>
-                          {!l.added && <small className={l.needsNote ? 'forecast-warn' : ''}>{`${signed(l.changePct)} so với ước ${data.year - 1}`}</small>}
+                          {!l.added && <small className={l.needsNote ? 'forecast-warn' : ''}>{`${signed(l.changePct)} so với ${base}`}</small>}
                           <input type="number" min="0" aria-label="Nhập số forecast" placeholder="Nhập số khác số tự tính" value={blank(l.override)} disabled={!editable} onChange={(e) => setLine(key, { override: e.target.value })} />
                         </td>
                         <td>

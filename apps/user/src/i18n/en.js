@@ -3860,4 +3860,12 @@ export default {
   "Muốn sửa thì rút lại yêu cầu ở bước 3.": "To edit, withdraw the request in step 3.",
   "Đã có thực chi năm trước. {0}/{1} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.": "Last year actuals are loaded. {0}/{1} departments have a complete forecast. Only those can be released.",
   "Chưa có thực chi năm trước. {0}/{1} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.": "No actuals for last year. {0}/{1} departments have a complete forecast. Only those can be released.",
+  "Đủ 12 tháng": "Full 12 months",
+  "Mới có {0} tháng": "Only {0} months",
+  "Đang chờ duyệt phát hành, số đang khóa. Rút lại yêu cầu ở bước phát hành mới lập được.": "Waiting for release approval, figures are locked. Withdraw the request in the release step to edit.",
+  "Thực chi {0}, đủ 12 tháng": "{0} actuals, full 12 months",
+  "Thực chi {0}, mới có {1} tháng": "{0} actuals, only {1} months",
+  "thực chi {0}": "{0} actuals",
+  "ước {0}": "{0} estimate",
+  "So với {0}": "Against {0}",
 };

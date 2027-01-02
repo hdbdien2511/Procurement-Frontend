@@ -35,23 +35,25 @@ export function ForecastNote({ d }) {
 // Bảng Phòng ban của bước lập forecast.
 export function Prepare({ cycle, divisions, canDraft, onForecast }) {
   const locked = cycle.publishRequest?.divisions || [];
+  // Đủ 12 tháng thì không còn gì để ước, chỉ hiện cột ước khi có Phòng ban thiếu tháng.
+  const estimating = divisions.some((d) => !(d.actualMonths === 0 || d.actualMonths >= 12));
   return (
     <div className="table-scroll">
       <table className="dept-table">
-        <thead><tr><th>Phòng ban</th><th>Tình trạng</th><th className="num">{`Thực chi ${cycle.year - 1}`}</th><th className="num">{`Ước cả năm ${cycle.year - 1}`}</th><th className="num">{`Forecast ${cycle.year}`}</th><th>Thao tác</th></tr></thead>
+        <thead><tr><th>Phòng ban</th><th>Tình trạng</th><th className="num">{`Thực chi ${cycle.year - 1}`}</th>{estimating && <th className="num">{`Ước cả năm ${cycle.year - 1}`}</th>}<th className="num">{`Forecast ${cycle.year}`}</th><th>Thao tác</th></tr></thead>
         <tbody>
           {divisions.map((d) => (
             <tr key={d.code}>
               <td><b>{d.code}</b><small>{d.name}</small></td>
               <td>
-                {released(d) ? <><Badge status={d.status} /> Đã phát hành</> : <><span className={`badge ${forecastState(d)[0]}`}>{forecastState(d)[1]}</span><ForecastNote d={d} />{locked.includes(d.code) && <small>Đang chờ duyệt phát hành</small>}</>}
+                {released(d) ? <><Badge status={d.status} /> Đã phát hành</> : <><span className={`badge ${forecastState(d)[0]}`}>{forecastState(d)[1]}</span><ForecastNote d={d} />{locked.includes(d.code) && <small>Đang chờ duyệt phát hành, số đang khóa. Rút lại yêu cầu ở bước phát hành mới lập được.</small>}</>}
               </td>
-              <td className="num">{money(d.actual)}</td>
-              <td className="num">{d.forecast ? money(d.forecast.estimate) : '-'}</td>
+              <td className="num">{money(d.actual)}<small>{d.actualMonths >= 12 ? 'Đủ 12 tháng' : d.actualMonths ? `Mới có ${d.actualMonths} tháng` : 'Chưa có thực chi'}</small></td>
+              {estimating && <td className="num">{d.forecast && d.actualMonths < 12 ? money(d.forecast.estimate) : '-'}</td>}
               <td className="num">{d.forecast ? money(d.forecast.total) : '-'}</td>
               <td className="row-actions">
                 {released(d) && <PlanLink className="btn outline" to={`/plans/${d.planId}`}>Mở phiếu</PlanLink>}
-                <button type="button" className={!released(d) && !d.forecast && canDraft ? '' : 'outline'} onClick={() => onForecast(d.code)}>{d.forecast || released(d) ? 'Xem forecast' : 'Lập forecast'}</button>
+                <button type="button" className={!released(d) && !d.forecast && canDraft && !locked.includes(d.code) ? '' : 'outline'} onClick={() => onForecast(d.code)}>{d.forecast || released(d) || locked.includes(d.code) ? 'Xem forecast' : 'Lập forecast'}</button>
               </td>
             </tr>
           ))}
