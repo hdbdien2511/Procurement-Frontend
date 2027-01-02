@@ -16,7 +16,8 @@ export default function WorkflowMatrixTable({ rows, openId, drag, over, stepCoun
             <th className="col-people">Người phụ trách</th>
             <th className="col-sla mid">SLA</th>
             <th className="col-rule">Cơ chế / Điều kiện</th>
-            <th className="col-act mid">Trạng thái & Thao tác</th>
+            <th className="col-state mid">Trạng thái</th>
+            <th className="col-act mid">Thao tác</th>
           </tr>
         </thead>
         <tbody>
@@ -30,8 +31,10 @@ export default function WorkflowMatrixTable({ rows, openId, drag, over, stepCoun
                 <td className="mid">{r.sla || <span className="muted">-</span>}</td>
                 <td>{r.rules.length ? r.rules.map((t) => <div key={t}>{t}</div>) : <span className="muted">-</span>}</td>
                 <td className="mid">
-                  <div>{state(r)}</div>
-                  {!r.fixed && (
+                  {state(r)}
+                </td>
+                <td className="mid">
+                  {r.fixed ? <span className="muted">-</span> : (
                     <span className="actions">
                       {r.index !== undefined && (
                         <>
@@ -47,7 +50,7 @@ export default function WorkflowMatrixTable({ rows, openId, drag, over, stepCoun
                 </td>
               </tr>
               {openId === r.id && r.form && !r.locked && (
-                <tr className="flow-edit"><td colSpan="7">{r.form()}</td></tr>
+                <tr className="flow-edit"><td colSpan="8">{r.form()}</td></tr>
               )}
             </Fragment>
           ))}

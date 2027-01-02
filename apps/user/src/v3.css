@@ -74,3 +74,13 @@ main .card .track { height: 18px; }
   .frame.solo:has(> .rail-slot:not(:empty)) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0 16px; align-items: start; }
   .frame.solo:has(> .rail-slot:not(:empty)) > .frame-rail { grid-column: 1 / -1; }
 }
+
+/* Bảng bước của luồng: tên người không mang đường kẻ của thẻ lưu đồ; Trạng thái và Thao tác là hai cột. */
+.flow-table .flow-names li { flex-wrap: nowrap; padding: 0; border-top: 0; }
+.flow-table .col-step { width: 18%; }
+.flow-table .col-people { width: 17%; }
+.flow-table .col-sla { width: 9%; }
+.flow-table .col-rule { width: 18%; }
+.flow-table .col-state { width: 9%; }
+.flow-table .col-act { width: 200px; min-width: 200px; }
+.flow-table .actions { margin-top: 0; }
