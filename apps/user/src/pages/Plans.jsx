@@ -6,6 +6,7 @@ import { useCatalog } from '../catalog';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead } from '../ui';
 import PlanForm from './PlanForm';
+import { Kpis } from '../workspace';
 import { notify } from '../notify';
 import { ask, askText } from '../dialog';
 
@@ -73,6 +74,12 @@ export default function Plans() {
         {canCreate && <button onClick={() => setCreating(true)}>+ Lập phiếu mới</button>}
       </PageHead>
       <Alerts error={error} />
+      <Kpis items={[
+        { label: 'Tổng số phiếu', value: rows.length, on: !status, onClick: () => setStatus('') },
+        { label: 'Chờ bạn duyệt', value: rows.filter((x) => x.canDecide).length },
+        ...[['PENDING', 'Đang chờ duyệt'], ['RETURNED', 'Bị trả lại'], ['ACTIVE', 'Đã áp dụng']].map(([key, label]) => (
+          { label, value: rows.filter((x) => x.status === key).length, on: status === key, onClick: () => setStatus(key) })),
+      ]} />
       <DataTable
         columns={columns}
         rows={rows.filter((p) => (!year || p.year === Number(year)) && (!division || p.division === division) && (!status || p.status === status))}

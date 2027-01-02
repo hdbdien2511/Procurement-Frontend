@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Alerts, PageHead } from '../ui';
+import { Kpis } from '../workspace';
 
 const REFRESH_MS = 30000;
 const pct = (v) => (v == null ? '-' : `${v.toFixed(1)}%`);
@@ -15,17 +16,6 @@ const time = (ms) => new Date(ms).toLocaleString('vi-VN');
 function Badge({ ok, yes, no }) {
   if (ok == null) return <span className="badge">Chưa có số liệu</span>;
   return <span className={`badge ${ok ? 'ACTIVE' : 'REJECTED'}`}>{ok ? yes : no}</span>;
-}
-
-function Stat({ label, value, warn }) {
-  return (
-    <div className="card stat">
-      <div>
-        <small>{label}</small>
-        <strong className={warn ? 'mon-warn' : ''}>{value}</strong>
-      </div>
-    </div>
-  );
 }
 
 function Chart({ title, lines, format, max }) {
@@ -107,12 +97,12 @@ export default function Monitoring() {
       <Alerts error={error} />
       {data.unavailable.length > 0 && <div className="alert error">Không đọc được: {data.unavailable.join(', ')}.</div>}
 
-      <div className="stats">
-        <Stat label="CPU máy chủ" value={pct(host.cpu)} warn={host.cpu > 85} />
-        <Stat label="RAM máy chủ" value={pct(host.ram)} warn={host.ram > 85} />
-        <Stat label="Ổ đĩa đầy nhất" value={host.disks.length ? pct(disk) : '-'} warn={disk > 80} />
-        <Stat label="Cảnh báo đang bật" value={data.unavailable.includes('Alertmanager') ? '-' : data.alerts.length} warn={data.alerts.length > 0} />
-      </div>
+      <Kpis items={[
+        { label: 'CPU máy chủ', value: pct(host.cpu), bad: host.cpu > 85 },
+        { label: 'RAM máy chủ', value: pct(host.ram), bad: host.ram > 85 },
+        { label: 'Ổ đĩa đầy nhất', value: host.disks.length ? pct(disk) : '-', bad: disk > 80 },
+        { label: 'Cảnh báo đang bật', value: data.unavailable.includes('Alertmanager') ? '-' : data.alerts.length, bad: data.alerts.length > 0 },
+      ]} />
 
       <Table
         title="Cảnh báo đang bật"

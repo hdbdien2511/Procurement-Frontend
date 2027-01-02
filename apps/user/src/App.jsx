@@ -4,8 +4,9 @@ import { SCREEN_ABOUT } from './about';
 import { api } from './api';
 import { useAuth } from './auth';
 import { Icon } from './icons';
-import { ROLE_LABEL } from './status';
+import { ROLE_LABEL, STATUS_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
+import { KpiCards, KpiSlot, MyWork, taskKpis } from './workspace';
 import TopNav from './TopNav';
 import BudgetGuide, { canBudgetGuide } from './pages/BudgetGuide';
 import BudgetHome from './pages/BudgetHome';
@@ -59,9 +60,10 @@ export default function App() {
   const { user, loading, logout, can } = useAuth();
   const [theme, toggleTheme] = useTheme();
   const [notices, setNotices] = useState([]);
-  const [tasks, setTasks] = useState({ plans: 0, adjustments: 0, suppliers: 0, evaluations: 0, lists: 0 });
-  const [reviewPending, setReviewPending] = useState(0);
-  const [feedbackPending, setFeedbackPending] = useState(0);
+  const [work, setWork] = useState(null);
+  const [reviews, setReviews] = useState(null);
+  const [reports, setReports] = useState(null);
+  const [kpiSlot, setKpiSlot] = useState(null);
   const [news, setNews] = useState(null);
   const [reporting, setReporting] = useState(false);
   const [stuck, setStuck] = useState(0);
@@ -76,32 +78,42 @@ export default function App() {
     api('/announcements').then((list) => setNotices(list.filter((a) => a.active))).catch(() => setNotices([]));
   }, [user, pathname]);
 
+  // Việc được giao: lấy đúng các bản ghi đang chờ người dùng, kèm bước đang đứng trong luồng.
   useEffect(() => {
     if (!user) return;
-    const count = (on, path) => (on ? api(path).then((list) => list.filter((x) => x.canDecide || x.canScore).length).catch(() => 0) : 0);
+    const pick = (on, path, make) => (on ? api(path).then(make).catch(() => []) : []);
+    const steps = (x) => (x.flow || []).map((s, i) => ({ name: s.name, state: i < x.stepIndex ? 'done' : i === x.stepIndex ? 'current' : 'todo' }));
     Promise.all([
-      count(can('budget_plan.view'), '/budget-plans?status=PENDING'),
-      count(can('budget_adjustment.view'), '/budget-adjustments'),
-      count(can('supplier.view'), '/suppliers'),
-      count(isBusiness, '/supplier-evaluations'),
-      can('supplier_list.approve', 'supplier_list.decide')
-        ? api('/supplier-list').then((d) => d.submissions.filter((x) => x.canDecide).length + d.packages.filter((x) => x.canVote).length).catch(() => 0)
-        : 0,
-    ]).then(([plans, adjustments, suppliers, evaluations, lists]) => setTasks({ plans, adjustments, suppliers, evaluations, lists }));
+      pick(can('budget_plan.view'), '/budget-plans?status=PENDING', (l) => l.filter((p) => p.canDecide).map((p) => (
+        { key: `p${p.id}`, group: 'plans', type: 'Phiếu dự toán', title: `#${p.id} ${p.division} ${p.year}`, to: `/plans/${p.id}`, steps: steps(p) }))),
+      pick(can('budget_adjustment.view'), '/budget-adjustments', (l) => l.filter((a) => a.canDecide).map((a) => (
+        { key: `a${a.id}`, group: 'adjustments', type: 'Điều chỉnh ngân sách', title: `#${a.id}`, to: '/adjustments', steps: steps(a) }))),
+      pick(can('supplier.view'), '/suppliers', (l) => l.filter((x) => x.canDecide).map((x) => (
+        { key: `s${x.id}`, group: 'suppliers', type: 'Nhà cung cấp', title: x.legalName, to: '/suppliers', steps: steps(x) }))),
+      pick(isBusiness, '/supplier-evaluations', (l) => l.filter((e) => e.canDecide || e.canScore).map((e) => (
+        { key: `e${e.id}`, group: 'evaluations', type: 'Đánh giá NCC', title: `#${e.id} ${e.supplierName || ''}`, to: '/evaluations', steps: steps(e) }))),
+      pick(can('supplier_list.approve', 'supplier_list.decide'), '/supplier-list', (d) => [
+        ...d.submissions.filter((x) => x.canDecide).map((x) => (
+          { key: `l${x.id}`, group: 'lists', type: 'Danh sách NCC năm', title: `#${x.id} ${x.division || ''}`, to: '/supplier-annual', steps: steps(x) })),
+        ...d.packages.filter((x) => x.canVote).map((x) => (
+          { key: `v${x.id}`, group: 'lists', type: 'Danh sách NCC năm', title: `Gói #${x.id}`, to: '/supplier-annual' })),
+      ]),
+    ]).then((lists) => setWork(lists.flat()));
   }, [user, pathname]);
 
   useEffect(() => {
     if (!user) {
-      setReviewPending(0);
+      setReviews(null);
       return;
     }
-    // Một hồ sơ có thể nằm ở cả hai danh sách: đếm theo id.
+    // Một hồ sơ có thể nằm ở cả hai danh sách: gộp theo id.
     Promise.all([
       can('review.submit', 'review.submit_contract') ? api('/review/cases?scope=mine') : [],
       can('review.finance', 'review.legal', 'review.coordinate', 'review.confirm', 'review.confirm_contract', 'review_case.approve') ? api('/review/cases?scope=queue') : [],
     ])
-      .then((lists) => setReviewPending(new Set(lists.flat().filter((c) => c.needsMyAction).map((c) => c.id)).size))
-      .catch(() => setReviewPending(0));
+      .then((lists) => setReviews([...new Map(lists.flat().filter((c) => c.needsMyAction).map((c) => [c.id, c])).values()].map((c) => (
+        { key: `r${c.id}`, group: 'reviews', type: 'Hồ sơ rà soát', title: `${c.code} ${c.title}`, to: `/review/cases/${c.id}`, steps: [{ name: STATUS_LABEL[c.status] || c.status, state: 'current' }] }))))
+      .catch(() => setReviews([]));
   }, [user, pathname]);
 
   const loadNews = useCallback(() => {
@@ -114,12 +126,13 @@ export default function App() {
 
   useEffect(() => {
     if (!user) {
-      setFeedbackPending(0);
+      setReports(null);
       return;
     }
     api('/feedback')
-      .then((list) => setFeedbackPending(list.filter((f) => f.needsMyAction).length))
-      .catch(() => setFeedbackPending(0));
+      .then((list) => setReports(list.filter((f) => f.needsMyAction).map((f) => (
+        { key: `f${f.id}`, group: 'feedback', type: 'Báo lỗi', title: `#${f.id} ${f.title}`, to: '/feedback', steps: [{ name: STATUS_LABEL[f.status] || f.status, state: 'current' }] }))))
+      .catch(() => setReports([]));
   }, [user, pathname, reporting]);
 
   // Chuông trên thanh ngang báo cả việc agent đang kẹt cho quản trị hệ thống.
@@ -134,17 +147,20 @@ export default function App() {
   if (loading) return <main><Skeleton /></main>;
   if (!user) return <Login />;
 
+  const myTasks = work && reviews && reports ? [...work, ...reviews, ...reports] : null;
+  const pendingOf = (group) => (myTasks || []).filter((t) => t.group === group).length;
+  const feedbackPending = pendingOf('feedback');
   const canBudget = can('budget_plan.view');
   const canControl = can('budget_control.view');
   const canQueue = can('review.finance', 'review.legal', 'review.coordinate', 'review.audit', 'review.confirm', 'review.confirm_contract', 'review_case.approve');
   const canReview = canQueue || can('review.submit', 'review.submit_contract');
   const todo = [
-    ['/plans', 'Phiếu dự toán chờ bạn duyệt', tasks.plans],
-    ['/adjustments', 'Đề nghị điều chỉnh chờ bạn duyệt', tasks.adjustments],
-    ['/suppliers', 'Nhà cung cấp chờ bạn duyệt', tasks.suppliers],
-    ['/evaluations', 'Đánh giá NCC chờ bạn chấm hoặc duyệt', tasks.evaluations],
-    ['/supplier-annual', 'Danh sách NCC năm chờ bạn duyệt', tasks.lists],
-    [canQueue ? '/review/queue' : '/review', 'Hồ sơ rà soát cần bạn xử lý', reviewPending],
+    ['/plans', 'Phiếu dự toán chờ bạn duyệt', pendingOf('plans')],
+    ['/adjustments', 'Đề nghị điều chỉnh chờ bạn duyệt', pendingOf('adjustments')],
+    ['/suppliers', 'Nhà cung cấp chờ bạn duyệt', pendingOf('suppliers')],
+    ['/evaluations', 'Đánh giá NCC chờ bạn chấm hoặc duyệt', pendingOf('evaluations')],
+    ['/supplier-annual', 'Danh sách NCC năm chờ bạn duyệt', pendingOf('lists')],
+    [canQueue ? '/review/queue' : '/review', 'Hồ sơ rà soát cần bạn xử lý', pendingOf('reviews')],
     ['/feedback', 'Báo lỗi cần bạn xử lý', feedbackPending],
     ['/quan-tri/roadmap', 'Việc roadmap đang kẹt', stuck],
   ].filter(([, , n]) => n > 0);
@@ -268,10 +284,15 @@ export default function App() {
         {notices.map((n) => (
           <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
         ))}
+        {/* Thứ tự chung cho mọi màn: thẻ KPI, việc được giao, khu làm việc. */}
+        <div className="kpi-slot" ref={setKpiSlot} />
+        {!isDetail && myTasks && <div className="kpi-default"><KpiCards items={taskKpis(myTasks)} /></div>}
+        {!isDetail && <MyWork tasks={myTasks} />}
         <BudgetGuide path={pathname} />
         {/* Trang ngân sách đã có nút xem hướng dẫn riêng ở trên. */}
         {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
         <div className="page" key={pathname}>
+          <KpiSlot.Provider value={kpiSlot}>
           <Routes>
             {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
             {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
@@ -281,6 +302,7 @@ export default function App() {
             <Route path="/password" element={<Navigate to="/my-access" replace />} />
             <Route path="*" element={<Navigate to={items[0][0]} replace />} />
           </Routes>
+          </KpiSlot.Provider>
         </div>
       </main>
       {reporting && <ReportBug page={pathname} onClose={closeReport} />}

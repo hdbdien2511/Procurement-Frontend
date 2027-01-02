@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Kpis, compact } from '../workspace';
 import { Link } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
@@ -48,7 +49,11 @@ export default function Control() {
 
   return (
     <>
-      <PageHead title="Theo dõi chi tiêu (Budget Control)" note={`Gốc ${sum('original')} · Hiện hành ${sum('budget')} · Tạm giữ ${sum('reserved')} · Thực chi ${sum('actual')} · Còn lại ${sum('remaining')} (VND)`}>
+      <Kpis items={[['original', 'Ngân sách gốc'], ['budget', 'Hiện hành'], ['reserved', 'Tạm giữ'], ['actual', 'Thực chi'], ['remaining', 'Còn lại']].map(([key, label]) => {
+        const value = list.reduce((s, r) => s + r[key], 0);
+        return { label, value: compact(value), note: 'VND', bad: value < 0, title: `${sum(key)} VND` };
+      })} />
+      <PageHead title="Theo dõi chi tiêu (Budget Control)">
         {can('budget_adjustment.create') && <Link className="btn outline" to="/adjustments?new=1">Điều chỉnh, bổ sung</Link>}
         {can('budget_plan.import') && <Link className="btn outline" to="/import">Nạp từ file</Link>}
         {can('budget_plan.edit') && <Link className="btn" to="/plans?new=1">+ Thêm mới ngân sách</Link>}

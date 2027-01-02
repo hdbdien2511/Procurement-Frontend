@@ -1169,3 +1169,21 @@ td small, .month-grid th small { display: block; color: var(--text-secondary); f
 .flow-card ul li > span:last-child { flex: 1; min-width: 220px; }
 .flow-card .key { flex: none; min-width: 190px; padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface-subtle); font-size: 12px; font-weight: 600; text-align: center; }
 .flow-result { display: flex; align-items: center; gap: 6px; color: var(--ok-ink); font-weight: 600; }
+
+/* Khung 3 phần: thẻ KPI, việc được giao, khu làm việc. */
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.kpi-row > .card { margin: 0; min-width: 0; }
+.kpi-row h2 { overflow-wrap: anywhere; }
+.kpi-slot:not(:empty) + .kpi-default { display: none; }
+.my-work { padding-top: 10px; padding-bottom: 10px; margin-bottom: 12px; }
+.my-work-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.my-work h3, .my-work p { margin: 0; }
+.my-work-row { display: grid; grid-template-columns: minmax(180px, 30%) 1fr; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border-default); }
+.my-work-title { min-width: 0; overflow-wrap: anywhere; }
+.my-work-title small { display: block; }
+.mini-flow { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mini-flow li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1px solid var(--border-default); color: var(--text-secondary); background: var(--bg-surface-subtle); }
+.mini-flow li.done { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
+.mini-flow li.current { background: var(--accent-primary); color: var(--text-inverse); border-color: var(--accent-primary); }
+main:has(.kpi-slot:not(:empty)):has(.stagebar) { padding-top: 20px; }
+@media (max-width: 900px) { .my-work-row { grid-template-columns: 1fr; } }

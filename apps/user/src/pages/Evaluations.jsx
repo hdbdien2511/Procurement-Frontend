@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Kpis } from '../workspace';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { cancelRecord } from '../cancel';
@@ -360,6 +361,13 @@ export default function Evaluations() {
         {manage && options && <button onClick={() => setOpen('new')}>+ Mở đợt đánh giá</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
+      <Kpis items={[
+        { label: 'Số đợt đánh giá', value: list.length },
+        { label: 'Chờ bạn chấm', value: list.filter((x) => x.canScore).length },
+        { label: 'Chờ bạn duyệt', value: list.filter((x) => x.canDecide).length },
+        { label: 'Đang chấm', value: list.filter((x) => x.status === 'OPEN').length },
+        { label: 'Đã duyệt', value: list.filter((x) => x.status === 'APPROVED').length },
+      ]} />
       <DataTable
         columns={columns}
         rows={list}

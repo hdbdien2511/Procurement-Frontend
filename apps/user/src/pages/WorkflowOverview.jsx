@@ -6,6 +6,7 @@ import { Badge, Duty, ROLE_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
 import { FLOW_GROUPS, RunningDiagram, TemplateDiagram } from './overview/FlowDiagram';
 import { TYPES } from './Workflows';
+import { Kpis } from '../workspace';
 
 const date = (v) => (v ? new Date(v).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-');
 const scopeText = (t) => (t.scopeType === 'DEFAULT' ? 'Mặc định toàn công ty' : `${t.scopeType === 'GROUP' ? 'Khối' : 'Phòng'} ${t.scopeValue}`);
@@ -45,9 +46,7 @@ export default function WorkflowOverview() {
         <button type="button" className="outline" onClick={load}>Tải lại</button>
       </PageHead>
       <Alerts error={error} />
-      <div className="card stats">
-        {stats.map(([name, value]) => <div key={name} className="fc-stat"><span className="muted">{name}</span><b>{value}</b></div>)}
-      </div>
+      <Kpis items={stats.map(([label, value]) => ({ label, value }))} />
       <div className="card">
         <div className="row">
           <label>Loại quy trình

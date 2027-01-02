@@ -10,6 +10,7 @@ import ContractImport from './contracts/ContractImport';
 import { CorrectionTable } from './contracts/corrections';
 import Statistics from './contracts/Statistics';
 import { FORM, PARTY, REVIEWED } from './contracts/fields';
+import { Kpis } from '../workspace';
 
 const TABS = [['overview', 'Tổng quan'], ['list', 'Hợp đồng'], ['stats', 'Bảng thống kê'], ['payments', 'Thanh toán'], ['alerts', 'Cảnh báo'], ['renewal', 'Rà soát hàng năm'], ['corrections', 'Đính chính'], ['pipeline', 'Đang xử lý']];
 const KIND = { HOP_DONG: 'Hợp đồng', PHU_LUC: 'Phụ lục' };
@@ -58,14 +59,6 @@ const byCurrency = (list, pick) => {
 const has = (c, codes) => c.flags.some((f) => codes.includes(f.code));
 const rowKey = (c) => (c.id ? `r${c.id}` : `c${c.caseId}`);
 const average = (list) => (list.length ? Math.round((total(list, (x) => x) / list.length) * 10) / 10 : '-');
-
-const Stat = ({ label, value, note, bad, onClick }) => (
-  <button type="button" className="card kpi" onClick={onClick}>
-    <small>{label}</small>
-    <h2 className={bad ? 'bad' : ''}>{value}</h2>
-    {note && <small>{note}</small>}
-  </button>
-);
 
 function Breakdown({ rows }) {
   const [dim, setDim] = useState('division');
@@ -262,6 +255,15 @@ export default function ContractReport() {
       <Alerts error={error} msg={msg} />
       <p className="muted">Nhắc hạn mỗi ngày: điều phối viên, người xác nhận hợp đồng và người phụ trách (ghi đúng họ tên tài khoản). Mốc: hết hiệu lực 90, 30, 7 ngày; báo không gia hạn và bảo lãnh 30, 7 ngày; thanh toán 7 ngày; khi quá hạn. Email chỉ gửi khi đã cấu hình hộp thư.</p>
       <p className="muted">Hợp đồng ký qua cổng có điều khoản tự gia hạn được app tự đánh dấu từ bản Word. Mỗi năm FAD và Pháp chế được yêu cầu rà soát, mở 60 ngày trước hạn phản hồi.</p>
+      <Kpis items={[
+        { label: 'Hợp đồng trong bộ lọc', value: rows.length, note: `${suppliers.size} nhà cung cấp đang hiệu lực`, onClick: () => setTab('list') },
+        { label: 'Giá trị', value: byCurrency(rows, (c) => c.amount), note: `Đã trả: ${byCurrency(rows, (c) => c.pay.paid)}`, onClick: () => setTab('list') },
+        { label: 'Phải trả trong 30 ngày', value: byCurrency(active, (c) => c.pay.dueSoon), note: `Quá hạn: ${byCurrency(active, (c) => c.pay.overdue)}`, onClick: () => setTab('payments') },
+        ...[CARDS[0], CARDS[3]].map(([label, list]) => {
+          const count = rows.filter((c) => has(c, list)).length;
+          return { label, value: count, bad: count > 0, onClick: () => jump(list) };
+        }),
+      ]} />
       <div className="card form-grid">
         {select('division', 'Khối, Phòng ban', same(options((c) => c.division || '-')))}
         {select('supplier', 'Nhà cung cấp', same(options((c) => c.supplierName || '-')))}
@@ -288,24 +290,20 @@ export default function ContractReport() {
 
       {tab === 'overview' && (
         <>
-          <div className="stats">
-            <Stat label="Hợp đồng trong bộ lọc" value={rows.length} note={`${suppliers.size} nhà cung cấp đang hiệu lực`} onClick={() => setTab('list')} />
-            <Stat label="Giá trị" value={byCurrency(rows, (c) => c.amount)} note={`Đã trả: ${byCurrency(rows, (c) => c.pay.paid)}`} onClick={() => setTab('list')} />
-            <Stat label="Phải trả trong 30 ngày" value={byCurrency(active, (c) => c.pay.dueSoon)} note={`Quá hạn: ${byCurrency(active, (c) => c.pay.overdue)}`} onClick={() => setTab('payments')} />
-            <Stat label="Tập trung 5 NCC lớn nhất" value={top5 === null ? '-' : `${top5}%`} note={oneCurrency ? 'Theo giá trị đang hiệu lực' : 'Chọn một loại tiền để tính'} onClick={() => setTab('list')} />
-          </div>
-          <div className="stats">
-            {CARDS.map(([label, list]) => {
-              const count = rows.filter((c) => has(c, list)).length;
-              return <Stat key={label} label={label} value={count} bad={count > 0} onClick={() => jump(list)} />;
-            })}
-          </div>
-          <div className="stats">
-            <Stat label="Đang xử lý" value={pipeline.length} note={`Quá hạn rà soát: ${pipeline.filter((p) => p.overdue).length}`} onClick={() => setTab('pipeline')} />
-            <Stat label="Chờ ký, chờ bản ký" value={pipeline.filter((p) => p.status === 'DAT_YEU_CAU').length} onClick={() => setTab('pipeline')} />
-            <Stat label="Số ngày từ gửi đến ký, trung bình" value={average(cycles)} note={`${cycles.length} hợp đồng`} onClick={() => setTab('list')} />
-            <Stat label="Số vòng đàm phán, trung bình" value={average(rounds)} note={`${rounds.length} hợp đồng`} onClick={() => setTab('list')} />
-          </div>
+          <section className="card">
+            <div className="checks row">
+              {CARDS.filter((_, i) => i !== 0 && i !== 3).map(([label, list]) => (
+                <button type="button" key={label} className="check" onClick={() => jump(list)}>{label}: <b>{rows.filter((c) => has(c, list)).length}</b></button>
+              ))}
+            </div>
+            <dl className="plan-info">
+              <div><dt>Tập trung 5 NCC lớn nhất</dt><dd>{top5 === null ? '-' : `${top5}%`}</dd></div>
+              <div><dt>Đang xử lý</dt><dd><button type="button" className="link-btn" onClick={() => setTab('pipeline')}>{pipeline.length}</button> · {`Quá hạn rà soát: ${pipeline.filter((p) => p.overdue).length}`}</dd></div>
+              <div><dt>Chờ ký, chờ bản ký</dt><dd>{pipeline.filter((p) => p.status === 'DAT_YEU_CAU').length}</dd></div>
+              <div><dt>Số ngày từ gửi đến ký, trung bình</dt><dd>{average(cycles)}</dd></div>
+              <div><dt>Số vòng đàm phán, trung bình</dt><dd>{average(rounds)}</dd></div>
+            </dl>
+          </section>
           <Forecast rows={rows} today={data.today} />
           <Breakdown rows={rows} />
         </>

@@ -7,6 +7,7 @@ import { Badge, Duty, STATUS_LABEL, kindOf } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req } from '../ui';
 import { notify } from '../notify';
 import { askText } from '../dialog';
+import { Kpis } from '../workspace';
 
 const EMPTY = {
   legalName: '', taxCode: '', address: '', bankName: '', bankAccount: '',
@@ -117,6 +118,12 @@ export default function Suppliers() {
         {canCreate && <button onClick={() => { setForm(EMPTY); setError(''); setOpen(true); }}>+ Tạo hồ sơ NCC</button>}
       </PageHead>
       <Alerts error={open ? '' : error} msg={msg} />
+      <Kpis items={[
+        { label: 'Tổng số nhà cung cấp', value: rows.length, on: !status, onClick: () => setStatus('') },
+        { label: 'Chờ bạn duyệt', value: rows.filter((x) => x.canDecide).length },
+        ...[['PENDING', 'Đang chờ duyệt'], ['APPROVED', 'Đã duyệt'], ['DRAFT', 'Nháp']].map(([key, label]) => (
+          { label, value: rows.filter((x) => x.status === key).length, on: status === key, onClick: () => setStatus(key) })),
+      ]} />
       <DataTable
         columns={columns}
         rows={rows.filter((x) => !status || x.status === status)}

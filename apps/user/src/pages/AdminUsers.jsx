@@ -12,6 +12,7 @@ import UserPermissionsDrawer from './users/UserPermissionsDrawer';
 import UsersDataTable from './users/UsersDataTable';
 import UsersHeader from './users/UsersHeader';
 import { ask, askText } from '../dialog';
+import { Kpis } from '../workspace';
 
 const EMPTY = { id: null, username: '', fullName: '', password: '', systemRole: '', roles: [], divisions: [], active: true, department: '', employeeCode: '', email: '' };
 const ACCESS_CHOICES = [
@@ -143,6 +144,7 @@ export default function AdminUsers() {
 
   return (
     <>
+      <Kpis items={PILLS.slice(0, 5).map(([key, label]) => ({ label, value: counts[key], on: filter.pill === key, onClick: () => { setFilter({ ...filter, pill: key }); setPage(0); } }))} />
       <UsersHeader
         total={data.users.length}
         onExport={() => downloadCsv('nguoi-dung', ...exportRows(picked.length ? picked : list, model))}

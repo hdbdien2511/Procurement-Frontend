@@ -6,6 +6,7 @@ import { ROLE_LABEL } from '../status';
 import { Alerts, DataTable, Modal, PageHead, Req, Skeleton } from '../ui';
 import { Grouped } from './RoleCards';
 import RoleHolders from './RoleHolders';
+import { Kpis } from '../workspace';
 import { ask } from '../dialog';
 
 const EMPTY = { code: '', name: '', active: true, readAll: false, writeAll: false, permissions: [], limits: {}, isNew: true };
@@ -82,7 +83,6 @@ export default function Roles() {
     for (const u of r.holders) if (u.active) rolesPerPerson.set(u.id, (rolesPerPerson.get(u.id) || 0) + 1);
   }
   const multi = [...rolesPerPerson.values()].filter((n) => n > 1).length;
-  const stat = (label, value, note) => <div className="card kpi"><small>{label}</small><h2>{value}</h2><small>{note}</small></div>;
   const shownGroups = emptyOnly
     ? groups.map(([name, list]) => [name, list.filter((r) => empty.includes(r))]).filter(([, list]) => list.length)
     : groups;
@@ -212,16 +212,12 @@ export default function Roles() {
         <button onClick={() => open(EMPTY)}>+ Thêm vai trò</button>
       </PageHead>
       <Alerts error={form ? '' : error} msg={msg} />
-      <div className="stats">
-        {stat('Vai trò đang dùng', inUse.length, `${business.length - inUse.length} ngừng dùng`)}
-        {stat('Người được gán vai trò', rolesPerPerson.size, 'Tài khoản đang hoạt động')}
-        <button type="button" className={`card kpi ${emptyOnly ? 'on' : ''}`} aria-pressed={emptyOnly} onClick={() => { setEmptyOnly(!emptyOnly); setView('tree'); }}>
-          <small>Vai trò chưa có người giữ</small>
-          <h2 className={empty.length ? 'bad' : ''}>{empty.length}</h2>
-          <small>{emptyOnly ? 'Đang lọc, bấm để bỏ lọc' : 'Bấm để lọc'}</small>
-        </button>
-        {stat('Người giữ từ 2 vai trò', multi, 'Kiểm tra không vừa lập vừa duyệt')}
-      </div>
+      <Kpis items={[
+        { label: 'Vai trò đang dùng', value: inUse.length, note: `${business.length - inUse.length} ngừng dùng` },
+        { label: 'Người được gán vai trò', value: rolesPerPerson.size, note: 'Tài khoản đang hoạt động' },
+        { label: 'Vai trò chưa có người giữ', value: empty.length, bad: empty.length > 0, on: emptyOnly, note: emptyOnly ? 'Đang lọc, bấm để bỏ lọc' : 'Bấm để lọc', onClick: () => { setEmptyOnly(!emptyOnly); setView('tree'); } },
+        { label: 'Người giữ từ 2 vai trò', value: multi, note: 'Kiểm tra không vừa lập vừa duyệt' },
+      ]} />
       <div className="tabs">
         {VIEWS.map(([k, label]) => (
           <button key={k} type="button" className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setView(k)}>{label}</button>

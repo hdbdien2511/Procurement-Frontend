@@ -6,11 +6,12 @@ import { Skeleton } from '../../ui';
 import { Icon } from '../../icons';
 import DeadlineCard from './DeadlineCard';
 import { LEVEL_LABEL } from './PackagePanel';
+import { Kpis } from '../../workspace';
 
 const day = (s) => s.split('-').reverse().join('/');
 
 const change = (v) => (v === null ? '-' : `${v > 0 ? '+' : ''}${v.toLocaleString('vi-VN')}%`);
-const stat = (label, value, note, bad) => <div className="card kpi"><small>{label}</small><h2 className={bad ? 'bad' : ''}>{value}</h2><small>{note}</small></div>;
+const stat = (label, value, note, bad) => ({ label, value, note, bad });
 
 function Changes({ title, rows }) {
   return (
@@ -74,12 +75,12 @@ function DelegateView({ d, today }) {
   const next = open.map((p) => p.dueAt).filter(Boolean).sort()[0];
   return (
     <>
-      <div className="stats">
-        {stat('Phần được giao', d.parts.length, `${d.parts.length - open.length} phần đã nộp`)}
-        {stat('Chưa nộp', open.length, 'Nhập số, minh chứng rồi nộp', open.length > 0)}
-        {noteStat(d.figures)}
-        {stat('Hạn gần nhất', next ? day(next) : '-', next && next < today ? 'Đã quá hạn' : 'Theo phân công', next && next <= today)}
-      </div>
+      <Kpis items={[
+        stat('Phần được giao', d.parts.length, `${d.parts.length - open.length} phần đã nộp`),
+        stat('Chưa nộp', open.length, 'Nhập số, minh chứng rồi nộp', open.length > 0),
+        noteStat(d.figures),
+        stat('Hạn gần nhất', next ? day(next) : '-', next && next < today ? 'Đã quá hạn' : 'Theo phân công', next && next <= today),
+      ]} />
       <div className="table-scroll">
         <table>
           <thead><tr><th>Phiếu</th><th>Phần được giao</th><th>Hạn</th><th className="num">Đã lập (VND)</th><th>Tiến độ</th></tr></thead>
@@ -107,12 +108,12 @@ function SeniorView({ d }) {
   if (!pack) return <p className="muted">Chưa có gói trình cho năm này.</p>;
   return (
     <>
-      <div className="stats">
-        {stat('Tổng gói trình (VND)', money(pack.total), `Phiên bản v${pack.version}`)}
-        {stat('Chênh lệch so với thực chi', money(pack.total - f.actual), `Thực chi năm trước ${money(f.actual)}`)}
-        {stat('Bằng chứng đã đính', proofs(pack), pack.status === 'PENDING' ? `Chờ ${LEVEL_LABEL[pack.level]}` : 'Đã có kết quả', pack.status === 'PENDING')}
-        {stat('Lần bị từ chối', pack.rejections.length, 'Các phiên bản trước và hiện tại')}
-      </div>
+      <Kpis items={[
+        stat('Tổng gói trình (VND)', money(pack.total), `Phiên bản v${pack.version}`),
+        stat('Chênh lệch so với thực chi', money(pack.total - f.actual), `Thực chi năm trước ${money(f.actual)}`),
+        stat('Bằng chứng đã đính', proofs(pack), pack.status === 'PENDING' ? `Chờ ${LEVEL_LABEL[pack.level]}` : 'Đã có kết quả', pack.status === 'PENDING'),
+        stat('Lần bị từ chối', pack.rejections.length, 'Các phiên bản trước và hiện tại'),
+      ]} />
       <table>
         <thead><tr><th>Cấp</th><th>Kết quả</th><th>Văn bản</th></tr></thead>
         <tbody>
@@ -230,34 +231,34 @@ export default function CycleProgress({ canManage }) {
             {Object.entries(d.counts).map(([status, n]) => <span key={status}><Badge status={status} />{` ${n}  `}</span>)}
             {d.notStarted.length > 0 && <span>{`Chưa lập: ${d.notStarted.join(', ')}`}</span>}
           </p>
-          <div className="stats">
-            {stat('Phòng ban đã nộp', `${f.submitted}/${d.divisionCount}`, `${f.returned} phiếu bị trả lại`)}
-            {totalStat(f)}
-            {changeStat(f)}
-            {stat('Bằng chứng cấp cao', proofs(d.pack), d.pack ? `Gói v${d.pack.version}` : 'Chưa lập gói trình', d.pack?.status === 'PENDING')}
-          </div>
+          <Kpis items={[
+            stat('Phòng ban đã nộp', `${f.submitted}/${d.divisionCount}`, `${f.returned} phiếu bị trả lại`),
+            totalStat(f),
+            changeStat(f),
+            stat('Bằng chứng cấp cao', proofs(d.pack), d.pack ? `Gói v${d.pack.version}` : 'Chưa lập gói trình', d.pack?.status === 'PENDING'),
+          ]} />
           <PlanTable rows={f.rows} />
         </>
       )}
       {!noPlans && current === 'LEADER' && (
         <>
-          <div className="stats">
-            {stat('Phần ủy quyền đã nộp', `${f.partsSubmitted}/${f.parts}`, 'Theo Main Item hoặc mã chi phí')}
-            {noteStat(f)}
-            {stat('Phiếu chưa có minh chứng', f.withoutEvidence, `Trên ${f.rows.length} phiếu`, f.withoutEvidence > 0)}
-            {stat('Phiếu bị trả lại', f.returned, 'Cần xử lý và gửi lại', f.returned > 0)}
-          </div>
+          <Kpis items={[
+            stat('Phần ủy quyền đã nộp', `${f.partsSubmitted}/${f.parts}`, 'Theo Main Item hoặc mã chi phí'),
+            noteStat(f),
+            stat('Phiếu chưa có minh chứng', f.withoutEvidence, `Trên ${f.rows.length} phiếu`, f.withoutEvidence > 0),
+            stat('Phiếu bị trả lại', f.returned, 'Cần xử lý và gửi lại', f.returned > 0),
+          ]} />
           <PlanTable rows={f.rows} />
         </>
       )}
       {!noPlans && current === 'DIRECTOR' && (
         <>
-          <div className="stats">
-            {totalStat(f)}
-            {changeStat(f)}
-            {stat('Phiếu đã qua GĐNV', `${f.submitted}/${f.rows.length}`, 'Đang duyệt hoặc đã duyệt')}
-            {noteStat(f)}
-          </div>
+          <Kpis items={[
+            totalStat(f),
+            changeStat(f),
+            stat('Phiếu đã qua GĐNV', `${f.submitted}/${f.rows.length}`, 'Đang duyệt hoặc đã duyệt'),
+            noteStat(f),
+          ]} />
           <PlanTable rows={f.rows} />
           <div className="grid-2">
             <Changes title="Main Item tăng nhiều nhất" rows={f.up} />
@@ -267,7 +268,7 @@ export default function CycleProgress({ canManage }) {
       )}
       {!noPlans && current === 'VIEWER' && (
         <>
-          <div className="stats">{totalStat(f)}{changeStat(f)}</div>
+          <Kpis items={[totalStat(f), changeStat(f)]} />
           <PlanTable rows={f.rows} />
         </>
       )}
@@ -279,13 +280,6 @@ export default function CycleProgress({ canManage }) {
       )}
     </div>
     <aside>
-      <section className="card">
-        <h3>Việc đang chờ bạn</h3>
-        {!d.mine.length && <p className="muted">Không có hồ sơ nào đang chờ bạn.</p>}
-        <ul className="side-list">
-          {d.mine.map((p) => <li key={p.id}><Link to={`/plans/${p.id}`}>{`#${p.id} ${p.division}`}</Link></li>)}
-        </ul>
-      </section>
       <DeadlineCard cycle={d.cycle} />
     </aside>
     </div>

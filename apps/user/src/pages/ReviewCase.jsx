@@ -26,6 +26,7 @@ import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
+import { Kpis } from '../workspace';
 
 const SCAN_LABEL = { CLEAN: ['ACTIVE', 'An toàn'], PENDING: ['PENDING', 'Chờ quét'], INFECTED: ['REJECTED', 'Có mã độc'], NOT_SCANNED: ['PENDING', 'Chưa quét mã độc'] };
 const PARTS = ['FINANCE', 'LEGAL'];
@@ -441,6 +442,11 @@ function CaseView({ id }) {
       <nav className="crumbs" aria-label="Đường dẫn">
         <Link to={list[0]}>{list[1]}</Link><span aria-hidden="true">/</span><span>{`Chi tiết hồ sơ ${item.code}`}</span>
       </nav>
+      <Kpis items={[
+        { label: 'Vòng hiện tại', value: item.round },
+        { label: 'Hạn rà soát', value: dateTime(item.dueAt) || '-', bad: item.overdue },
+        { label: 'Số tệp', value: item.files.length },
+      ]} />
       <div className="page-head detail-head">
         <div>
           <h2>{`${item.code} - ${item.title}`} <Badge status={item.status} /></h2>

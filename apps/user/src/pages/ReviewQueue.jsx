@@ -6,6 +6,7 @@ import { CASE_STATUSES, CHANNEL_LABEL, PART_LABEL, caseColumns, useMeta } from '
 import { STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead } from '../ui';
 import { useChangeColumn } from './review/Changes';
+import { Kpis } from '../workspace';
 
 const NO_FILTER = { status: '', docType: '', channel: '', assignee: '', overdue: false };
 
@@ -16,15 +17,14 @@ function Report() {
     api('/review/report').then(setReport).catch((e) => setError(e.message));
   }, []);
   if (!r) return <Alerts error={error} />;
-  const stat = (label, value) => <div className="card"><small>{label}</small><h2>{value ?? '-'}</h2></div>;
   return (
     <>
-      <div className="stats">
-        {stat('Tổng số hồ sơ', r.total)}
-        {stat('Phiếu quá hạn', r.overdueParts)}
-        {stat('Số vòng bổ sung trung bình', typeof r.avgRounds === 'number' ? r.avgRounds.toFixed(1) : r.avgRounds)}
-        {stat('Hồ sơ đã gộp', r.merged)}
-      </div>
+      <Kpis items={[
+        { label: 'Tổng số hồ sơ', value: r.total ?? '-' },
+        { label: 'Phiếu quá hạn', value: r.overdueParts ?? '-', bad: r.overdueParts > 0 },
+        { label: 'Số vòng bổ sung trung bình', value: typeof r.avgRounds === 'number' ? r.avgRounds.toFixed(1) : r.avgRounds ?? '-' },
+        { label: 'Hồ sơ đã gộp', value: r.merged ?? '-' },
+      ]} />
       <div className="card">
         <div>{Object.entries(r.byStatus || {}).map(([s, n]) => <span key={s} className={`badge ${s}`}>{STATUS_LABEL[s] || s}: {n}</span>)}</div>
         {(r.byPart || []).map((p) => (

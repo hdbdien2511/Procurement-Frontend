@@ -5,6 +5,7 @@ import { CASE_STATUSES, caseColumns, useMeta } from '../review';
 import { STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead } from '../ui';
 import { useChangeColumn } from './review/Changes';
+import { Kpis } from '../workspace';
 
 export default function ReviewMine() {
   const [rows, setRows] = useState([]);
@@ -27,6 +28,12 @@ export default function ReviewMine() {
         <button onClick={() => navigate('/review/new')}>+ Gửi hồ sơ</button>
       </PageHead>
       <Alerts error={error} />
+      <Kpis items={[
+        { label: 'Tổng số hồ sơ', value: rows.length, on: !status, onClick: () => setStatus('') },
+        { label: 'Cần bạn xử lý', value: rows.filter((x) => x.needsMyAction).length },
+        ...['DANG_REVIEW', 'CHO_BO_SUNG'].map((s) => ({ label: STATUS_LABEL[s], value: rows.filter((x) => x.status === s).length, on: status === s, onClick: () => setStatus(s) })),
+        { label: 'Quá hạn', value: rows.filter((x) => x.overdue).length, bad: rows.some((x) => x.overdue) },
+      ]} />
       {changes.modal}
       <DataTable
         columns={columns}

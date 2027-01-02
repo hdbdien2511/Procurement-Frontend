@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Kpis } from '../workspace';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
@@ -224,6 +225,11 @@ export default function Feedback() {
         note={`${waiting} báo lỗi chờ bạn. Gửi báo lỗi mới bằng nút "Báo lỗi" ở thanh trên.`}
       />
       <Alerts error={error} msg={msg} />
+      <Kpis items={[
+        { label: 'Chờ bạn', value: waiting, bad: waiting > 0 },
+        ...['NEW', 'IN_PROGRESS', 'NEED_INFO', 'RESOLVED'].map((s) => (
+          { label: STATUS_LABEL[s], value: rows.filter((x) => x.status === s).length, on: status === s, onClick: () => setStatus(s) })),
+      ]} />
       <div className="tabs">
         {['', ...STATUSES].map((s) => (
           <button key={s} type="button" className={status === s ? 'on' : ''} aria-pressed={status === s} onClick={() => setStatus(s)}>

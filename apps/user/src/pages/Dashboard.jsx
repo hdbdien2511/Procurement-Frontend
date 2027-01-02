@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { api, money } from '../api';
-import { Icon } from '../icons';
 import { Skeleton } from '../ui';
+import { Kpis, compact } from '../workspace';
 
 // Ngưỡng cảnh báo tạm, chờ FAD xác nhận.
 const WARN_PERCENT = 90;
@@ -18,12 +17,6 @@ function groupBy(rows, key) {
 }
 
 const percent = (value, total) => (total > 0 ? Math.round((value / total) * 100) : 0);
-
-function compact(n) {
-  if (Math.abs(n) >= 1e9) return `${(n / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`;
-  if (Math.abs(n) >= 1e6) return `${(n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} triệu`;
-  return money(n);
-}
 
 function Donut({ total }) {
   const used = total.actual + total.reserved;
@@ -91,7 +84,6 @@ function Bars({ items }) {
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
-  const [pending, setPending] = useState([]);
   const [year, setYear] = useState('');
   const [error, setError] = useState('');
 
@@ -99,12 +91,6 @@ export default function Dashboard() {
     api('/budget-control')
       .then(setData)
       .catch((e) => setError(e.message));
-    Promise.all([api('/budget-plans?status=PENDING'), api('/budget-adjustments')])
-      .then(([plans, adjustments]) => setPending([
-        ...plans.filter((p) => p.canDecide).map((p) => ({ key: `p${p.id}`, to: `/plans/${p.id}`, title: `Dự toán ${p.division} ${p.year}`, note: `${money(p.total)} VND` })),
-        ...adjustments.filter((a) => a.canDecide).map((a) => ({ key: `a${a.id}`, to: '/adjustments', title: `Điều chỉnh #${a.id}`, note: `${money(a.amount)} VND` })),
-      ]))
-      .catch(() => setPending([]));
   }, []);
 
   if (error) return <div className="alert error">{error}</div>;
@@ -131,36 +117,14 @@ export default function Dashboard() {
           </select>
         )}
       </div>
-      <div className="stats">
-        {cards.map(([name, value, icon, tone, note]) => (
-          <div className="card stat" key={name}>
-            <span className={`chip ${tone}`}><Icon name={icon} size={22} /></span>
-            <div>
-              <small>{name}</small>
-              <strong title={`${money(value)} VND`}>{compact(value)}</strong>
-              <small>{note}</small>
-            </div>
-          </div>
-        ))}
-      </div>
+      <Kpis items={cards.map(([label, value, , tone, note]) => ({ label, value: compact(value), note, bad: tone === 'red', title: `${money(value)} VND` }))} />
 
-      <div className="grid-3">
+      <div className="grid-2">
         <div className="card">
           <h3>Cơ cấu sử dụng</h3>
           {rows.length ? <Donut total={total} /> : <p className="muted">Chưa có ngân sách đang hiệu lực.</p>}
         </div>
         {rows.length > 0 && <div className="card"><h3>Theo Phòng ban</h3><Bars items={groupBy(rows, 'division')} /></div>}
-        <div className="card">
-          <h3>Chờ bạn duyệt <span className="count">{pending.length}</span></h3>
-          {pending.map((p) => (
-            <Link className="todo" key={p.key} to={p.to}>
-              <span className="chip blue"><Icon name="file" size={18} /></span>
-              <span>{p.title}<small>{p.note}</small></span>
-              <b>›</b>
-            </Link>
-          ))}
-          {!pending.length && <p className="muted">Không có hồ sơ nào đang chờ bạn.</p>}
-        </div>
       </div>
 
       {rows.length > 0 && (

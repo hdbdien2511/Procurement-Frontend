@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import { Badge, STATUS_LABEL } from '../status';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
 import PackagePanel from './plan/PackagePanel';
+import { Kpis } from '../workspace';
 import { ask } from '../dialog';
 
 export default function Consolidation() {
@@ -72,12 +73,12 @@ export default function Consolidation() {
       <Alerts error={error} msg={msg} />
       {!data ? !error && <Skeleton /> : (
         <>
-          <div className="stats">
-            <div className="card stat"><div><small>Tổng toàn bộ</small><strong>{money(data.total)}</strong></div></div>
-            <div className="card stat"><div><small>Đã duyệt, chờ áp dụng</small><strong>{money(data.totals.APPROVED)}</strong></div></div>
-            <div className="card stat"><div><small>Đã áp dụng</small><strong>{money(data.totals.ACTIVE)}</strong></div></div>
-            <div className="card stat"><div><small>Phòng ban chưa nộp</small><strong>{data.missing.length}</strong></div></div>
-          </div>
+          <Kpis items={[
+            { label: 'Tổng toàn bộ', value: money(data.total) },
+            { label: 'Đã duyệt, chờ áp dụng', value: money(data.totals.APPROVED) },
+            { label: 'Đã áp dụng', value: money(data.totals.ACTIVE) },
+            { label: 'Phòng ban chưa nộp', value: data.missing.length, bad: data.missing.length > 0 },
+          ]} />
           {packs && <PackagePanel year={year} info={packs} onChange={load} onError={setError} />}
           <DataTable columns={columns} rows={data.byDivision} rowKey="division" exportName={`tong-hop-${year}`} empty="Chưa có Phòng ban." />
           <div className="grid-2">

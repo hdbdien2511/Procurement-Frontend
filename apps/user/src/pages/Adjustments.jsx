@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Kpis } from '../workspace';
 import { useSearchParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
@@ -130,6 +131,13 @@ export default function Adjustments() {
         {canCreate && <button onClick={() => setOpen(true)}>+ Tạo đề nghị</button>}
       </PageHead>
       <Alerts error={open ? '' : error || linesError} msg={msg} />
+      <Kpis items={[
+        { label: 'Tổng số đề nghị', value: rows.length },
+        { label: 'Chờ bạn duyệt', value: rows.filter((x) => x.canDecide).length },
+        { label: 'Đang chờ duyệt', value: rows.filter((x) => x.status === 'PENDING').length },
+        { label: 'Đã duyệt', value: rows.filter((x) => x.status === 'APPROVED').length },
+        { label: 'Từ chối', value: rows.filter((x) => x.status === 'REJECTED').length },
+      ]} />
       <DataTable
         columns={columns}
         rows={rows}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { PART_LABEL, useMeta } from '../review';
 import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
+import { Kpis } from '../workspace';
 
 const number = (n) => Number(n).toLocaleString('vi-VN');
 const date = (s) => new Date(s).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -18,7 +19,6 @@ export default function ReviewValue() {
     api('/review/value').then(setData).catch((e) => setError(e.message));
   }, []);
   const kind = (code) => meta?.contractKinds.find((k) => k.code === code)?.label || '-';
-  const stat = (label, value, note) => <div className="card"><small>{label}</small><h2>{value}</h2>{note && <small className="muted">{note}</small>}</div>;
   const deal = (pick) => data.totals.deals.map((d) => `${number(d[pick])} ${d.currency}`).join(' · ') || '-';
   const columns = [
     { key: 'code', label: 'Hồ sơ', value: (r) => r.code, render: (r) => <><Link to={`/review/cases/${r.caseId}`}>{r.code}</Link><br /><small className="muted">{r.title}</small></> },
@@ -39,18 +39,20 @@ export default function ReviewValue() {
       {data && (
         <>
           {data.pending > 0 && <p className="muted">{`Còn ${data.pending} hợp đồng chưa tính. Tải lại trang để tính tiếp.`}</p>}
-          <div className="stats">
-            {stat('Hợp đồng đã duyệt', data.totals.contracts, `${data.totals.changed} hợp đồng có thay đổi`)}
-            {stat('Đoạn thay đổi', data.totals.changes, `Số tiền ${data.totals.money} · Tỷ lệ % ${data.totals.percent} · Thời hạn ${data.totals.time}`)}
-            {stat('Rủi ro đã xử lý', data.totals.resolved, `Còn lại khi duyệt: ${data.totals.remaining}`)}
-            {stat('Giảm so đề nghị', data.totals.amounts.length ? data.totals.amounts.map((a) => `${number(a.proposed - a.signed)} ${a.currency}`).join(' · ') : '-', 'Chỉ hợp đồng có ghi số tiền ký')}
-          </div>
-          <div className="stats">
-            {stat('Lợi ích chi phí vốn', deal('capital'), 'Kéo dài hạn thanh toán, giảm tạm ứng, giữ lại')}
-            {stat('Bảo hành và giữ giá thêm', data.totals.deals.map((d) => `${number(d.warranty + d.priceHold)} ${d.currency}`).join(' · ') || '-', 'Giá trị ước tính')}
-            {stat('Tổng lợi ích đàm phán', deal('total'), `${data.totals.deals.reduce((n, d) => n + d.contracts, 0)} hợp đồng đã nhập số liệu`)}
-            {stat('Rủi ro tạm ứng giảm', deal('riskReduced'), 'Không tính là tiết kiệm')}
-          </div>
+          <Kpis items={[
+            { label: 'Hợp đồng đã duyệt', value: data.totals.contracts, note: `${data.totals.changed} hợp đồng có thay đổi` },
+            { label: 'Đoạn thay đổi', value: data.totals.changes, note: `Số tiền ${data.totals.money} · Tỷ lệ % ${data.totals.percent} · Thời hạn ${data.totals.time}` },
+            { label: 'Rủi ro đã xử lý', value: data.totals.resolved, note: `Còn lại khi duyệt: ${data.totals.remaining}` },
+            { label: 'Giảm so đề nghị', value: data.totals.amounts.length ? data.totals.amounts.map((a) => `${number(a.proposed - a.signed)} ${a.currency}`).join(' · ') : '-', note: 'Chỉ hợp đồng có ghi số tiền ký' },
+            { label: 'Tổng lợi ích đàm phán', value: deal('total'), note: `${data.totals.deals.reduce((n, d) => n + d.contracts, 0)} hợp đồng đã nhập số liệu` },
+          ]} />
+          <section className="card">
+            <dl className="plan-info">
+              <div><dt>Lợi ích chi phí vốn</dt><dd>{deal('capital')}</dd></div>
+              <div><dt>Bảo hành và giữ giá thêm</dt><dd>{data.totals.deals.map((d) => `${number(d.warranty + d.priceHold)} ${d.currency}`).join(' · ') || '-'}</dd></div>
+              <div><dt>Rủi ro tạm ứng giảm</dt><dd>{deal('riskReduced')}</dd></div>
+            </dl>
+          </section>
           <section className="card">
             {data.parts.map((p) => <p key={p.part}><b>{PART_LABEL[p.part] || p.part}</b>: {`rà soát ${p.contracts} hợp đồng, ${p.supplements} lần yêu cầu bổ sung`}</p>)}
             <p className="muted">Thay đổi là khác biệt giữa bản nộp đầu và bản cuối, không tách được do ai đề nghị. Rủi ro tính theo quy tắc rà soát bằng từ khóa.</p>
