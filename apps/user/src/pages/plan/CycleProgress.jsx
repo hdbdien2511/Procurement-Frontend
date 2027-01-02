@@ -166,8 +166,7 @@ function StartTasks({ cycle, canManage, onTask, onForecast, refresh }) {
   const listed = [...divisions].sort((a, b) => (b.actual || 0) - (a.actual || 0));
   const tasks = [
     ['edit', 'Đặt hạn nộp và ngưỡng giải trình', Boolean(due), due ? `Phòng ban nộp trước ${day(due)}.` : 'Chưa đặt hạn Phòng ban nộp.', 'Sửa hạn & ngưỡng'],
-    ['actuals', 'Nạp thực chi năm trước làm số so sánh', actuals, actuals ? 'Đã có thực chi năm trước.' : 'Chưa có thực chi năm trước. Vẫn phát hành được, nhưng phiếu không có số để so sánh.', 'Nạp thực chi Excel'],
-    ...(canManage ? [['forecast', `Lập forecast ${cycle.year} cho Phòng ban`, ready > 0, failed || `${ready}/${divisions.length} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.`]] : []),
+    ['actuals', `Nạp thực chi và lập forecast ${cycle.year}`, actuals && (!canManage || ready > 0), failed || `${actuals ? 'Đã có thực chi năm trước.' : 'Chưa có thực chi năm trước.'}${canManage ? ` ${ready}/${divisions.length} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.` : ''}`, 'Nạp thực chi Excel'],
     ['publish', 'Phát hành cho Phòng ban lập dự toán', false, 'Chưa có phiếu nào trong kỳ này.', 'Phát hành kỳ'],
   ];
   const next = tasks.findIndex((t) => !t[2]);
@@ -185,7 +184,7 @@ function StartTasks({ cycle, canManage, onTask, onForecast, refresh }) {
               <button type="button" className={i === next ? '' : 'outline'} onClick={() => onTask(key)}>{label}</button>
             </div>
           )}
-          {key === 'forecast' && listed.length > 0 && <div className="task-body"><Prepare cycle={cycle} divisions={listed} canDraft={canManage} onForecast={onForecast} /></div>}
+          {key === 'actuals' && listed.length > 0 && <div className="task-body"><Prepare cycle={cycle} divisions={listed} canDraft={canManage} onForecast={onForecast} /></div>}
         </li>
       ))}
     </ol>

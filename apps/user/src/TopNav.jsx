@@ -68,7 +68,7 @@ function useMenu() {
 }
 
 // tabs: [{ name, badge, groups: [[tiêu đề, [[đường dẫn, nhãn, icon]]]] }]
-export default function TopNav({ screens, tabs, active, crumb, todo, news, onRead, theme, onTheme, onReport, user, roles, account, pending, version, onLogout }) {
+export default function TopNav({ screens, tabs, active, crumb, todo, news, onRead, theme, onTheme, onReport, user, account, pending, version, onLogout }) {
   const [open, toggle, ref, close, hover, press] = useMenu();
 
   const links = (list) => list.map(([path, label, icon]) => (
@@ -131,13 +131,12 @@ export default function TopNav({ screens, tabs, active, crumb, todo, news, onRea
           <span className="avatar">{user.fullName.trim().charAt(0)}</span>
           <span className="who-text">
             {user.fullName.replace(/\s*\(.*\)$/, '')}
-            <small>{roles}</small>
           </span>
           {pending > 0 && <span className="count">{pending}</span>}
         </button>
         {open === 'user' && (
           <div className="menu right">
-            <div className="menu-head"><b>{user.fullName}</b><small>{roles}</small></div>
+            <div className="menu-head"><b>{user.fullName}</b></div>
             {links(account)}
             <button type="button" onClick={() => { close(); onLogout(); }}><Icon name="logout" size={16} /><span>Đăng xuất</span></button>
             {version}

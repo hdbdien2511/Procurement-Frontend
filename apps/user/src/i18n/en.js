@@ -3855,4 +3855,9 @@ export default {
   "Bấm tên Khối để xem chi tiết L8_Code.": "Select a division group to see L8_Code detail.",
   "Lập forecast {0} cho Phòng ban": "Prepare the {0} forecast by department",
   "{0}/{1} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.": "{0}/{1} departments have a complete forecast. Only those can be released.",
+  "Tổng hợp thực chi và lập forecast {0}": "Consolidate actuals and prepare the {0} forecast",
+  "Nạp thực chi và lập forecast {0}": "Load actuals and prepare the {0} forecast",
+  "Muốn sửa thì rút lại yêu cầu ở bước 3.": "To edit, withdraw the request in step 3.",
+  "Đã có thực chi năm trước. {0}/{1} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.": "Last year actuals are loaded. {0}/{1} departments have a complete forecast. Only those can be released.",
+  "Chưa có thực chi năm trước. {0}/{1} Phòng ban đủ forecast. Chỉ phát hành được Phòng ban đã đủ.": "No actuals for last year. {0}/{1} departments have a complete forecast. Only those can be released.",
 };

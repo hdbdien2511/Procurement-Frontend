@@ -113,12 +113,14 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
   const submitted = divisions.filter((d) => released(d) && !['DRAFT', 'RETURNED'].includes(d.status)).length;
   const canDraft = !closed && Boolean(people?.preparers?.some((p) => p.id === user.id));
 
-  let current = 5;
+  const allForecast = allReleased || (open.length > 0 && ready === open.length);
+
+  let current = 4;
   if (closed) current = 0;
-  else if (request) current = 4;
+  else if (request) current = 3;
   else if (!due && !releasedCount) current = 1;
   else if (!hasActuals && !releasedCount) current = 2;
-  else if (!allReleased) current = ready || releasedCount ? 4 : 3;
+  else if (!allReleased) current = ready || releasedCount ? 3 : 2;
 
   const look = (n) => (n === current ? '' : 'outline');
   let publishLabel = 'Chọn Phòng ban để phát hành';
@@ -135,26 +137,23 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
       actions: !closed && <button type="button" className={look(1)} onClick={onEdit}><Icon name="pencil" size={16} /> Sửa hạn và ngưỡng</button>,
     },
     {
-      title: 'Nạp thực chi năm trước làm số so sánh',
-      state: hasActuals ? ['APPROVED', 'Đã nạp thực chi'] : ['PENDING', 'Chưa có thực chi'],
-      figure: hasActuals ? `Thực chi ${cycle.year - 1}: ${compact(cycle.previousActual)}` : '',
-      done: hasActuals,
-      who: preparers,
-      detail: <p>{hasActuals
-        ? `Đã có thực chi năm ${cycle.year - 1} của ${cycle.previousActualDivisions} Phòng ban, tổng ${money(cycle.previousActual)} VND.`
-        : `Chưa có thực chi năm ${cycle.year - 1}. Nạp thực chi để hệ thống tự tính forecast, nếu không thì FAD phải nhập tay kèm giải trình.`}</p>,
-      actions: <button type="button" className={look(2)} onClick={onActuals}><Icon name="upload" size={16} /> {hasActuals ? 'Xem số đã nạp' : 'Nạp thực chi'}</button>,
-    },
-    {
-      title: `FAD lập forecast ${cycle.year}`,
-      state: allReleased || (open.length > 0 && ready === open.length) ? ['APPROVED', 'Đã lập đủ'] : ['PENDING', 'Còn thiếu'],
+      title: `Tổng hợp thực chi và lập forecast ${cycle.year}`,
+      state: !hasActuals ? ['PENDING', 'Chưa có thực chi'] : allForecast ? ['APPROVED', 'Đã lập đủ'] : ['PENDING', 'Còn thiếu'],
       figure: `${ready + releasedCount}/${total} Phòng ban đủ`,
       bodyLabel: 'danh sách Phòng ban',
-      done: allReleased || (open.length > 0 && ready === open.length),
+      done: allForecast,
       who: preparers,
-      detail: <p>{request
-        ? `Đang chờ duyệt phát hành, người trình không sửa được. ${mine ? 'Muốn sửa thì rút lại yêu cầu ở bước 4.' : 'Người duyệt mở forecast để rà soát và chỉnh.'}`
-        : `Hệ thống ước cả năm ${cycle.year - 1} từ thực chi rồi đề xuất số ${cycle.year}. Bắt buộc có forecast mới phát hành được.`}</p>,
+      detail: (
+        <>
+          <p>{hasActuals
+            ? `Đã có thực chi năm ${cycle.year - 1} của ${cycle.previousActualDivisions} Phòng ban, tổng ${money(cycle.previousActual)} VND.`
+            : `Chưa có thực chi năm ${cycle.year - 1}. Nạp thực chi để hệ thống tự tính forecast, nếu không thì FAD phải nhập tay kèm giải trình.`}</p>
+          <p>{request
+            ? `Đang chờ duyệt phát hành, người trình không sửa được. ${mine ? 'Muốn sửa thì rút lại yêu cầu ở bước 3.' : 'Người duyệt mở forecast để rà soát và chỉnh.'}`
+            : `Hệ thống ước cả năm ${cycle.year - 1} từ thực chi rồi đề xuất số ${cycle.year}. Bắt buộc có forecast mới phát hành được.`}</p>
+        </>
+      ),
+      actions: <button type="button" className={look(2)} onClick={onActuals}><Icon name="upload" size={16} /> {hasActuals ? 'Xem số đã nạp' : 'Nạp thực chi'}</button>,
       body: total > 0 && <Prepare cycle={cycle} divisions={divisions} canDraft={canDraft} onForecast={onForecast} />,
     },
     {
@@ -170,7 +169,7 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
           {request && <p><b>{`Đang chờ duyệt: ${request.divisions.join(', ')}.`}</b></p>}
         </>
       ),
-      actions: !closed && <button type="button" className={look(4)} onClick={onPublish}>{publishLabel}</button>,
+      actions: !closed && <button type="button" className={look(3)} onClick={onPublish}>{publishLabel}</button>,
     },
     {
       title: 'Theo dõi, tổng hợp và khóa kỳ',
@@ -181,7 +180,7 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
       detail: <p>{closed ? 'Kỳ đã khóa, không mở lại được.' : 'Xem Phòng ban nào đã nộp, lập gói trình. Khóa kỳ khi không chờ thêm Phòng ban nào.'}</p>,
       actions: (
         <>
-          <Link className={`btn ${look(5)}`} to="/consolidation">Xem tổng hợp</Link>
+          <Link className={`btn ${look(4)}`} to="/consolidation">Xem tổng hợp</Link>
           {cycle.status === 'OPEN' && <button type="button" className="danger" onClick={onLock}>Khóa kỳ</button>}
         </>
       ),
