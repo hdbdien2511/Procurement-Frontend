@@ -1,3 +1,7 @@
+import { useCallback, useState } from 'react';
+import { Icon } from '../../icons';
+import { Modal } from '../../ui';
+
 // Khung "Việc của bạn lúc này": nói đúng việc kế tiếp theo trạng thái phiếu và quyền của người đang xem.
 function todo({ d, can, editable, restricted, myOpen, canAdjust, frozen }) {
   if (d.status === 'CANCELLED') return ['Phiếu đã hủy, bạn không cần làm gì.'];
@@ -39,11 +43,21 @@ function todo({ d, can, editable, restricted, myOpen, canAdjust, frozen }) {
   ];
 }
 
+// Một việc thì ghi thẳng; nhiều bước thì chỉ hiện bước đầu, đọc đủ trong ngăn bên.
 export default function PlanNext(props) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const steps = todo(props);
   return (
     <div className="card next-step">
       <h3>Việc của bạn lúc này</h3>
-      <ol className="help-steps">{todo(props).map((s) => <li key={s}><p>{s}</p></li>)}</ol>
+      <p>{steps[0]}</p>
+      {steps.length > 1 && <button type="button" className="outline" onClick={() => setOpen(true)}><Icon name="help" size={16} />Hướng dẫn nhanh</button>}
+      {open && (
+        <Modal title="Hướng dẫn nhanh" drawer onClose={close}>
+          <ol className="help-steps">{steps.map((s) => <li key={s}><p>{s}</p></li>)}</ol>
+        </Modal>
+      )}
     </div>
   );
 }
