@@ -1,8 +1,9 @@
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -41,7 +42,7 @@ async function request(path, opts) {
       sessionStorage.removeItem('token');
       window.location.reload();
     }
-    throw new ApiError(res.status, data?.error?.code || 'ERROR', data?.error?.message || res.statusText);
+    throw new ApiError(res.status, data?.error?.code || 'ERROR', data?.error?.message || res.statusText, data?.error?.details);
   }
   return data;
 }
