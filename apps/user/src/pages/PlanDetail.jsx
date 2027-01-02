@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Kpis, compact } from '../workspace';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, money } from '../api';
 import { useAuth } from '../auth';
@@ -135,12 +134,6 @@ export default function PlanDetail() {
 
   return (
     <>
-      <Kpis items={[
-        { label: 'Tổng dự toán (VND)', value: compact(total), title: `${money(total)} VND` },
-        { label: 'Số dòng', value: d.lines.length },
-        { label: 'Mã chi phí', value: new Set(d.lines.map((l) => l.costCode)).size },
-        { label: 'Phiên bản', value: d.revision },
-      ]} />
       {d.stage && <StageStrip stage={d.stage} />}
       <nav className="crumbs" aria-label="Đường dẫn">
         <Link to="/plans">Lập và duyệt phiếu</Link><span aria-hidden="true">/</span><span>{`Chi tiết phiếu ${title}`}</span>

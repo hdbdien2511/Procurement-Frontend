@@ -1223,3 +1223,57 @@ main:has(.kpi-slot:not(:empty)):has(.stagebar) { padding-top: 20px; }
 .cycle-sum dt { color: var(--text-secondary); font-size: 12px; }
 .cycle-sum dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
 .cycle-sum dd:first-of-type { font-size: 18px; font-weight: 700; }
+
+/* Khung theo hình mẫu (2027-01-02): thẻ viền mảnh, đầu thẻ có vạch chia, nhãn dạng pill, dải bước ngăn bằng ">". */
+.card:not(.table-card):not(.kpi):not(.narrow):not(.action-bar) > h3:first-child, .card > .docbox-head:first-child { margin: -16px -20px 14px; padding: 12px 20px; border-bottom: 1px solid var(--border-default); }
+.card > h3:first-child, .card > .docbox-head h3, .my-work h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; }
+.badge { border-radius: var(--radius-pill); font-size: 11.5px; line-height: 18px; white-space: nowrap; }
+h2 > .badge { margin-left: 8px; vertical-align: 3px; text-transform: none; letter-spacing: 0; }
+
+.detail > .flowbar, .cycle-flow { min-height: 0; padding: 8px 12px; }
+.detail > .flowbar .wf-steps, .cycle-flow .chevrons { flex-wrap: wrap; align-items: stretch; gap: 4px 0; }
+.detail > .flowbar .wf-steps li, .cycle-flow .chevrons li { position: relative; flex: 1 1 130px; justify-content: center; gap: 6px; min-height: 40px; margin-right: 18px; padding: 4px 10px; clip-path: none; background: none; border-radius: var(--radius-sm); color: var(--text-secondary); text-align: center; }
+.detail > .flowbar .wf-steps li:last-child, .cycle-flow .chevrons li:last-child { margin-right: 0; }
+.detail > .flowbar .wf-steps li:not(:last-child)::after, .cycle-flow .chevrons li:not(:last-child)::after { content: ''; position: absolute; top: 50%; right: -12px; width: 7px; height: 7px; margin-top: -4px; border-top: 1.5px solid var(--border-strong); border-right: 1.5px solid var(--border-strong); transform: rotate(45deg); }
+.detail > .flowbar .wf-steps li > b, .cycle-flow .chevrons li > b { display: none; }
+.detail > .flowbar .wf-steps li.is-done, .cycle-flow .chevrons li.is-done { color: var(--text-primary); }
+.detail > .flowbar .wf-steps li.is-done > b, .cycle-flow .chevrons li.is-done > b { display: grid; order: 2; width: 18px; height: 18px; border: 0; background: var(--ok-bg); color: var(--ok-ink); }
+.detail > .flowbar .wf-steps li.is-current, .cycle-flow .chevrons li.is-current { background: var(--accent-primary); color: var(--text-inverse); }
+.detail > .flowbar .wf-steps li.is-current a, .cycle-flow .chevrons li.is-current a { color: var(--text-inverse); }
+.detail > .flowbar .wf-steps li.is-current.is-late { background: var(--solid-bad); color: var(--text-inverse); box-shadow: none; }
+.detail > .flowbar .wf-steps li.is-returned, .detail > .flowbar .wf-steps li.is-rejected { background: var(--bad-bg); color: var(--bad-ink); }
+.detail > .flowbar .wf-state, .detail > .flowbar .wf-steps li small { font-size: 11px; }
+.detail > .flowbar .wf-steps li.is-todo .wf-state { display: none; }
+.detail > .flowbar .flow-end { flex: 1 1 100%; flex-direction: row; justify-content: space-between; align-items: center; margin: 0; padding-top: 6px; border-top: 1px solid var(--border-default); text-align: left; }
+
+.detail-head { padding-bottom: 0; border-bottom: 0; margin-bottom: 12px; }
+.case-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.case-grid > * { min-width: 0; }
+.case-side { order: -1; }
+@media (min-width: 1200px) { .case-grid { grid-template-columns: minmax(0, 68fr) minmax(280px, 32fr); } .case-side { order: 0; } }
+.case-side .card.action-bar { flex-direction: column; align-items: stretch; margin-bottom: 16px; }
+.case-side .action-owner, .case-side .action-comment { flex: none; }
+.case-side .action-buttons { flex-direction: column; margin: 0; }
+.case-side .action-buttons > * { justify-content: center; width: 100%; }
+.side-info { margin: 0; }
+.side-info > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--border-default); }
+.side-info > div:first-child { border-top: 0; padding-top: 0; }
+.side-info dt { color: var(--text-secondary); font-size: 12px; }
+.side-info dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.card.sum-box { display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
+.sum-box > div { padding: 12px 20px; border-top: 1px solid var(--border-default); }
+.sum-box > div:nth-child(-n+2) { border-top: 0; }
+.sum-box > div:nth-child(2) { border-left: 1px solid var(--border-default); }
+.sum-box > .wide { grid-column: 1 / -1; }
+.sum-box dt { color: var(--text-secondary); font-size: 12px; }
+.sum-box dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
+.sum-box .bad dd { color: var(--bad-ink); }
+.case-side .card.action-bar { background: var(--bg-surface); border-color: var(--border-default); }
+.case-side .action-owner h4 { font-size: 13px; text-transform: uppercase; }
+.case-grid .docbox-list { padding: 0; border: 0; border-radius: 0; }
+.case-grid .doc-row { border-radius: 0; }
+.case-grid .doc-row:last-child { border-bottom-color: transparent; }
+@container (min-width: 720px) {
+  .case-grid .doc-row { grid-template-columns: 34px minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+  .case-grid .doc-actions { grid-column: auto; flex-wrap: nowrap; }
+}

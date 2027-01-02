@@ -48,7 +48,7 @@ export default function DocumentBox({ title, files, onAdd, onDropFiles, children
           <Icon name="search" size={16} />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm kiếm tài liệu..." aria-label="Tìm kiếm tài liệu..." />
         </label>
-        {onAdd && <button type="button" onClick={onAdd}><Icon name="plus" size={16} />Thêm tài liệu</button>}
+        {onAdd && <button type="button" className="outline" onClick={onAdd}><Icon name="plus" size={16} />Thêm tài liệu</button>}
       </div>
       {children}
       <Alerts error={error} />

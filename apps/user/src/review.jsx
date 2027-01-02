@@ -10,8 +10,9 @@ export const PART_LABEL = { FINANCE: 'Tài chính', LEGAL: 'Pháp chế' };
 export const CHANNEL_LABEL = { PORTAL: 'Portal', EMAIL: 'Email' };
 export const RESULT_LABEL = { DAT: 'Đạt', BO_SUNG: 'Yêu cầu bổ sung', TU_CHOI: 'Từ chối' };
 
-export const dateTime = (v) => (v ? new Date(v).toLocaleString('vi-VN') : '-');
-export const day = (v) => (v ? new Date(v).toLocaleDateString('vi-VN') : '-');
+const two = { day: '2-digit', month: '2-digit', year: 'numeric' };
+export const day = (v) => (v ? new Date(v).toLocaleDateString('vi-VN', two) : '-');
+export const dateTime = (v) => (v ? `${day(v)} ${new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : '-');
 export const docLabel = (meta, code) => meta?.docTypes.find((t) => t.code === code)?.label || code || 'Chưa phân loại';
 export const fileSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`);
 

@@ -26,7 +26,6 @@ import { serverFile } from './plan/openFile';
 import { Icon } from '../icons';
 import { caseSteps } from './review/caseFlow';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
-import { Kpis } from '../workspace';
 
 const SCAN_LABEL = { CLEAN: ['ACTIVE', 'An toàn'], PENDING: ['PENDING', 'Chờ quét'], INFECTED: ['REJECTED', 'Có mã độc'], NOT_SCANNED: ['PENDING', 'Chưa quét mã độc'] };
 const PARTS = ['FINANCE', 'LEGAL'];
@@ -368,12 +367,9 @@ function CaseView({ id }) {
     ['Người đề xuất', `${item.requesterName || '-'}${item.division ? ` (${item.division})` : ''}`],
     ['Loại hồ sơ', docLabel(meta, item.docType)],
     ['Kênh', CHANNEL_LABEL[item.channel] || item.channel],
-    ['Vòng hiện tại', item.round],
-    ['Hạn rà soát', dateTime(item.dueAt)],
     ['Cần ký trước', day(item.neededBy)],
     ['Mã yêu cầu mua sắm', item.prCode],
     ['Mã ngân sách / chi phí', item.budgetCode],
-    ['Giá trị', item.amount === null || item.amount === undefined ? null : `${money(item.amount)} ${item.currency || ''}`],
     ['Nhà cung cấp', item.supplierName],
     ...(item.source ? [['Tờ trình liên quan', <Link to={`/review/cases/${item.source.id}`}>{`${item.source.code} - ${item.source.title} (${STATUS_LABEL[item.source.status]})`}</Link>]] : []),
     ['Ngày tạo', dateTime(item.createdAt)],
@@ -442,11 +438,6 @@ function CaseView({ id }) {
       <nav className="crumbs" aria-label="Đường dẫn">
         <Link to={list[0]}>{list[1]}</Link><span aria-hidden="true">/</span><span>{`Chi tiết hồ sơ ${item.code}`}</span>
       </nav>
-      <Kpis items={[
-        { label: 'Vòng hiện tại', value: item.round },
-        { label: 'Hạn rà soát', value: dateTime(item.dueAt) || '-', bad: item.overdue },
-        { label: 'Số tệp', value: item.files.length },
-      ]} />
       <div className="page-head detail-head">
         <div>
           <h2>{`${item.code} - ${item.title}`} <Badge status={item.status} /></h2>
@@ -457,11 +448,16 @@ function CaseView({ id }) {
             {item.urgentReason}
           </small>
         </div>
+        <div className="head-actions">
+          <button type="button" className="outline" onClick={() => setDrawer('audit')}><Icon name="clock" size={16} />Lịch sử</button>
+          <button type="button" className="outline" onClick={() => setDrawer('talk')}><Icon name="message" size={16} />{`Trao đổi (${item.messages.length})`}{item.messages.some((m) => m.status === 'OPEN') && <span className="badge PENDING">{`${item.messages.filter((m) => m.status === 'OPEN').length} còn mở`}</span>}</button>
+        </div>
       </div>
       <Alerts error={error} msg={msg} />
 
       <div className="detail">
         <WorkflowProgressPanel status={item.status} route={{}} steps={steps} onAudit={() => setDrawer('audit')} />
+        <div className="case-grid">
         <div className="detail-main">
           {item.sourceBlocksSigning && !['DA_HUY', 'DA_GOP', 'TU_CHOI', 'KHONG_DUYET'].includes(item.status) && (
             <div className="alert warn">Tờ trình liên quan chưa được ký duyệt. Vẫn rà soát được, nhưng chưa xác nhận ký hồ sơ này được.</div>
@@ -486,14 +482,6 @@ function CaseView({ id }) {
               <span>{item.signedFiles ? 'Đã đính bản ký, chờ FAD xác nhận.' : 'Trình ký theo thẩm quyền, sau đó người đề xuất đính bản đã ký.'}</span>
             </div>
           )}
-          <section className="card">
-            <h3>Thông tin hồ sơ</h3>
-            {merged && <p>Đã gộp vào <Link to={`/review/cases/${merged}`}>hồ sơ gốc</Link>.</p>}
-            <dl className="plan-info">
-              {info.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '-'}</dd></div>)}
-            </dl>
-          </section>
-
           <section className="card">
             <h3>Phiếu rà soát</h3>
             {!item.parts.length && <p className="muted">{unclassified ? 'Hồ sơ chờ phân loại, chưa có phiếu rà soát.' : 'Không có phiếu rà soát.'}</p>}
@@ -556,8 +544,9 @@ function CaseView({ id }) {
             <ExternalApproval info={item.external} path={`/review/cases/${item.id}`} limits={meta?.limits} review={item} last={item.lastApprovalStep}
               onOpen={(f) => void run(() => downloadFile(f.id))} onDone={done} />
           )}
-
-          <div className="card pinned action-bar">
+        </div>
+        <aside className="case-side">
+          <div className="card action-bar">
             <div className="action-owner">
               <h4>{current.length ? `Bước hiện tại: ${current.map((x) => x.name).join(', ')}` : STATUS_LABEL[item.status]}</h4>
               {current.some((x) => x.people.length > 0) && <p>Người phụ trách xử lý: <b>{current.flatMap((x) => x.people).join(', ')}</b></p>}
@@ -575,9 +564,22 @@ function CaseView({ id }) {
               {can.reopen && <button className="outline" onClick={open('reopen')}>Mở lại</button>}
               {can.withdraw && <button className="danger" onClick={open('withdraw')}><Icon name="undo" size={16} />Rút hồ sơ</button>}
               {words.length > 1 && hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit') && <Link className="link-btn" to={`/review/cases/${item.id}/compare`}>Đối chiếu ba bản</Link>}
-              <button type="button" className="outline" onClick={() => setDrawer('talk')}><Icon name="message" size={16} />{`Trao đổi (${item.messages.length})`}{item.messages.some((m) => m.status === 'OPEN') && <span className="badge PENDING">{`${item.messages.filter((m) => m.status === 'OPEN').length} còn mở`}</span>}</button>
             </div>
           </div>
+          <section className="card">
+            <h3>Thông tin hồ sơ</h3>
+            {merged && <p>Đã gộp vào <Link to={`/review/cases/${merged}`}>hồ sơ gốc</Link>.</p>}
+            <dl className="side-info">
+              {info.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          </section>
+          <dl className="card sum-box">
+            <div><dt>Vòng hiện tại</dt><dd>{item.round}</dd></div>
+            <div><dt>Số tệp</dt><dd>{item.files.length}</dd></div>
+            <div className={item.overdue ? 'wide bad' : 'wide'}><dt>Hạn rà soát</dt><dd>{dateTime(item.dueAt)}</dd></div>
+            {item.amount !== null && item.amount !== undefined && <div className="wide"><dt>Giá trị</dt><dd>{`${money(item.amount)} ${item.currency || ''}`}</dd></div>}
+          </dl>
+        </aside>
         </div>
       </div>
 
