@@ -20,7 +20,9 @@ import AuditTrailDrawer from './plan/AuditTrailDrawer';
 import L8AllocationTable from './plan/L8AllocationTable';
 import PlanNext from './plan/PlanNext';
 import RecordInfoSection from './plan/RecordInfoSection';
-import StageStrip from './plan/StageStrip';
+import StageProgress from './plan/StageProgress';
+import HistoryDrawer from './plan/HistoryDrawer';
+import ReasonModal from './plan/ReasonModal';
 import WorkflowProgressPanel from './plan/WorkflowProgressPanel';
 import WorkspaceDiffAndGrid from './plan/WorkspaceDiffAndGrid';
 import { progress } from './plan/flow';
@@ -29,6 +31,7 @@ import { serverFile } from './plan/openFile';
 import PlanForm from './PlanForm';
 import { GuideButton } from './BudgetGuide';
 import { Modal, Skeleton } from '../ui';
+import { Icon } from '../icons';
 import { notify } from '../notify';
 import { ask, askText } from '../dialog';
 
@@ -53,6 +56,11 @@ export default function PlanDetail() {
   const [adjusting, setAdjusting] = useState(false);
   const [audit, setAudit] = useState(false);
   const closeAudit = useCallback(() => setAudit(false), []);
+  // Khung lịch sử thay đổi số: null là đóng, {} là cả Phòng ban, có costCode là một dòng.
+  const [numbers, setNumbers] = useState(null);
+  const closeNumbers = useCallback(() => setNumbers(null), []);
+  // Máy chủ đòi lý do sửa số: {details, resolve}.
+  const [needReason, setNeedReason] = useState(null);
   // null: tự chọn theo việc đang làm (đang nhập số thì mở bảng chi tiết).
   const [tab, setTab] = useState(null);
 
@@ -116,6 +124,22 @@ export default function PlanDetail() {
   const title = `#${d.id} - ${d.year} - ${d.division}`;
   const signedPath = (f) => `/budget-plans/${d.id}/signed-files/${f.id}`;
 
+  // Lưu phiếu; bị đòi lý do thì hỏi rồi gửi lại. Trả về false khi người dùng bỏ.
+  const savePlan = async (body) => {
+    const path = `/budget-plans/${d.id}`;
+    try {
+      await api(path, { method: 'PUT', body });
+    } catch (e) {
+      if (e.code !== 'CHANGE_REASON_REQUIRED') throw e;
+      const reasons = await new Promise((resolve) => setNeedReason({ details: e.details || [], resolve }));
+      setNeedReason(null);
+      if (!reasons) return false;
+      await api(path, { method: 'PUT', body: { ...body, reasons } });
+    }
+    return true;
+  };
+  const pickLine = (l) => setNumbers({ costCode: l.costCode, expenseType: l.expenseType, item: l.projectCode || '' });
+
   const importFile = async (file) => {
     if (!file) return;
     setError('');
@@ -126,7 +150,7 @@ export default function PlanDetail() {
       if (!await ask(`Thay toàn bộ dòng của phiếu bằng ${lines.length} dòng trong tệp?`)) return;
       const reason = await lockReason();
       if (reason === null) return;
-      await api(`/budget-plans/${d.id}`, { method: 'PUT', body: { note: d.note || null, revision: d.revision, lines, reason } });
+      if (!await savePlan({ note: d.note || null, revision: d.revision, lines, reason })) return;
       setMsg('Đã nhập dòng ngân sách từ tệp.');
       load();
     } catch (e) {
@@ -136,7 +160,7 @@ export default function PlanDetail() {
 
   return (
     <>
-      {d.stage && <StageStrip stage={d.stage} />}
+      <StageProgress year={d.year} division={d.division} refreshKey={`${d.revision}-${d.status}-${d.stepIndex}-${d.assignments.filter((a) => a.submittedAt).length}-${d.assignments.length}`} />
       <nav className="crumbs" aria-label="Đường dẫn">
         <Link to={back || '/plans'}>{!back ? 'Lập và duyệt phiếu' : back.startsWith('/budget-cycles') ? 'Quay lại Kỳ ngân sách' : back.startsWith('/consolidation') ? 'Quay lại Tổng hợp ngân sách' : 'Quay lại Tổng quan ngân sách'}</Link><span aria-hidden="true">/</span><span>{`Chi tiết phiếu ${title}`}</span>
       </nav>
@@ -168,6 +192,7 @@ export default function PlanDetail() {
             </label>
           )}
           {canAdjust && <button type="button" className="outline" onClick={() => setAdjusting(!adjusting)}>{adjusting ? 'Đóng điều chỉnh' : 'Điều chỉnh số (FAD)'}</button>}
+          <button type="button" className="outline" onClick={() => setNumbers({})}><Icon name="history" size={16} /> <span>Lịch sử thay đổi số</span></button>
           <button type="button" className="outline" onClick={() => exportPlan(d)}>Xuất Excel</button>
         </div>
       </div>
@@ -200,7 +225,7 @@ export default function PlanDetail() {
         </div>
 
         <WorkspaceDiffAndGrid d={d} division={divisionName} shown={shownTab} onTab={setTab}>
-          {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} />}
+          {restricted && editable && myOpen.length > 0 && <L8AllocationTable status={d.status} lines={d.lines} total={total} onPick={pickLine} />}
           {editable && catalog && (!restricted || myOpen.length > 0) ? (
             <div className="card">
               {restricted && <div className="alert warn">Bạn chỉ sửa được phần được giao. Lưu xong, bấm Nộp phần của tôi ở bảng phân công.</div>}
@@ -228,10 +253,8 @@ export default function PlanDetail() {
                 onSubmit={async (v) => {
                   const reason = await lockReason();
                   if (reason === null) return;
-                  await api(`/budget-plans/${id}`, {
-                    method: 'PUT',
-                    body: { reason, note: v.note || null, removedNotes: v.removedNotes, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
-                  });
+                  const saved = await savePlan({ reason, note: v.note || null, removedNotes: v.removedNotes, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) });
+                  if (!saved) return;
                   setMsg('Đã lưu.');
                   load();
                 }}
@@ -282,7 +305,7 @@ export default function PlanDetail() {
               />
             </div>
           ) : (
-            <L8AllocationTable status={d.status} lines={d.lines} total={total} />
+            <L8AllocationTable status={d.status} lines={d.lines} total={total} onPick={pickLine} />
           )}
 
           {d.reference && !(editable && catalog && (!restricted || myOpen.length > 0)) && (
@@ -320,6 +343,11 @@ export default function PlanDetail() {
         </div>
       </div>
 
+      {numbers && (
+        <HistoryDrawer year={d.year} division={d.division} {...numbers} onClose={closeNumbers}
+          refreshKey={`${d.revision}-${d.status}-${d.stepIndex}`} />
+      )}
+      {needReason && <ReasonModal details={needReason.details} onDone={needReason.resolve} />}
       {audit && <AuditTrailDrawer d={d} steps={steps} onClose={closeAudit} onDownload={setPreview} />}
       {preview && (
         <FilePreviewModal name={preview.name} load={serverFile(signedPath(preview))} onDownload={() => saveFile(signedPath(preview)).catch((e) => setError(e.message))} onClose={closePreview} />

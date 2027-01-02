@@ -9,7 +9,8 @@ const LINE_STATE = {
   CHO_KY: ['DAT', 'Đã rà soát'], APPROVED: ['APPROVED', 'Đã duyệt'], ACTIVE: ['ACTIVE', 'Hiệu lực'], CANCELLED: ['CANCELLED', 'Đã hủy'], REJECTED: ['REJECTED', 'Từ chối'],
 };
 
-export default function L8AllocationTable({ status, lines, total }) {
+// onPick(line): bấm mã để xem lịch sử thay đổi số của dòng.
+export default function L8AllocationTable({ status, lines, total, onPick }) {
   const [full, setFull] = useState(false);
   const [search, setSearch] = useState('');
   const monthly = full && lines.some((l) => l.months);
@@ -47,7 +48,7 @@ export default function L8AllocationTable({ status, lines, total }) {
           <tbody>
             {shown.map((l) => (
               <tr key={l.id}>
-                <td className="l8">{l.costCode}</td>
+                <td className="l8">{onPick ? <button type="button" className="link-btn" title="Lịch sử thay đổi số" onClick={() => onPick(l)}>{l.costCode}</button> : l.costCode}</td>
                 <td>{l.costName || '-'}<small>{[l.budgetLevel, !full && l.costCenter, !full && l.projectCode].filter(Boolean).join(' · ')}</small></td>
                 {full && <><td>{l.costCenter}</td><td>{l.projectCode || '-'}</td><td>{l.expenseType}</td></>}
                 {extra.map((k) => <td key={k}>{l.attributes[k]}</td>)}
