@@ -6,7 +6,7 @@ import { Skeleton } from '../../ui';
 import { Icon } from '../../icons';
 import DeadlineCard from './DeadlineCard';
 import { LEVEL_LABEL } from './PackagePanel';
-import { Kpis } from '../../workspace';
+import { Kpis, Rail } from '../../workspace';
 
 const day = (s) => s.split('-').reverse().join('/');
 
@@ -207,7 +207,7 @@ export default function CycleProgress({ canManage }) {
   const noPlans = !f?.rows?.length;
 
   return (
-    <div className="overview-grid">
+    <>
     <div className="card">
       <h3>{`Tổng quan kỳ ngân sách ${year}`} {d.cycle && <CycleBadge status={d.cycle.status} />}</h3>
       <div className="head-actions">
@@ -279,9 +279,7 @@ export default function CycleProgress({ canManage }) {
         </div>
       )}
     </div>
-    <aside>
-      <DeadlineCard cycle={d.cycle} />
-    </aside>
-    </div>
+    <Rail><DeadlineCard cycle={d.cycle} /></Rail>
+    </>
   );
 }

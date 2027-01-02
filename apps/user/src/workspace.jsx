@@ -9,6 +9,13 @@ const MAX_KPIS = 5;
 const SHOWN_TASKS = 3;
 
 export const KpiSlot = createContext(null);
+export const RailSlot = createContext(null);
+
+// Khối phụ của màn (mốc hạn...) đặt xuống cuối cột phải.
+export function Rail({ children }) {
+  const slot = useContext(RailSlot);
+  return slot ? createPortal(children, slot) : null;
+}
 
 export function compact(n) {
   if (Math.abs(n) >= 1e9) return `${(n / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`;
@@ -49,17 +56,14 @@ export function taskKpis(tasks) {
   ];
 }
 
+// Cột phải hẹp: chỉ ghi bước đang đứng và vị trí của nó trong luồng.
 function MiniFlow({ task }) {
-  if (!task.steps?.length) return null;
+  const at = task.steps?.findIndex((s) => s.state === 'current') ?? -1;
+  if (at < 0) return null;
   return (
     <ol className="mini-flow">
-      {task.steps.map((s, i) => (
-        // eslint-disable-next-line react/no-array-index-key
-        <li key={i} className={s.state} aria-current={s.state === 'current' ? 'step' : undefined}>
-          {s.state === 'done' && <Icon name="check" size={12} />}
-          <span>{s.name}</span>
-        </li>
-      ))}
+      <li className="current"><span>{task.steps[at].name}</span></li>
+      {task.steps.length > 1 && <li>{`Bước ${at + 1}/${task.steps.length}`}</li>}
     </ol>
   );
 }

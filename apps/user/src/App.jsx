@@ -6,7 +6,7 @@ import { useAuth } from './auth';
 import { Icon } from './icons';
 import { ROLE_LABEL, STATUS_LABEL } from './status';
 import { useTheme, Skeleton } from './ui';
-import { KpiCards, KpiSlot, MyWork, taskKpis } from './workspace';
+import { KpiCards, KpiSlot, MyWork, RailSlot, taskKpis } from './workspace';
 import TopNav from './TopNav';
 import BudgetGuide, { canBudgetGuide } from './pages/BudgetGuide';
 import BudgetHome from './pages/BudgetHome';
@@ -64,6 +64,7 @@ export default function App() {
   const [reviews, setReviews] = useState(null);
   const [reports, setReports] = useState(null);
   const [kpiSlot, setKpiSlot] = useState(null);
+  const [railSlot, setRailSlot] = useState(null);
   const [news, setNews] = useState(null);
   const [reporting, setReporting] = useState(false);
   const [stuck, setStuck] = useState(0);
@@ -284,15 +285,15 @@ export default function App() {
         {notices.map((n) => (
           <div key={n.id} className={`notice ${n.level}`}><Icon name="megaphone" size={16} /><b>{n.title}</b><span>{n.body}</span></div>
         ))}
-        {/* Thứ tự chung cho mọi màn: thẻ KPI, việc được giao, khu làm việc. */}
-        <div className="kpi-slot" ref={setKpiSlot} />
-        {!isDetail && myTasks && <div className="kpi-default"><KpiCards items={taskKpis(myTasks)} /></div>}
-        {!isDetail && <MyWork tasks={myTasks} />}
         <BudgetGuide path={pathname} />
         {/* Trang ngân sách đã có nút xem hướng dẫn riêng ở trên. */}
         {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
+        {/* Hai cột: khu làm việc bên trái; thẻ KPI và việc được giao bên phải.
+            Màn chi tiết và màn Kỳ ngân sách tự chia cột nên chỉ có hàng thẻ phía trên. */}
+        <div className={`frame ${isDetail || pathname === '/budget-cycles' ? 'solo' : ''}`}>
         <div className="page" key={pathname}>
           <KpiSlot.Provider value={kpiSlot}>
+          <RailSlot.Provider value={railSlot}>
           <Routes>
             {items.map(([path, , , , page]) => <Route key={path} path={path} element={page} />)}
             {canBudget && <Route path="/plans/:id" element={<PlanDetail />} />}
@@ -302,7 +303,15 @@ export default function App() {
             <Route path="/password" element={<Navigate to="/my-access" replace />} />
             <Route path="*" element={<Navigate to={items[0][0]} replace />} />
           </Routes>
+          </RailSlot.Provider>
           </KpiSlot.Provider>
+        </div>
+        <aside className="frame-rail">
+          <div className="kpi-slot" ref={setKpiSlot} />
+          {!isDetail && pathname !== '/budget-cycles' && myTasks && <div className="kpi-default"><KpiCards items={taskKpis(myTasks)} /></div>}
+          {!isDetail && pathname !== '/budget-cycles' && <MyWork tasks={myTasks} />}
+          <div ref={setRailSlot} />
+        </aside>
         </div>
       </main>
       {reporting && <ReportBug page={pathname} onClose={closeReport} />}

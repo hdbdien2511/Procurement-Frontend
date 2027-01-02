@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -9,7 +9,8 @@ import { Alerts, Modal, PageHead, Req, Skeleton } from '../ui';
 import ActualsPanel from './plan/ActualsPanel';
 import CycleFiles from './plan/CycleFiles';
 import CycleTasks from './plan/CycleTasks';
-import DeadlineCard from './plan/DeadlineCard';
+import { CycleFlow, TemplateCard, WarningCard } from './plan/CycleSide';
+import { GuideButton } from './BudgetGuide';
 import PublishCycleModal from './plan/PublishCycleModal';
 
 const DEADLINES = [
@@ -76,7 +77,9 @@ export default function BudgetCycles() {
   const publishCycle = cycles?.find((c) => c.id === publishing);
   const cycle = cycles && (cycles.find((c) => c.year === year) || cycles.find((c) => c.status !== 'CLOSED') || cycles[0]);
   const [filesOf, setFilesOf] = useState(null);
-  const closeFiles = useCallback(() => setFilesOf(null), []);
+  const [filesVersion, setFilesVersion] = useState(0);
+  const closeFiles = useCallback(() => { setFilesOf(null); setFilesVersion((v) => v + 1); }, []);
+  const templates = useMemo(() => ({ year: cycle?.year, filesVersion }), [cycle?.year, filesVersion]);
 
   // Nút ở màn Tổng quan kỳ mở thẳng đúng việc: ?year=2027&do=edit|actuals|publish.
   const [params, setParams] = useSearchParams();
@@ -140,8 +143,9 @@ export default function BudgetCycles() {
 
   return (
     <>
-      <PageHead title="Kỳ ngân sách">
-        <button type="button" className={cycles?.length ? 'outline' : ''} onClick={() => setEditing({})}>+ Tạo kỳ ngân sách</button>
+      <PageHead title={cycle ? <>{`Kỳ ngân sách ${cycle.year}`} <CycleBadge status={cycle.status} /></> : 'Kỳ ngân sách'}>
+        <GuideButton route="/budget-cycles" />
+        <button type="button" onClick={() => setEditing({})}>+ Tạo kỳ ngân sách</button>
       </PageHead>
       <Alerts error={error} msg={msg} />
       {!cycles && !error && <Skeleton />}
@@ -153,32 +157,40 @@ export default function BudgetCycles() {
               {cycles.map((c) => <button key={c.id} type="button" className={c.id === cycle.id ? 'on' : ''} onClick={() => { setYear(c.year); setMsg(''); setError(''); }}>{`Năm ${c.year}`}</button>)}
             </div>
           )}
-          <div className="overview-grid">
-          <div className="card">
-            <h3>{`Kỳ ngân sách ${cycle.year}`} <CycleBadge status={cycle.status} /></h3>
-            <div className="head-actions">
-              <button type="button" className="outline" onClick={() => setFilesOf(cycle)}>Mẫu và hướng dẫn</button>
-              {cycle.status !== 'CLOSED' && divisions?.id === cycle.id && (
-                <button type="button" className="danger" disabled={divisions.list.some((d) => d.planId && !d.fadDraft)}
-                  data-why="Đã có Phòng ban nhận phiếu, không xóa được kỳ." onClick={() => void remove(cycle)}>Xóa kỳ</button>
-              )}
-              {cycle.status === 'CLOSED' && can('budget_locked.edit') && <button type="button" className="outline" onClick={() => setEditing({ cycle })}>Sửa hạn và ngưỡng</button>}
-            </div>
-            {divisions?.id !== cycle.id ? <Skeleton /> : (
-              <CycleTasks
-                cycle={cycle}
-                divisions={divisions.list}
-                people={people?.id === cycle.id ? people : null}
-                onError={setError}
-                onEdit={() => setEditing({ cycle })}
-                onActuals={() => setActualsYear(cycle.year - 1)}
-                onPublish={() => { setMsg(''); setPublishing(cycle.id); }}
-                onLock={() => void lock(cycle)}
-              />
-            )}
-          </div>
-          <aside><DeadlineCard cycle={cycle} /></aside>
-          </div>
+          {divisions?.id !== cycle.id ? <Skeleton /> : (
+            <>
+              <CycleFlow divisions={divisions.list} />
+              <div className="cycle-grid">
+                <div className="card">
+                  <h3>Tiến độ và các bước thực hiện kỳ ngân sách</h3>
+                  <p className="muted">Theo dõi tiến độ, rà soát và phê duyệt dữ liệu theo từng bước.</p>
+                  {(cycle.status !== 'CLOSED' || can('budget_locked.edit')) && (
+                    <div className="head-actions">
+                      {cycle.status !== 'CLOSED' && (
+                        <button type="button" className="danger" disabled={divisions.list.some((d) => d.planId && !d.fadDraft)}
+                          data-why="Đã có Phòng ban nhận phiếu, không xóa được kỳ." onClick={() => void remove(cycle)}>Xóa kỳ</button>
+                      )}
+                      {cycle.status === 'CLOSED' && <button type="button" className="outline" onClick={() => setEditing({ cycle })}>Sửa hạn và ngưỡng</button>}
+                    </div>
+                  )}
+                  <CycleTasks
+                    cycle={cycle}
+                    divisions={divisions.list}
+                    people={people?.id === cycle.id ? people : null}
+                    onError={setError}
+                    onEdit={() => setEditing({ cycle })}
+                    onActuals={() => setActualsYear(cycle.year - 1)}
+                    onPublish={() => { setMsg(''); setPublishing(cycle.id); }}
+                    onLock={() => void lock(cycle)}
+                  />
+                </div>
+                <aside>
+                  <TemplateCard cycle={templates} onManage={() => setFilesOf(cycle)} onError={setError} />
+                  <WarningCard cycle={cycle} divisions={divisions.list} />
+                </aside>
+              </div>
+            </>
+          )}
         </>
       )}
       {actualsYear && (

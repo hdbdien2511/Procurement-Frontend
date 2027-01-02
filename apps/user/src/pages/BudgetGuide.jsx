@@ -117,6 +117,6 @@ export function GuideButton({ route, allowed = [] }) {
 export default function BudgetGuide({ path }) {
   const route = routeOf(path);
   // Màn chi tiết phiếu đặt nút cạnh tiêu đề, để Flowbar nằm sát thanh trên.
-  if (route === '/plans/:id' || !GUIDED.includes(route) || !HELP[route]) return null;
+  if (route === '/plans/:id' || route === '/budget-cycles' || !GUIDED.includes(route) || !HELP[route]) return null;
   return <div className="guide-show"><GuideButton key={route} route={route} /></div>;
 }

@@ -6,6 +6,7 @@ import { Icon } from '../../icons';
 import { Badge } from '../../status';
 import DivisionDetail from './DivisionDetail';
 import People from './People';
+import { compact } from '../../workspace';
 
 const vnDate = (s) => (s ? s.split('-').reverse().join('/') : '-');
 const released = (d) => d.planId && !d.fadDraft;
@@ -96,6 +97,7 @@ function ReleaseTrack({ cycle, divisions, people }) {
 // Năm việc của một kỳ, làm từ trên xuống. Mỗi việc ghi ai làm, làm gì, xong thì sang đâu.
 export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals, onPublish, onLock, onError }) {
   const { user } = useAuth();
+  const [opened, setOpened] = useState(null);
   const closed = cycle.status === 'CLOSED';
   const request = cycle.publishRequest;
   const mine = request?.by === user.id;
@@ -107,6 +109,7 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
   const hasActuals = cycle.previousActualDivisions > 0;
   const allReleased = total > 0 && releasedCount === total;
   const preparers = people?.preparers?.map((p) => p.name);
+  const submitted = divisions.filter((d) => released(d) && !['DRAFT', 'RETURNED'].includes(d.status)).length;
   const canDraft = !closed && Boolean(people?.preparers?.some((p) => p.id === user.id));
 
   let current = 5;
@@ -123,6 +126,8 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
   const tasks = [
     {
       title: 'Đặt hạn nộp và ngưỡng giải trình',
+      state: due ? ['APPROVED', 'Đã đặt hạn'] : ['PENDING', 'Chưa đặt hạn'],
+      figure: `Ngưỡng: >${cycle.variancePct}%`,
       done: Boolean(due),
       who: preparers,
       detail: <p>{due ? `Phòng ban nộp trước ${vnDate(due)}.` : 'Chưa đặt hạn Phòng ban nộp.'} {`Lệch quá ${cycle.variancePct}% so với thực chi thì phải giải trình.`}</p>,
@@ -130,6 +135,8 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
     },
     {
       title: 'Nạp thực chi năm trước làm số so sánh',
+      state: hasActuals ? ['APPROVED', 'Đã nạp thực chi'] : ['PENDING', 'Chưa có thực chi'],
+      figure: hasActuals ? `Thực chi ${cycle.year - 1}: ${compact(cycle.previousActual)}` : '',
       done: hasActuals,
       who: preparers,
       detail: <p>{hasActuals
@@ -139,7 +146,9 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
     },
     {
       title: `FAD chuẩn bị số dự kiến ${cycle.year}`,
-      optional: true,
+      state: ['DRAFT', 'Không bắt buộc'],
+      figure: `${filled}/${total} Phòng ban đã có số`,
+      bodyLabel: 'danh sách Phòng ban',
       done: filled > 0 || allReleased,
       who: preparers,
       detail: <p>{request
@@ -149,18 +158,23 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
     },
     {
       title: 'Phát hành cho Phòng ban lập dự toán',
+      state: request ? ['PENDING', 'Chờ duyệt phát hành'] : allReleased ? ['APPROVED', 'Đã phát hành'] : ['DRAFT', 'Chưa phát hành'],
+      figure: `${releasedCount}/${total} Phòng ban`,
+      bodyLabel: 'đường đi phát hành',
+      body: total > 0 && <ReleaseTrack cycle={cycle} divisions={divisions} people={people} />,
       done: allReleased,
       detail: (
         <>
           <p>{total ? `Đã phát hành ${releasedCount}/${total} Phòng ban.` : 'Chưa Phòng ban nào bật Lập ngân sách. Bật ở màn Khối, Phòng ban.'}</p>
           {request && <p><b>{`Đang chờ duyệt: ${request.divisions.join(', ')}.`}</b></p>}
-          {total > 0 && <ReleaseTrack cycle={cycle} divisions={divisions} people={people} />}
         </>
       ),
       actions: !closed && <button type="button" className={look(4)} onClick={onPublish}>{publishLabel}</button>,
     },
     {
       title: 'Theo dõi, tổng hợp và khóa kỳ',
+      state: closed ? ['APPROVED', 'Đã khóa kỳ'] : ['DRAFT', 'Chờ hoàn thành'],
+      figure: `${submitted}/${total} đã nộp`,
       done: closed,
       who: preparers,
       detail: <p>{closed ? 'Kỳ đã khóa, không mở lại được.' : 'Xem Phòng ban nào đã nộp, lập gói trình. Khóa kỳ khi không chờ thêm Phòng ban nào.'}</p>,
@@ -174,19 +188,25 @@ export default function CycleTasks({ cycle, divisions, people, onEdit, onActuals
   ];
 
   return (
-    <ol className="task-list">
+    <ol className="step-rows">
       {tasks.map((t, i) => {
         const now = i + 1 === current;
+        const shown = opened === i;
         return (
-          <li key={t.title} className={now ? 'is-current' : t.done ? 'is-done' : ''} aria-current={now ? 'step' : undefined}>
-            <b aria-hidden="true">{t.done && !now ? <Icon name="check" size={14} /> : i + 1}</b>
+          <li key={t.title} className={now ? 'is-current' : ''} aria-current={now ? 'step' : undefined}>
+            <b className="step-no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</b>
             <div className="task-text">
-              <h4>{t.title}{now && <span className="badge IN_PROGRESS">Việc cần làm</span>}{t.optional && <span className="badge">Không bắt buộc</span>}</h4>
+              <h4>{t.title}</h4>
               {t.detail}
               {'who' in t && !t.done && <p className="task-who"><span>Người thực hiện:</span> <People names={t.who} /></p>}
+              {t.body && <button type="button" className="link-btn" aria-expanded={shown} onClick={() => setOpened(shown ? null : i)}>{`${shown ? 'Ẩn' : 'Xem'} ${t.bodyLabel}`}</button>}
             </div>
-            {t.actions && <div className="task-actions">{t.actions}</div>}
-            {t.body && <div className="task-body">{t.body}</div>}
+            <div className="step-state">
+              <span className={`badge ${t.state[0]}`}>{t.state[1]}</span>
+              {t.figure && <small>{t.figure}</small>}
+            </div>
+            <div className="task-actions">{t.actions}</div>
+            {t.body && shown && <div className="task-body">{t.body}</div>}
           </li>
         );
       })}
