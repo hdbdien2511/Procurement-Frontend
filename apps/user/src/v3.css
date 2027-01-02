@@ -1,8 +1,6 @@
 /* Giao diện theo hình dựng v3.0 (docs/06-design/hinh-dung-v3). Nạp sau styles.css nên thắng quy tắc cũ. */
 
-/* Chữ Aptos Narrow hẹp: phóng theo chiều cao chữ thường để đọc được, không phải sửa từng cỡ chữ. */
-body { font-size: 14px; font-size-adjust: .56; }
-button, input, select, textarea { font-size-adjust: inherit; }
+body { font-size: 14px; }
 
 /* Thanh trên */
 .topbar { height: 58px; gap: 8px; padding: 0 28px; }
