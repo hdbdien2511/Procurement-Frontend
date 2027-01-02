@@ -310,8 +310,9 @@ export default function App() {
         <aside className="frame-rail">
           <div className="kpi-slot" ref={setKpiSlot} />
           {!ownLayout && !dashboard.length && <MyWork tasks={myTasks} />}
-          <div ref={setRailSlot} />
         </aside>
+        {/* Khối phụ của màn (mốc hạn...): màn rộng nằm cột phải, màn hẹp nằm dưới, không chen lên trên tiêu đề. */}
+        <div className="rail-slot" ref={setRailSlot} />
         </div>
       </main>
       {reporting && <ReportBug page={pathname} onClose={closeReport} />}

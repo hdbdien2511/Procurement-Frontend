@@ -67,3 +67,10 @@ main .card .track { height: 18px; }
 .detail > .flowbar .wf-steps li.is-current.is-late::before { background: var(--solid-bad); }
 .detail > .flowbar .wf-steps li.is-returned, .detail > .flowbar .wf-steps li.is-rejected { background: none; color: var(--bad-ink); }
 .detail > .flowbar .wf-steps li.is-returned::before, .detail > .flowbar .wf-steps li.is-rejected::before { background: var(--bad-bg); }
+
+/* Khối phụ của màn: cột phải khi có nội dung và đủ rộng. */
+.rail-slot { min-width: 0; }
+@media (min-width: 1200px) {
+  .frame.solo:has(> .rail-slot:not(:empty)) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0 16px; align-items: start; }
+  .frame.solo:has(> .rail-slot:not(:empty)) > .frame-rail { grid-column: 1 / -1; }
+}
