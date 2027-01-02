@@ -31,7 +31,8 @@ export function figures(l) {
     toDate, forecast: total - toDate, total,
     original: budget.original, adjustment: budget.adjustment, budget: budget.total,
     prior: calc.priorActual || 0,
-    amount: splitTotal(l) ?? pick(l.override, l.amount),
+    // Vừa xóa trắng ô đè thì hiện ngay số tự tính.
+    amount: splitTotal(l) ?? pick(l.override, l.auto ?? l.amount),
     y1: pick(sheet.outlook?.[0], calc.outlook?.[0]), y2: pick(sheet.outlook?.[1], calc.outlook?.[1]), y3: pick(sheet.outlook?.[2], calc.outlook?.[2]),
     khoi: pick(sheet.khoiAmount, 0),
   };
@@ -117,6 +118,17 @@ export const changePct = (l) => {
   return f.total > 0 ? ((f.amount - f.total) / f.total) * 100 : f.amount > 0 ? Infinity : 0;
 };
 
+// Số bất thường, chỉ nhắc không chặn.
+export function oddities(l, names) {
+  const f = figures(l);
+  const out = [];
+  if (f.total > 0 && f.amount === 0) out.push('Năm trước có chi mà năm nay bằng 0');
+  if (f.amount < 0 || f.total < 0) out.push('Số âm');
+  if (l.name && names.get(l.name.trim().toLowerCase()) > 1) out.push('Tên khoản trùng với mã khác');
+  return out;
+}
+export const nameCounts = (lines) => lines.reduce((m, l) => (l.name ? m.set(l.name.trim().toLowerCase(), (m.get(l.name.trim().toLowerCase()) || 0) + 1) : m), new Map());
+
 // Bộ lọc dòng cần chú ý; số đếm dùng cho cả thẻ tóm tắt của người duyệt.
 export const FILTERS = {
   big: ['Tăng, giảm nhiều', (l, ctx) => Math.abs(changePct(l)) > ctx.bigPct],
@@ -124,6 +136,7 @@ export const FILTERS = {
   manual: ['Nhập tay đè công thức', (l) => has(l.override) && !l.sheet?.items?.length],
   edited: ['Bạn đã sửa', (l, ctx) => l.editedById === ctx.userId && l.changed?.length > 0],
   changed: ['Đổi so với lần trước', (l) => l.changed?.length > 0],
+  odd: ['Số bất thường', (l, ctx) => oddities(l, ctx.names).length > 0],
   fix: ['Cần sửa', (l) => l.sheet?.fix && !l.sheet.fix.done],
   noproof: ['Chưa có chứng từ', (l, ctx) => l.needsNote && !ctx.files.get(l.costCode)?.length],
 };

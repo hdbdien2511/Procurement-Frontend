@@ -9,7 +9,11 @@ import { dayTime } from './flow';
 import './history.css';
 
 const keyOf = (x) => (x ? `${x.costCode}|${x.expenseType || 'BAU'}|${x.item || ''}` : '');
-const FIELD = { amount: 'Số tiền', justification: 'Diễn giải' };
+const FIELD = {
+  amount: 'Số tiền', justification: 'Diễn giải', payForecast: 'Ước thanh toán', manualEstimate: 'Số ước nhập tay',
+  outlook1: 'Định hướng năm 1', outlook2: 'Định hướng năm 2', outlook3: 'Định hướng năm 3',
+};
+const fieldName = (f) => (f.startsWith('item:') ? `Dòng chi tiết ${f.slice(5)}` : FIELD[f] || f);
 const shown = (v) => {
   if (v === null || v === undefined) return '-';
   return typeof v === 'number' ? money(v) : String(v);
@@ -52,10 +56,16 @@ export default function HistoryDrawer({ year, division, costCode, expenseType, i
   }, []);
 
   useEffect(() => {
-    // Đang mở hộp thoại thì Esc dành cho hộp thoại.
-    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.overlay')) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Có hộp thoại mở sau thì Esc dành cho hộp thoại. Màn lập ngân sách toàn màn hình nằm dưới khung này:
+    // Esc đóng khung trước, không đóng luôn cả màn.
+    const onKey = (e) => {
+      const under = document.querySelector('.budget-screen') ? 1 : 0;
+      if (e.key !== 'Escape' || document.querySelectorAll('.overlay').length > under) return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
   const lines = data?.lines || [];
@@ -69,7 +79,7 @@ export default function HistoryDrawer({ year, division, costCode, expenseType, i
   };
   const entries = (data?.entries || [])
     .filter((e) => tab === 'all' || keyOf(e) === keyOf(line))
-    .filter((e) => !numbersOnly || e.field === 'amount');
+    .filter((e) => !numbersOnly || e.field !== 'justification');
 
   const download = async () => {
     setError('');
@@ -130,7 +140,7 @@ export default function HistoryDrawer({ year, division, costCode, expenseType, i
               {(e.step || e.round > 1) && <small className="muted">{`Bước ${e.step || '-'} · vòng ${e.round}`}</small>}
               {tab === 'all' && <div>{[e.costCode, e.expenseType, e.item].filter(Boolean).join(' · ')}</div>}
               <div className="hd-change">
-                <span>{FIELD[e.field] || e.field}</span>{': '}
+                <span>{fieldName(e.field)}</span>{': '}
                 <span className="hd-old">{shown(e.oldValue)}</span>{' → '}<strong>{shown(e.newValue)}</strong>
                 {diff(e.oldValue, e.newValue) && <span className="muted">{` ${diff(e.oldValue, e.newValue)}`}</span>}
               </div>

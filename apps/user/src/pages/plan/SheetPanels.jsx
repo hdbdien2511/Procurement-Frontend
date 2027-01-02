@@ -76,9 +76,10 @@ export function SettingsPanel({ settings, groups, divisions, costCenter, varianc
   const toggle = (field, on) => onSetting({ required: on ? [...settings.required, field] : settings.required.filter((x) => x !== field) });
   return (
     <>
+      <p className="warnline">Cách tính ở đây dùng cho mọi Phòng ban của kỳ.</p>
       <label>Tỷ lệ tăng chung (%)<input type="number" step="0.5" value={settings.ratePct} disabled={!editable} onChange={(e) => onSetting({ ratePct: e.target.value })} /></label>
       {groups.map((g) => (
-        <label key={g}>{`Tăng giá nhóm ${g} (%)`}<input type="number" step="0.5" placeholder={`${settings.ratePct}`} disabled={!editable}
+        <label key={g}>{`Tăng giá Main Item ${g} (%)`}<input type="number" step="0.5" placeholder={`${settings.ratePct}`} disabled={!editable}
           value={blank(settings.groupRates[g])} onChange={(e) => onSetting({ groupRates: { ...settings.groupRates, [g]: e.target.value } })} /></label>
       ))}
       <label>Tăng mỗi năm của định hướng (%)<input type="number" step="0.5" placeholder={`${settings.ratePct}`} value={blank(settings.outlookRatePct)} disabled={!editable} onChange={(e) => onSetting({ outlookRatePct: e.target.value })} /></label>
@@ -89,7 +90,7 @@ export function SettingsPanel({ settings, groups, divisions, costCenter, varianc
       {[['basis', 'Cơ sở ước tính'], ['factors', 'Yếu tố cấu thành (FAD)']].map(([field, name]) => (
         <label key={field} className="check"><input type="checkbox" checked={settings.required.includes(field)} disabled={!editable} onChange={(e) => toggle(field, e.target.checked)} /> {name}</label>
       ))}
-      <p className="muted">{`Tỷ lệ của từng dòng được ưu tiên, sau đó đến nhóm mã, rồi tỷ lệ chung. Tăng quá ${variancePct}% hoặc mã mới phải giải trình.`}</p>
+      <p className="muted">{`Tỷ lệ của từng dòng được ưu tiên, sau đó đến Main Item, rồi tỷ lệ chung. Tăng quá ${variancePct}% hoặc mã mới phải giải trình.`}</p>
     </>
   );
 }
@@ -171,16 +172,16 @@ export function EvidencePanel({ codes, name, files, editable, planId, userName, 
   );
 }
 
-export function OverviewPanel({ divisions, current, unit, deadline, onSwitch }) {
-  const state = (d) => (d.planId && !d.fadDraft ? 'Đã phát hành' : d.forecast?.problem ? 'Đang lập' : d.forecast ? 'Đủ số' : 'Chưa lập');
+export function OverviewPanel({ divisions, current, unit, deadline, stateOf, onSwitch }) {
   return (
     <table className="line-items">
-      <thead><tr><th>Phòng ban</th><th>Trạng thái</th><th>Tổng forecast</th><th>Hạn</th></tr></thead>
+      <thead><tr><th>Phòng ban</th><th>Trạng thái</th><th>Mã thiếu</th><th>Tổng forecast</th><th>Hạn</th></tr></thead>
       <tbody>
         {divisions.map((d) => (
           <tr key={d.code}>
             <td><button type="button" className="mini" disabled={d.code === current} data-why="Đang xem Phòng ban này." onClick={() => onSwitch(d.code)}>{d.code}</button></td>
-            <td>{state(d)}{d.forecast?.problem && <small className="muted">{d.forecast.problem}</small>}</td>
+            <td>{stateOf(d)}{d.forecast?.problem && <small className="muted">{d.forecast.problem}</small>}</td>
+            <td className="n">{d.forecast ? d.forecast.missing : '-'}</td>
             <td className="n">{d.forecast ? unit.show(d.forecast.total) : '-'}</td>
             <td>{deadline}</td>
           </tr>
@@ -229,7 +230,7 @@ export function SubmitPanel({ divisions, current, ready, approvers, noProof, onS
   );
 }
 
-export function ReleasePanel({ lines, unit, year, summary, userId, onConfirm, busy }) {
+export function ReleasePanel({ lines, unit, year, summary, userId, noProof, onConfirm, busy }) {
   const live = lines.map(figures);
   const total = live.reduce((s, f) => s + f.amount, 0);
   const before = live.reduce((s, f) => s + f.total, 0);
@@ -242,6 +243,7 @@ export function ReleasePanel({ lines, unit, year, summary, userId, onConfirm, bu
         <dt>Mã bạn đã sửa</dt><dd>{lines.filter((l) => l.editedById === userId && l.changed?.length).length}</dd>
         <dt>Mã đánh dấu cần sửa</dt><dd>{lines.filter((l) => l.sheet?.fix && !l.sheet.fix.done).length}</dd>
       </dl>
+      {noProof.length > 0 && <p className="warnline">{`Nhắc (không chặn): ${noProof.join(', ')} tăng quá ngưỡng hoặc là khoản mới, chưa có chứng từ.`}</p>}
       <b>Nhận thư kèm tệp tổng hợp:</b>
       <ul>{(summary?.receivers || []).map((n) => <li key={n}>{n}</li>)}</ul>
       <button type="button" disabled={busy} data-why="Đang xử lý." onClick={onConfirm}>Xác nhận phát hành</button>

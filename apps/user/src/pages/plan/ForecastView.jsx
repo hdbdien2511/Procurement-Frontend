@@ -7,7 +7,7 @@ import { ask, askText } from '../../dialog';
 import { encodeFiles, saveFile } from '../../review';
 import { Alerts, Modal, Skeleton } from '../../ui';
 import ActualsPanel from './ActualsPanel';
-import { FILTERS, VIEWS, figures, keyOf } from './columns';
+import { FILTERS, VIEWS, figures, groupOf, keyOf, nameCounts } from './columns';
 import ForecastSheet from './ForecastSheet';
 import HistoryDrawer from './HistoryDrawer';
 import PlanLink from './PlanLink';
@@ -57,23 +57,26 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
   const [tab, setTab] = useState('BAU');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState(null);
-  const [bigPct, setBigPct] = useState(10);
+  const [ownPct, setBigPct] = useState(null);
   const [columns, setColumns] = useState(readColumns);
   const [picked, setPicked] = useState(() => new Set());
   const [panel, setPanel] = useState(null);
   const [fill, setFill] = useState('');
   const [actuals, setActuals] = useState(false);
   const [reasons, setReasons] = useState(null);
-  const [numbers, setNumbers] = useState(false);
+  const [numbers, setNumbers] = useState(null);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const closeNumbers = useCallback(() => setNumbers(false), []);
+  const closeNumbers = useCallback(() => setNumbers(null), []);
   const accept = useCallback((d) => {
     setData(d);
-    setForm({ costCenter: d.header?.costCenter || (d.costCenters.includes(d.division) ? d.division : d.costCenters[0] || ''), settings: d.settings, lines: d.lines });
+    setForm({
+      costCenter: d.header?.costCenter || (d.costCenters.includes(d.division) ? d.division : d.costCenters[0] || ''),
+      settings: d.settings, lines: d.lines, revision: d.revision,
+    });
     setDirty(false);
     setPast([]);
     setRevision((n) => n + 1);
@@ -82,7 +85,13 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
     api(`/budget-cycles/${cycle.id}/divisions`).then(setDivisions).catch((e) => setError(e.message));
     api(`/budget-cycles/${cycle.id}/people`).then(setPeople).catch(() => setPeople(null));
   }, [cycle.id]);
-  useEffect(() => { api(path).then(accept).catch((e) => setError(e.message)); }, [path, accept]);
+  // Vừa mở mà đang bị trả lại thì người lập thấy ngay các dòng cần sửa.
+  useEffect(() => {
+    api(path).then((d) => {
+      accept(d);
+      if (d.header?.decision === 'RETURNED' && d.role === 'preparer' && d.lines.some((l) => l.sheet?.fix && !l.sheet.fix.done)) setFilter('fix');
+    }).catch((e) => setError(e.message));
+  }, [path, accept]);
   useEffect(loadSide, [loadSide]);
 
   const planId = data?.planId;
@@ -117,6 +126,7 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
   const approver = data.role === 'approver';
   const full = data.lastMonth >= 12;
   const current = divisions.find((d) => d.code === data.division);
+  const bigPct = ownPct ?? data.variancePct;
 
   // File chứng từ theo mã, mỗi tên chỉ lấy bản mới nhất.
   const files = new Map();
@@ -135,12 +145,12 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
   };
   const undo = () => { setForm(past[past.length - 1]); setPast(past.slice(0, -1)); setTyping({ tag: '', at: 0 }); setDirty(true); };
   const setLines = (patches) => change({ lines: form.lines.map((l) => patches.get(keyOf(l)) || l) });
-  const setSetting = (patch) => change({ settings: { ...form.settings, ...patch } }, `settings:${Object.keys(patch).join()}`);
+  const setSetting = (patch) => change({ settings: { ...form.settings, ...patch }, settingsChanged: true }, `settings:${Object.keys(patch).join()}`);
   const setLine = (key, patch) => change({ lines: form.lines.map((l) => (keyOf(l) === key ? { ...l, ...patch } : l)) }, `${key}:${Object.keys(patch).join()}`);
 
   const live = form.lines.filter((l) => !l.excluded);
   const removed = form.lines.filter((l) => l.excluded);
-  const ctx = { bigPct, userId: user.id, files };
+  const ctx = { bigPct, userId: user.id, files, names: nameCounts(live) };
   const shown = live.filter((l) => l.expenseType === tab && findText(search, l.costCode, l.name) && (!filter || FILTERS[filter][1](l, ctx)));
   const countOf = (name) => live.filter((l) => FILTERS[name][1](l, ctx)).length;
   const incomplete = live.filter((l) => l.missing?.length);
@@ -148,7 +158,8 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
   const noProof = live.filter((l) => FILTERS.noproof[1](l, ctx)).map((l) => l.costCode);
   const total = live.reduce((s, l) => s + figures(l).amount, 0);
   const before = live.reduce((s, l) => s + figures(l).total, 0);
-  const order = (items) => [...new Set(items)].sort((a, b) => a.localeCompare(b, 'vi'));
+  const rank = (name) => { const at = data.mainItems.indexOf(name); return at < 0 ? data.mainItems.length : at; };
+  const order = (items) => [...new Set(items)].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'vi'));
   const free = data.codes.filter((c) => !live.some((l) => l.costCode === c.code));
   const panelLine = panel?.key && form.lines.find((l) => keyOf(l) === panel.key);
   const openPanel = (kind, line) => setPanel(line ? { kind, key: keyOf(line), codes: [line.costCode] } : { kind });
@@ -175,14 +186,15 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
 
   const payload = (extra) => ({
     costCenter: form.costCenter,
-    settings: {
+    revision: form.revision,
+    settings: form.settingsChanged ? {
       ratePct: Number(form.settings.ratePct) || 0,
       groupRates: Object.fromEntries(Object.entries(form.settings.groupRates).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)])),
       months: Number(form.settings.months),
       spreadPct: Number(form.settings.spreadPct) || 0,
       outlookRatePct: numberOrNull(form.settings.outlookRatePct),
       required: form.settings.required,
-    },
+    } : undefined,
     lines: form.lines.map((l) => ({
       costCode: l.costCode, expenseType: l.expenseType, method: l.method || null, months: l.months || null,
       ratePct: numberOrNull(l.ratePct), manualEstimate: numberOrNull(l.manualEstimate), override: numberOrNull(l.override),
@@ -304,7 +316,10 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
   const request = cycle.publishRequest;
   const stateOf = (d) => {
     if (d.planId && !d.fadDraft) return 'Đã phát hành';
-    return request?.divisions.includes(d.code) ? 'Chờ duyệt' : 'Đang lập';
+    if (request?.divisions.includes(d.code)) return 'Chờ duyệt';
+    if (d.forecast?.decision === 'RETURNED') return 'Bị trả lại';
+    if (d.forecast?.decision === 'REJECTED') return 'Đã loại';
+    return d.forecast ? 'Đang lập' : 'Chưa lập';
   };
 
   const side = () => {
@@ -324,7 +339,7 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
         onUpload={upload} onRemove={(f) => void removeFile(f)} onError={setError} />);
     }
     if (panel.kind === 'settings') {
-      return wrap('Cách tính chung', <SettingsPanel settings={form.settings} groups={order(live.map((l) => l.group))} divisions={data.costCenters} costCenter={form.costCenter}
+      return wrap('Cách tính chung', <SettingsPanel settings={form.settings} groups={order(live.map(groupOf))} divisions={data.costCenters} costCenter={form.costCenter}
         variancePct={data.variancePct} editable={editable} onSetting={setSetting} onCostCenter={(costCenter) => change({ costCenter })} />);
     }
     if (panel.kind === 'columns') return wrap('Chọn cột hiển thị', <ColumnsPanel shown={columns} year={data.year} lastMonth={data.lastMonth} onChange={chooseColumns} />);
@@ -332,7 +347,7 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
       return wrap(`Thêm mã vào tab ${tab}`, <AddPanel tab={tab} free={free} division={data.division} editable={editable} dirty={dirty} onAdd={add} onCreate={create} />);
     }
     if (panel.kind === 'overview') {
-      return wrap('Tổng quan phòng ban', <OverviewPanel divisions={divisions} current={data.division} unit={unit} deadline={deadline}
+      return wrap('Tổng quan phòng ban', <OverviewPanel divisions={divisions} current={data.division} unit={unit} deadline={deadline} stateOf={stateOf}
         onSwitch={(next) => void leave(() => onSwitch(next))} />, 'wide');
     }
     if (panel.kind === 'history') return wrap('Lịch sử trình, sửa', <HistoryPanel history={data.history} unit={unit} />);
@@ -341,7 +356,7 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
         noProof={noProof} busy={busy} onSubmit={(codes) => void submit(codes)} />);
     }
     if (panel.kind === 'release') {
-      return wrap(`Phát hành ngân sách ${data.division}`, <ReleasePanel lines={live} unit={unit} year={data.year} summary={current} userId={user.id} busy={busy} onConfirm={() => void release()} />);
+      return wrap(`Phát hành ngân sách ${data.division}`, <ReleasePanel lines={live} unit={unit} year={data.year} summary={current} userId={user.id} noProof={noProof} busy={busy} onConfirm={() => void release()} />);
     }
     return null;
   };
@@ -435,7 +450,7 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
               </label>
             </Menu>
             <Menu label="Khác">
-              <button type="button" onClick={() => setNumbers(true)}>Lịch sử sửa số</button>
+              <button type="button" onClick={() => setNumbers({})}>Lịch sử sửa số</button>
               <button type="button" onClick={() => openPanel('history')}>Lịch sử trình, trả lại</button>
               <button type="button" disabled={!data.header} data-why="Chưa lưu bảng lần nào." onClick={() => void saveFile(`${path}/xlsx`).catch((e) => setError(e.message))}>Tải Excel</button>
               {!full && <button type="button" onClick={() => openPanel('settings')}>Cách ước tháng còn lại</button>}
@@ -446,7 +461,7 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
         <div className="budget-main">
           <ForecastSheet lines={shown} all={live} tab={tab} year={data.year} lastMonth={data.lastMonth} columns={columns} formulas={formulas} editable={editable} role={data.role}
             userId={user.id} canComment={!data.released} required={form.settings.required} unit={unit} order={order} files={files} bigPct={bigPct} picked={picked} onPick={pickRow}
-            current={panel?.key} searching={Boolean(search.trim() || filter)} onLine={setLine} onLines={setLines} onRemove={remove} onPanel={openPanel} onFiles={upload} divisionName={data.division}
+            current={panel?.key} onHistory={(l) => setNumbers({ costCode: l.costCode, expenseType: l.expenseType })} searching={Boolean(search.trim() || filter)} onLine={setLine} onLines={setLines} onRemove={remove} onPanel={openPanel} onFiles={upload} divisionName={data.division}
             onComment={(method, l, body) => annotate(method, `${path}/comment`, { ...lineRef(l), ...body })}
             onFix={(l, action) => void annotate('POST', `${path}/fix`, { ...lineRef(l), action })}
             empty={data.lastMonth > 0 && editable ? 'Chưa có dòng nào. Chọn Cách tính rồi Tính lại từ thực chi.' : 'Chưa có dòng nào. Bấm Thêm mã.'} />
@@ -466,6 +481,7 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
               {removed.map((l) => <button key={keyOf(l)} type="button" className="outline" disabled={!editable} data-why={lockWhy} onClick={() => setLine(keyOf(l), { excluded: false })}>{`Khôi phục ${l.costCode}`}</button>)}
             </>
           )}
+          {countOf('odd') > 0 && <button type="button" className="outline" onClick={() => setFilter(filter === 'odd' ? null : 'odd')}>{filter === 'odd' ? 'Xem tất cả' : `Nhắc: ${countOf('odd')} dòng số bất thường`}</button>}
           <span className="spacer" />
           <span className="muted hint">{`Ctrl + bấm vào dòng để tính tổng. Số xanh đậm: nhập tay. Ô ${data.year} tô vàng: tăng, giảm trên ${bigPct}%. Dán từ Excel: Ctrl+V vào ô đầu tiên.`}{approver ? ' Gạch xanh dương: bạn đã sửa. Gạch xanh lá: đổi so với lần trước.' : ''}</span>
           <button type="button" className={approver ? 'outline' : ''} disabled={Boolean(saveWhy)} data-why={saveWhy} onClick={() => void save()}>{approver ? 'Lưu chỉnh sửa' : 'Lưu nháp'}</button>
@@ -481,10 +497,14 @@ export default function ForecastView({ cycle, code, onBack, onChanged, onSwitch 
 
         {actuals && (
           <Modal title="Thực chi theo tháng" wide onClose={() => setActuals(false)}>
-            <ActualsPanel initialYear={data.year - 1} onImported={() => { loadSide(); void reload(); }} />
+            <ActualsPanel initialYear={data.year - 1} onImported={() => {
+              loadSide();
+              if (dirty) setMsg('Đã nạp tệp. Số đang sửa dở được giữ: lưu xong thì chọn Cách tính rồi Tính lại từ thực chi.');
+              else void reload();
+            }} />
           </Modal>
         )}
-        {numbers && <HistoryDrawer year={data.year} division={data.division} refreshKey={revision} onClose={closeNumbers} />}
+        {numbers && <HistoryDrawer year={data.year} division={data.division} costCode={numbers.costCode} expenseType={numbers.expenseType} refreshKey={revision} onClose={closeNumbers} />}
         {reasons && <ReasonModal details={reasons} onDone={(list) => { setReasons(null); if (list) void save({ reasons: list }); }} />}
       </div>
     </Modal>

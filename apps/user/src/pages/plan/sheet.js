@@ -8,10 +8,14 @@ export const findText = (search, ...values) => !search.trim() || plain(values.jo
 export function parseNumber(text, size) {
   const raw = String(text ?? '').replace(/\s/g, '');
   if (raw === '' || raw === '-') return null;
-  // 1,234,567.5 là kiểu Anh; còn lại đọc theo kiểu Việt: 1.234.567,5.
-  const english = /^\d{1,3}(,\d{3}){2,}(\.\d+)?$/.test(raw) || /^\d{1,3}(,\d{3})+\.\d+$/.test(raw);
-  const n = Number(english ? raw.replace(/,/g, '') : raw.replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * size) : undefined;
+  // Dấu chấm chỉ là phân nghìn khi đúng nhóm 3 số: 1.234.567,5. Còn "1.5" là một phẩy năm.
+  // Kiểu Anh (1,234,567.5) nhận khi không thể hiểu theo kiểu Việt; VND không có số lẻ nên "1,234" là một nghìn hai trăm.
+  let plainNumber;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw)) plainNumber = raw.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(,\d{3}){2,}(\.\d+)?$/.test(raw) || /^\d{1,3}(,\d{3})+\.\d+$/.test(raw) || (size === 1 && /^\d{1,3}(,\d{3})+$/.test(raw))) plainNumber = raw.replace(/,/g, '');
+  else if (/^\d+([.,]\d+)?$/.test(raw)) plainNumber = raw.replace(',', '.');
+  else return undefined;
+  return Math.round(Number(plainNumber) * size);
 }
 
 // Chỉ coi là dán vùng ô khi có từ hai ô trở lên; một ô thì để trình duyệt dán bình thường.

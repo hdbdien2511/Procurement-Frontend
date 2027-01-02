@@ -1,8 +1,9 @@
 // Bảng lập ngân sách theo bản demo: nhóm Main Item, cột cố định bên trái, dòng tổng, sửa ngay trong ô.
 import { Fragment, useState } from 'react';
 import { Icon } from '../../icons';
+import { notify } from '../../notify';
 import { dateTime } from '../../review';
-import { columnsOf, figures, groupOf, itemAmount, keyOf, roman, PASTE, TEXT_COLS } from './columns';
+import { columnsOf, figures, groupOf, itemAmount, keyOf, nameCounts, oddities, roman, PASTE, TEXT_COLS } from './columns';
 import { parseNumber, pasteGrid } from './sheet';
 
 const has = (v) => v !== null && v !== undefined && v !== '';
@@ -20,6 +21,7 @@ export function Num({ value, unit, disabled, label, missing, col, row, title, on
     if (text !== start) {
       const n = parseNumber(text, unit.size);
       if (n !== undefined) onChange(n);
+      else notify(`Không đọc được số "${text}". Ô giữ số cũ.`);
     }
     setText(null);
   };
@@ -55,12 +57,13 @@ const Chevron = ({ open }) => <span aria-hidden="true" className={open ? 'chev o
 
 export default function ForecastSheet({
   lines, all, tab, year, lastMonth, columns, formulas, editable, role, userId, canComment, required, unit, order, files, bigPct,
-  picked, onPick, current, searching, onLine, onLines, onRemove, onComment, onFix, onPanel, onFiles, divisionName, empty,
+  picked, onPick, current, searching, onHistory, onLine, onLines, onRemove, onComment, onFix, onPanel, onFiles, divisionName, empty,
 }) {
   const [closed, setClosed] = useState(() => new Set());
   const [opened, setOpened] = useState(() => new Set());
   const { cols, bands } = columnsOf(columns, year, lastMonth);
   const inTab = all.filter((l) => l.expenseType === tab);
+  const names = nameCounts(all);
   const items = order(inTab.map(groupOf));
   const shownOf = (item) => lines.filter((l) => groupOf(l) === item);
   // Thứ tự dòng đang hiện, dùng khi dán một vùng ô từ Excel.
@@ -74,6 +77,7 @@ export default function ForecastSheet({
     if (!editable || !col || !grid) return;
     event.preventDefault();
     const patches = new Map();
+    let bad = 0;
     grid.forEach((cells, r) => {
       const line = rows[Number(row) + r];
       if (!line) return;
@@ -82,12 +86,14 @@ export default function ForecastSheet({
         const name = pasteCols[pasteCols.indexOf(col) + c];
         if (!name) return;
         const value = TEXT_COLS.includes(name) ? raw.trim() : parseNumber(raw, unit.size);
+        if (value === undefined) bad += 1;
         if (value !== undefined) next = { ...next, ...PASTE[name](next, value) };
       });
       patches.set(keyOf(line), next);
     });
     event.target.blur();
     onLines(patches);
+    if (bad) notify(`${bad} ô không đọc được số nên giữ số cũ.`);
   };
 
   const total = (col, list) => {
@@ -114,6 +120,13 @@ export default function ForecastSheet({
     const moved = col.changes && l.changed?.includes(col.changes);
     const mark = moved ? (role === 'approver' && l.editedById === userId ? ' mine' : ' resent') : '';
     const value = col.get(f, l);
+    // Số cũ của ô đã đổi, bấm để xem lịch sử của dòng.
+    const old = moved ? l.was?.[col.changes] : undefined;
+    const before = old === undefined ? null : (
+      <button type="button" className="was" title={l.editedBy ? `Sửa bởi ${l.editedBy}` : undefined} onClick={() => onHistory(l)}>
+        {`Trước: ${col.changes === 'amount' ? unit.show(old) : old || '-'}`}
+      </button>
+    );
 
     if (col.band === 'khoi') {
       if (col.type === 'comment') return <td key={col.id} className="t lock"><Thread list={l.threads?.khoi || []} legacy={l.sheet?.khoiComment} userId={userId} canAdd={false} /></td>;
@@ -147,6 +160,7 @@ export default function ForecastSheet({
             <button type="button" className={list.length ? 'pin has' : 'pin'} aria-label={`Chứng từ ${l.costCode}`} title={list.length ? list.map((x) => x.name).join('\n') : 'Đính kèm chứng từ'}
               onClick={() => onPanel('evidence', l)}><Icon name="clip" size={16} />{list.length || '+'}</button>
           </div>
+          {before}
         </td>
       );
     }
@@ -158,6 +172,7 @@ export default function ForecastSheet({
         <Num col={col.paste} row={row} label={label} unit={unit} value={value} disabled={!editable || (col.id === 'f27' && Boolean(split))}
           title={typed ? 'Số nhập tay. Xóa trắng ô để quay về công thức.' : split && col.id === 'f27' ? 'Bằng tổng các dòng chi tiết.' : formulas[col.id]}
           onChange={(v) => onLine(keyOf(l), PASTE[col.paste](l, v))} />
+        {before}
       </td>
     );
   };
@@ -224,6 +239,8 @@ export default function ForecastSheet({
                             </>
                           ) : editable && <button type="button" className="mini row-act" onClick={() => onPanel('items', l)}>+ Tách chi tiết</button>}
                           <button type="button" className="mini row-act" onClick={() => onPanel('calc', l)}>Cách tính</button>
+                          {!l.added && <button type="button" className="mini row-act" onClick={() => onHistory(l)}>Lịch sử</button>}
+                          {oddities(l, names).map((why) => <span key={why} className="odd">{why}</span>)}
                           {l.warnings?.length > 0 && <button type="button" className="mini warn" title="Cần kiểm tra số ước" aria-label={`Cảnh báo ${l.costCode}`} onClick={() => onPanel('calc', l)}><Icon name="alert" size={16} /></button>}
                           {role === 'approver' && !l.added && <button type="button" className={fix ? 'mini bad' : 'mini row-act'} onClick={() => onFix(l, fix ? 'clear' : 'flag')}>{fix ? (fix.done ? 'Đã sửa, gỡ dấu' : 'Cần sửa, gỡ dấu') : 'Cần sửa'}</button>}
                           {role === 'preparer' && fix && (
