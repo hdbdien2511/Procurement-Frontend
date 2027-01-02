@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../api';
 import { Badge, STATUS_LABEL } from '../status';
-import { Alerts, DataTable, PageHead, Skeleton } from '../ui';
+import { Icon } from '../icons';
+import { Alerts, DataTable, Modal, PageHead, Skeleton } from '../ui';
 import AnnualReview, { DECISION } from './contracts/AnnualReview';
 import ContractForm from './contracts/ContractForm';
 import ContractImport from './contracts/ContractImport';
@@ -120,6 +121,8 @@ function Forecast({ rows, today }) {
 
 export default function ContractReport() {
   const [data, setData] = useState(null);
+  const [help, setHelp] = useState(false);
+  const closeHelp = useCallback(() => setHelp(false), []);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [tab, setTab] = useState('overview');
@@ -249,12 +252,17 @@ export default function ContractReport() {
   return (
     <>
       <PageHead title="Theo dõi hợp đồng" note="Thời hạn, thanh toán, bảo lãnh, tuân thủ và tiến độ ký. Số tiền không cộng gộp giữa các loại tiền.">
+        <button type="button" className="outline" onClick={() => setHelp(true)}><Icon name="help" size={16} />Hướng dẫn nhanh</button>
         {data.canEdit && <button type="button" className="outline" onClick={() => { setMsg(''); setImporting(true); }}>Nhập từ Excel</button>}
         {data.canEdit && <button type="button" onClick={open({})}>Thêm hợp đồng</button>}
       </PageHead>
       <Alerts error={error} msg={msg} />
-      <p className="muted">Nhắc hạn mỗi ngày: điều phối viên, người xác nhận hợp đồng và người phụ trách (ghi đúng họ tên tài khoản). Mốc: hết hiệu lực 90, 30, 7 ngày; báo không gia hạn và bảo lãnh 30, 7 ngày; thanh toán 7 ngày; khi quá hạn. Email chỉ gửi khi đã cấu hình hộp thư.</p>
-      <p className="muted">Hợp đồng ký qua cổng có điều khoản tự gia hạn được app tự đánh dấu từ bản Word. Mỗi năm FAD và Pháp chế được yêu cầu rà soát, mở 60 ngày trước hạn phản hồi.</p>
+      {help && (
+        <Modal title="Hướng dẫn nhanh" drawer onClose={closeHelp}>
+          <p>Nhắc hạn mỗi ngày: điều phối viên, người xác nhận hợp đồng và người phụ trách (ghi đúng họ tên tài khoản). Mốc: hết hiệu lực 90, 30, 7 ngày; báo không gia hạn và bảo lãnh 30, 7 ngày; thanh toán 7 ngày; khi quá hạn. Email chỉ gửi khi đã cấu hình hộp thư.</p>
+          <p>Hợp đồng ký qua cổng có điều khoản tự gia hạn được app tự đánh dấu từ bản Word. Mỗi năm FAD và Pháp chế được yêu cầu rà soát, mở 60 ngày trước hạn phản hồi.</p>
+        </Modal>
+      )}
       <Kpis items={[
         { label: 'Hợp đồng trong bộ lọc', value: rows.length, note: `${suppliers.size} nhà cung cấp đang hiệu lực`, onClick: () => setTab('list') },
         { label: 'Giá trị', value: byCurrency(rows, (c) => c.amount), note: `Đã trả: ${byCurrency(rows, (c) => c.pay.paid)}`, onClick: () => setTab('list') },

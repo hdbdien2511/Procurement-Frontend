@@ -3812,4 +3812,8 @@ export default {
   "Trong cửa sổ, bấm Xem forecast ở từng Phòng ban. Bạn sửa, thêm, xóa dòng và góp ý được, rồi bấm Lưu và tính lại.": "In the window, choose View forecast for each department. You can edit, add, remove lines and comment, then Save and recalculate.",
   "Bấm Duyệt phát hành: phiếu xuất hiện cho Phòng ban. Trả lại để người trình sửa, Từ chối để loại Phòng ban khỏi đợt này. Người đã trình không tự duyệt được, chỉ Rút lại.": "Choose Approve release: the plan appears for the department. Return sends it back to the requester, Reject removes the department from this round. The requester cannot approve, only withdraw.",
   "Sửa số cả năm thì chia đều 12 tháng.": "Editing the yearly amount spreads it evenly over 12 months.",
+  "Bạn đã bỏ mã có trong forecast của FAD. Ghi lý do bỏ từng mã trước khi gửi duyệt.": "You removed codes that are in the FAD forecast. Give a reason for each before submitting.",
+  "Lý do bỏ {0}, FAD forecast {1} VND": "Reason for removing {0}, FAD forecast {1} VND",
+  "Mã FAD đã forecast nhưng phiếu không còn:": "Codes in the FAD forecast that are no longer in the plan:",
+  "{0}, FAD forecast {1} VND. Lý do: {2}": "{0}, FAD forecast {1} VND. Reason: {2}",
 };

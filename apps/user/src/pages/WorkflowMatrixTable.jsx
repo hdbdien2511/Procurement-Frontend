@@ -15,7 +15,7 @@ export default function WorkflowMatrixTable({ rows, openId, drag, over, stepCoun
             <th className="col-role">Vai trò</th>
             <th className="col-people">Người phụ trách</th>
             <th className="col-sla mid">SLA</th>
-            <th>Cơ chế / Điều kiện</th>
+            <th className="col-rule">Cơ chế / Điều kiện</th>
             <th className="col-act mid">Trạng thái & Thao tác</th>
           </tr>
         </thead>

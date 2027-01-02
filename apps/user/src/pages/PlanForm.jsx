@@ -7,7 +7,7 @@ import { readXlsx } from '../xlsx';
 import { downloadTemplate } from './Import';
 import { ask } from '../dialog';
 
-export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice, comparison, allowed, extra }) {
+export default function PlanForm({ catalog, initial, lockHeader, divisions, submitLabel, onSubmit, actions, notice, comparison, allowed, extra, askRemoved }) {
   const [v, setV] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,6 +39,9 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
       ],
     });
   const total = v.lines.reduce((s, l) => s + inVnd(l), 0);
+  // Mã FAD đã đưa vào mà người lập vừa bỏ hết dòng.
+  const removed = askRemoved ? Object.entries(comparison?.forecast || {}).filter(([code]) => !v.lines.some((l) => l.costCode === code)
+    && (!allowed || allowed(catalog.costCodes.find((c) => c.code === code) || { code }))) : [];
   // Sửa số cả năm của dòng có 12 tháng thì chia đều, phần lẻ dồn vào tháng 12.
   const setYearly = (i, value) => {
     const all = Math.max(0, Number(value) || 0);
@@ -135,6 +138,18 @@ export default function PlanForm({ catalog, initial, lockHeader, divisions, subm
         </label>
       </div>
       {notes.length > 0 && <div className="alert ok">{notes.map((n) => <div key={n}>{n}</div>)}</div>}
+
+      {removed.length > 0 && (
+        <div className="alert warn">
+          <b>Bạn đã bỏ mã có trong forecast của FAD. Ghi lý do bỏ từng mã trước khi gửi duyệt.</b>
+          {removed.map(([code, amount]) => (
+            <label key={code}>
+              <span>{`Lý do bỏ ${code}, FAD forecast ${money(amount)} VND`}</span>
+              <input maxLength={2000} value={v.removedNotes?.[code] || ''} onChange={(e) => setV({ ...v, removedNotes: { ...v.removedNotes, [code]: e.target.value } })} />
+            </label>
+          ))}
+        </div>
+      )}
 
       <div className="table-scroll">
         <table className="edit">

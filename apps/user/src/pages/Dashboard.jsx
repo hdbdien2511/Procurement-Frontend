@@ -1,10 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, money } from '../api';
-import { Skeleton } from '../ui';
-import { Kpis, compact } from '../workspace';
+import { useAuth } from '../auth';
+import { Icon } from '../icons';
+import { CycleBadge } from '../status';
+import { Modal, Skeleton } from '../ui';
+import { Kpis, MyWork, compact } from '../workspace';
 
 // Ngưỡng cảnh báo tạm, chờ FAD xác nhận.
 const WARN_PERCENT = 90;
+const NO_GROUP = 'Chưa xếp Khối';
 
 function groupBy(rows, key) {
   const groups = new Map();
@@ -56,7 +61,7 @@ function Donut({ total }) {
   );
 }
 
-function Bars({ items }) {
+function Bars({ items, onPick }) {
   const max = Math.max(...items.map((g) => Math.max(g.budget, g.actual + g.reserved)), 1);
   return (
     <div>
@@ -65,7 +70,7 @@ function Bars({ items }) {
         const tip = `${g.name} - Dự toán ${money(g.budget)}, thực chi ${money(g.actual)}, tạm giữ ${money(g.reserved)}, còn lại ${money(g.remaining)} VND`;
         return (
           <div className="bar-row" key={g.name} title={tip}>
-            <span>{g.name}</span>
+            <span>{onPick ? <button type="button" className="link-btn" onClick={() => onPick(g.name)}>{g.name}</button> : g.name}</span>
             <div className="track">
               <div className="total" style={{ width: `${(g.budget / max) * 100}%` }} />
               <div className="stack">
@@ -73,7 +78,7 @@ function Bars({ items }) {
                 <i className="reserved" style={{ width: `${(g.reserved / max) * 100}%` }} />
               </div>
             </div>
-            <small className={used >= WARN_PERCENT ? 'neg' : 'muted'}>{used >= WARN_PERCENT ? '⚠ ' : ''}{used}%</small>
+            <small className={used >= WARN_PERCENT ? 'neg' : 'muted'}>{used >= WARN_PERCENT && <Icon name="alert" size={16} />}{used}%</small>
           </div>
         );
       })}
@@ -82,75 +87,126 @@ function Bars({ items }) {
   );
 }
 
-export default function Dashboard() {
+function AmountTable({ head, items }) {
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead><tr><th>{head}</th><th className="num">Dự toán</th><th className="num">Tạm giữ</th><th className="num">Thực chi</th><th className="num">Còn lại</th></tr></thead>
+        <tbody>
+          {items.map((g) => (
+            <tr key={g.name}>
+              <td className={head === 'L8_Code' ? 'l8' : ''}>{g.name}</td><td className="num">{money(g.budget)}</td><td className="num">{money(g.reserved)}</td>
+              <td className="num">{money(g.actual)}</td><td className={`num ${g.remaining < 0 ? 'neg' : ''}`}>{money(g.remaining)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// Chưa có ngân sách hiệu lực: chỉ ra các việc khởi tạo, ai có quyền thì bấm được ngay.
+function StartSteps({ year }) {
+  const { can } = useAuth();
+  const cycle = (todo) => (year ? `/budget-cycles?year=${year}&do=${todo}` : '/budget-cycles');
+  const steps = [
+    [year ? `Nạp thực chi ${year - 1}` : 'Nạp thực chi năm trước', 'Số thực chi là cơ sở lập dự toán.', cycle('actuals'), can('budget_cycle.manage'), 'FAD'],
+    ['Phân quyền L8_Code', 'Gán đơn vị chủ quản cho từng mã chi phí.', '/catalog', can('catalog.manage'), 'Quản trị danh mục'],
+    [year ? `Phát hành kỳ ${year}` : 'Tạo và phát hành kỳ ngân sách', 'Phòng ban nhận phiếu để lập số.', cycle('publish'), can('budget_cycle.manage'), 'FAD'],
+  ];
+  return (
+    <div className="card">
+      <h3>Khởi tạo ngân sách</h3>
+      <ol className="start-steps">
+        {steps.map(([title, note, to, allowed, who], i) => (
+          <li key={title}>
+            <b aria-hidden="true">{i + 1}</b>
+            <div><h4>{title}</h4><p className="muted">{note}</p></div>
+            {allowed ? <Link className="link-btn" to={to}>Thực hiện</Link> : <small className="muted">{`Do ${who} thực hiện`}</small>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export default function Dashboard({ tasks }) {
+  const { can } = useAuth();
   const [data, setData] = useState(null);
   const [year, setYear] = useState('');
   const [error, setError] = useState('');
+  const [cycles, setCycles] = useState([]);
+  const [groups, setGroups] = useState({});
+  const [picked, setPicked] = useState(null);
+  const close = useCallback(() => setPicked(null), []);
 
   useEffect(() => {
     api('/budget-control')
       .then(setData)
       .catch((e) => setError(e.message));
+    // Khối và trạng thái kỳ là thông tin thêm: không tải được thì vẫn xem được số.
+    api('/catalog').then((c) => setGroups(Object.fromEntries(c.divisions.map((d) => [d.code, d.groupName])))).catch(() => {});
+    if (can('budget_plan.view', 'budget_cycle.manage')) api('/budget-cycles').then(setCycles).catch(() => {});
   }, []);
 
   if (error) return <div className="alert error">{error}</div>;
   if (!data) return <Skeleton />;
 
   const years = [...new Set(data.rows.map((r) => r.year))].sort((a, b) => b - a);
-  const current = Number(year) || years[0];
-  const rows = data.rows.filter((r) => r.year === current).map((r) => ({ ...r, project: r.projectCode || '(không dự án)' }));
+  const current = Number(year) || years[0] || cycles[0]?.year;
+  const rows = data.rows.filter((r) => r.year === current).map((r) => ({ ...r, group: groups[r.division] || NO_GROUP, project: r.projectCode || '(không dự án)' }));
   const total = rows.length ? groupBy(rows, 'year')[0] : { budget: 0, reserved: 0, actual: 0, remaining: 0 };
+  const cycle = cycles.find((c) => c.year === current);
   const cards = [
-    ['Dự toán', total.budget, 'wallet', 'blue', 'ngân sách đang hiệu lực'],
-    ['Tạm giữ', total.reserved, 'lock', 'violet', `${percent(total.reserved, total.budget)}% dự toán`],
-    ['Thực chi', total.actual, 'check', 'teal', `${percent(total.actual, total.budget)}% dự toán`],
-    ['Còn lại', total.remaining, 'gauge', total.remaining < 0 ? 'red' : 'amber', `${percent(total.remaining, total.budget)}% dự toán`],
+    ['Dự toán', total.budget, false, 'ngân sách đang hiệu lực'],
+    ['Tạm giữ', total.reserved, false, `${percent(total.reserved, total.budget)}% dự toán`],
+    ['Thực chi', total.actual, false, `${percent(total.actual, total.budget)}% dự toán`],
+    ['Còn lại', total.remaining, total.remaining < 0, `${percent(total.remaining, total.budget)}% dự toán`],
   ];
 
   return (
     <>
       <div className="page-head">
-        <h2>Tổng quan ngân sách {current || ''}</h2>
-        {years.length > 0 && (
-          <select aria-label="Năm" value={current} onChange={(e) => setYear(e.target.value)}>
-            {years.map((y) => <option key={y} value={y}>Năm {y}</option>)}
-          </select>
-        )}
-      </div>
-      <Kpis items={cards.map(([label, value, , tone, note]) => ({ label, value: compact(value), note, bad: tone === 'red', title: `${money(value)} VND` }))} />
-
-      <div className="grid-2">
-        <div className="card">
-          <h3>Cơ cấu sử dụng</h3>
-          {rows.length ? <Donut total={total} /> : <p className="muted">Chưa có ngân sách đang hiệu lực.</p>}
+        <h2>Tổng quan ngân sách {current || ''}{cycle && <CycleBadge status={cycle.status} />}</h2>
+        <div className="head-actions">
+          {years.length > 0 && (
+            <select aria-label="Năm" value={current} onChange={(e) => setYear(e.target.value)}>
+              {years.map((y) => <option key={y} value={y}>Năm {y}</option>)}
+            </select>
+          )}
+          {can('budget_plan.view') && <Link className="btn-link primary" to="/plans"><Icon name="plus" size={16} />Tạo dự toán</Link>}
+          {can('budget_plan.import') && <Link className="btn-link" to="/import"><Icon name="upload" size={16} />Import Excel</Link>}
         </div>
-        {rows.length > 0 && <div className="card"><h3>Theo Phòng ban</h3><Bars items={groupBy(rows, 'division')} /></div>}
+      </div>
+      {rows.length > 0 && <Kpis items={cards.map(([label, value, bad, note]) => ({ label, value: compact(value), note, bad, title: `${money(value)} VND` }))} />}
+
+      <div className="overview-grid">
+        <div>
+          {!rows.length && <StartSteps year={cycle?.year || cycles[0]?.year} />}
+          {rows.length > 0 && (
+            <>
+              <div className="card"><h3>Tiến độ theo Khối</h3><Bars items={groupBy(rows, 'group')} onPick={setPicked} /></div>
+              <div className="card"><h3>Chi tiết theo Phòng ban (VND)</h3><AmountTable head="Phòng ban" items={groupBy(rows, 'division')} /></div>
+            </>
+          )}
+        </div>
+        <div>
+          <MyWork tasks={tasks} />
+          {rows.length > 0 && <div className="card"><h3>Cơ cấu sử dụng</h3><Donut total={total} /></div>}
+        </div>
       </div>
 
       {rows.length > 0 && (
-        <>
-          <div className="grid-2">
-            <div className="card"><h3>Theo BAU / NEW</h3><Bars items={groupBy(rows, 'expenseType')} /></div>
-            <div className="card"><h3>Theo dự án (L10)</h3><Bars items={groupBy(rows, 'project')} /></div>
-          </div>
-          <div className="grid-1-2">
-            <div className="card"><h3>Theo mã chi phí (L8)</h3><Bars items={groupBy(rows, 'costCode')} /></div>
-          <div className="card">
-            <h3>Chi tiết theo Phòng ban (VND)</h3>
-            <table>
-              <thead><tr><th>Phòng ban</th><th className="num">Dự toán</th><th className="num">Tạm giữ</th><th className="num">Thực chi</th><th className="num">Còn lại</th></tr></thead>
-              <tbody>
-                {groupBy(rows, 'division').map((g) => (
-                  <tr key={g.name}>
-                    <td>{g.name}</td><td className="num">{money(g.budget)}</td><td className="num">{money(g.reserved)}</td>
-                    <td className="num">{money(g.actual)}</td><td className={`num ${g.remaining < 0 ? 'neg' : ''}`}>{money(g.remaining)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          </div>
-        </>
+        <div className="grid-2">
+          <div className="card"><h3>Theo BAU / NEW</h3><Bars items={groupBy(rows, 'expenseType')} /></div>
+          <div className="card"><h3>Theo dự án (L10)</h3><Bars items={groupBy(rows, 'project')} /></div>
+        </div>
+      )}
+
+      {picked && (
+        <Modal title={`${picked} - theo L8_Code (VND)`} drawer wide onClose={close}>
+          <AmountTable head="L8_Code" items={groupBy(rows.filter((r) => r.group === picked), 'costCode')} />
+        </Modal>
       )}
     </>
   );

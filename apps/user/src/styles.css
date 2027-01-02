@@ -3,7 +3,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: var(--font-sans); font-variant-numeric: tabular-nums; line-height: 1.45; font-size: 13.5px; color: var(--text-primary); background: var(--bg-canvas); }
 a { color: var(--link); }
-h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 28px; letter-spacing: -.015em; }
+h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 28px; letter-spacing: -.015em; }
 h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; line-height: 20px; }
 h4 { margin: 8px 0 4px; font-size: 11px; text-transform: uppercase; color: var(--text-secondary); letter-spacing: .05em; }
 small { display: block; color: var(--text-secondary); font-size: 12px; font-weight: 400; }
@@ -43,7 +43,7 @@ button.user:hover:not(:disabled) { background: var(--accent-soft-bg); }
 .avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft-bg); color: var(--link); }
 main { padding: 20px; }
 
-.card { background: var(--bg-surface); padding: 16px 20px; border-radius: var(--radius-md); margin-bottom: 16px; border: 1px solid var(--border-default); box-shadow: var(--shadow-card); overflow-x: auto; }
+.card { background: var(--bg-surface); padding: 16px; border-radius: var(--radius-lg); margin-bottom: 16px; border: 1px solid var(--border-default); box-shadow: var(--shadow-card); overflow-x: auto; }
 .card.narrow { max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
 .card.narrow .row { margin: 0; }
 details summary { cursor: pointer; font-weight: 600; }
@@ -1039,7 +1039,7 @@ main:has(.stagebar) { padding-top: 0; }
   .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-areas: 'left main' 'right right'; }
   .workspace.editing { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'main main' 'left right'; }
 }
-@media (min-width: 1366px) {
+@media (min-width: 1280px) {
   .workspace:not(.editing) { grid-template-columns: minmax(0, 26fr) minmax(0, 50fr) minmax(0, 24fr); grid-template-areas: 'left main right'; }
 }
 
@@ -1063,7 +1063,7 @@ main:has(.stagebar) { padding-top: 0; }
 .ws-right .plan-info { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px 12px; }
 .ws-right .plan-info .span-2 { grid-column: 1 / -1; }
 .audit-link { display: block; margin: 8px 0 0; }
-@media (min-width: 1366px) {
+@media (min-width: 1280px) {
   .workspace:not(.editing) .ws-right { position: sticky; top: 130px; max-height: calc(100vh - 142px); overflow-y: auto; }
   .workspace:not(.editing) .ws-right .action-buttons { position: sticky; bottom: 0; padding: 8px 0; background: var(--accent-soft-bg); }
 }
@@ -1227,7 +1227,7 @@ main:has(.kpi-slot:not(:empty)):has(.stagebar) { padding-top: 20px; }
 /* Khung theo hình mẫu (2027-01-02): thẻ viền mảnh, đầu thẻ có vạch chia, nhãn dạng pill, dải bước ngăn bằng ">". */
 .card:not(.table-card):not(.kpi):not(.narrow):not(.action-bar) > h3:first-child, .card > .docbox-head:first-child { margin: -16px -20px 14px; padding: 12px 20px; border-bottom: 1px solid var(--border-default); }
 .card > h3:first-child, .card > .docbox-head h3, .my-work h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; }
-.badge { border-radius: var(--radius-pill); font-size: 11.5px; line-height: 18px; white-space: nowrap; }
+.badge { padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; white-space: nowrap; }
 h2 > .badge { margin-left: 8px; vertical-align: 3px; text-transform: none; letter-spacing: 0; }
 
 .detail > .flowbar, .cycle-flow { min-height: 0; padding: 8px 12px; }
@@ -1249,8 +1249,7 @@ h2 > .badge { margin-left: 8px; vertical-align: 3px; text-transform: none; lette
 .detail-head { padding-bottom: 0; border-bottom: 0; margin-bottom: 12px; }
 .case-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .case-grid > * { min-width: 0; }
-.case-side { order: -1; }
-@media (min-width: 1200px) { .case-grid { grid-template-columns: minmax(0, 68fr) minmax(280px, 32fr); } .case-side { order: 0; } }
+@media (min-width: 1280px) { .case-grid { grid-template-columns: minmax(0, 68fr) minmax(280px, 32fr); } .case-side { position: sticky; top: 72px; max-height: calc(100vh - 84px); overflow-y: auto; } }
 .case-side .card.action-bar { flex-direction: column; align-items: stretch; margin-bottom: 16px; }
 .case-side .action-owner, .case-side .action-comment { flex: none; }
 .case-side .action-buttons { flex-direction: column; margin: 0; }
@@ -1302,3 +1301,45 @@ h2 > .badge { margin-left: 8px; vertical-align: 3px; text-transform: none; lette
 .cycle-sum { gap: 0; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface-subtle); }
 .cycle-sum > div { padding: 10px 12px; }
 .cycle-sum > div + div { border-left: 1px solid var(--border-default); }
+
+/* Đặc tả v3.0 (docs/design-system). */
+.detail > .flowbar, .cycle-flow { border-radius: 10px; }
+.l8, td.l8 { font-family: var(--font-mono); }
+.kpi-row h2 { font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.quick-btn { display: flex; align-items: center; gap: 6px; }
+.quick-btn, .quick-btn:hover:not(:disabled), .quick-btn:active:not(:disabled) { height: 36px; min-height: 36px; padding: 0 10px; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-secondary); font-weight: 500; }
+.quick-btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-primary); }
+.quick-btn kbd { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+@media (max-width: 1439px) { .quick-btn span, .quick-btn kbd { display: none; } }
+.quick-input { width: 100%; }
+.quick-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.quick-row, .quick-row:hover:not(:disabled), .quick-row:active:not(:disabled) { display: flex; justify-content: space-between; gap: 12px; width: 100%; height: auto; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-primary); font-weight: 400; text-align: left; }
+.quick-row.on, .quick-row.on:hover:not(:disabled) { background: var(--accent-soft-bg); }
+.quick-row span { overflow-wrap: anywhere; }
+.quick-row small { flex: none; color: var(--text-secondary); }
+.btn-link { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font-size: 13px; font-weight: 600; text-decoration: none; }
+.btn-link.primary { border-color: var(--accent-primary); background: var(--accent-primary); color: var(--text-inverse); }
+.page-head h2 > .badge { margin-left: 8px; vertical-align: 3px; }
+.overview-grid .my-work-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.start-steps { list-style: none; margin: 0; padding: 0; }
+.start-steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-default); }
+.start-steps li:first-child { border-top: 0; }
+.start-steps li > b { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--border-strong); border-radius: 50%; font-size: 12px; }
+.start-steps h4, .start-steps p { margin: 0; }
+.cond-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.cond-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.cond-list li.ok svg { color: var(--solid-ok); }
+.cond-list li.todo svg { color: var(--solid-warn); }
+.review-part { padding: 8px 0; border-top: 1px solid var(--border-default); }
+.review-part:first-of-type { border-top: 0; padding-top: 0; }
+.review-part small { display: block; color: var(--text-secondary); }
+.review-part .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.flow-table { min-width: 1100px; }
+.flow-table .col-no { width: 50px; }
+.flow-table .col-step { width: 20%; }
+.flow-table .col-role { width: 13%; }
+.flow-table .col-people { width: 19%; }
+.flow-table .col-sla { width: 11%; }
+.flow-table .col-rule { width: 20%; }
+.flow-table .col-act { width: 17%; min-width: 180px; }
+.flow-table .actions { flex-wrap: wrap; }

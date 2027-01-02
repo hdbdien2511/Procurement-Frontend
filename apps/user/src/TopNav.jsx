@@ -4,6 +4,7 @@ import logo from './assets/hsc-logo.png';
 import Bell from './Bell';
 import { Icon } from './icons';
 import LangSwitch from './LangSwitch';
+import QuickSearch from './QuickSearch';
 
 // Một menu thả xuống mở tại một thời điểm; đóng khi rời chuột, bấm ngoài, Esc hoặc đổi trang.
 function useMenu() {
@@ -67,7 +68,7 @@ function useMenu() {
 }
 
 // tabs: [{ name, badge, groups: [[tiêu đề, [[đường dẫn, nhãn, icon]]]] }]
-export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme, onTheme, onReport, user, roles, account, pending, version, onLogout }) {
+export default function TopNav({ screens, tabs, active, crumb, todo, news, onRead, theme, onTheme, onReport, user, roles, account, pending, version, onLogout }) {
   const [open, toggle, ref, close, hover, press] = useMenu();
 
   const links = (list) => list.map(([path, label, icon]) => (
@@ -118,6 +119,7 @@ export default function TopNav({ tabs, active, crumb, todo, news, onRead, theme,
       </div>
 
       <span className="spacer" />
+      <QuickSearch screens={screens} />
       <button type="button" className="icon-btn" onClick={onReport} aria-label="Báo lỗi" title="Báo lỗi"><Icon name="bug" /></button>
       <button type="button" className="icon-btn" onClick={onTheme} aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}>
         <Icon name={theme === 'dark' ? 'sun' : 'moon'} />

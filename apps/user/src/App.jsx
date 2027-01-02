@@ -169,7 +169,7 @@ export default function App() {
   // Nhóm theo luồng nghiệp vụ, trong nhóm xếp theo trình tự thao tác.
   const sections = [
     ['Ngân sách', [
-      ['/dashboard', 'Tổng quan ngân sách', 'grid', canControl, <Dashboard />],
+      ['/dashboard', 'Tổng quan ngân sách', 'grid', canControl, <Dashboard tasks={myTasks} />],
       ['/budget-overview', 'Tổng quan kỳ ngân sách', 'flow', canBudget, null],
       ['/budget-cycles', 'Kỳ ngân sách', 'history', can('budget_cycle.manage'), <BudgetCycles />],
       ['/import', 'Nạp từ Excel', 'upload', can('budget_plan.import'), <Import />],
@@ -236,6 +236,9 @@ export default function App() {
     ? 'Chi tiết hồ sơ rà soát'
     : pathname === '/review/new' ? 'Gửi hồ sơ rà soát' : match?.[1] || 'eProcurement';
 
+  // Các màn tự chia cột: không dựng cột KPI và việc được giao chung.
+  const ownLayout = isDetail || ['/budget-cycles', '/dashboard', '/quan-tri/workflows'].includes(pathname);
+
   // Tab trên cùng gom các nhóm ở trên; "Tổng quan" đứng riêng, "Hỗ trợ" nằm trong menu tài khoản.
   const all = Object.fromEntries(sections);
   const dashboard = all['Ngân sách']?.filter(([path]) => path === '/dashboard') || [];
@@ -266,6 +269,7 @@ export default function App() {
   return (
     <div className="shell">
       <TopNav
+        screens={items}
         tabs={tabs}
         active={match?.[0]}
         crumb={crumb}
@@ -290,7 +294,7 @@ export default function App() {
         {!canBudgetGuide(pathname) && SCREEN_ABOUT[pathname] && <p className="screen-about">{SCREEN_ABOUT[pathname]}</p>}
         {/* Hai cột: khu làm việc bên trái; thẻ KPI và việc được giao bên phải.
             Màn chi tiết và màn Kỳ ngân sách tự chia cột nên chỉ có hàng thẻ phía trên. */}
-        <div className={`frame ${isDetail || pathname === '/budget-cycles' ? 'solo' : ''}`}>
+        <div className={`frame ${ownLayout ? 'solo' : ''}`}>
         <div className="page" key={pathname}>
           <KpiSlot.Provider value={kpiSlot}>
           <RailSlot.Provider value={railSlot}>
@@ -308,8 +312,8 @@ export default function App() {
         </div>
         <aside className="frame-rail">
           <div className="kpi-slot" ref={setKpiSlot} />
-          {!isDetail && pathname !== '/budget-cycles' && myTasks && <div className="kpi-default"><KpiCards items={taskKpis(myTasks)} /></div>}
-          {!isDetail && pathname !== '/budget-cycles' && <MyWork tasks={myTasks} />}
+          {!ownLayout && myTasks && <div className="kpi-default"><KpiCards items={taskKpis(myTasks)} /></div>}
+          {!ownLayout && <MyWork tasks={myTasks} />}
           <div ref={setRailSlot} />
         </aside>
         </div>

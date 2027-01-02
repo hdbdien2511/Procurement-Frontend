@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../api';
 import { CHANNEL_LABEL, dateTime, useSubmit } from '../../review';
-import { Alerts, Modal } from '../../ui';
+import { Alerts } from '../../ui';
 
 const STATE = { OPEN: ['PENDING', 'Cần xử lý'], RESOLVED: ['APPROVED', 'Đã xử lý'], NOTE: ['DRAFT', 'Tham khảo'] };
 
@@ -81,7 +81,7 @@ function Message({ m, children }) {
   );
 }
 
-export default function Discussion({ item, isRequester, onClose, onChanged }) {
+export default function Discussion({ item, isRequester, onChanged }) {
   const [replyTo, setReplyTo] = useState(null);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [error, setError] = useState('');
@@ -100,7 +100,8 @@ export default function Discussion({ item, isRequester, onClose, onChanged }) {
     }
   };
   return (
-    <Modal title="Trao đổi" drawer onClose={onClose}>
+    <section className="card" id="discussion">
+      <h3>Trao đổi và nhật ký rà soát</h3>
       <div className="talk">
         {openCount > 0 && (
           <div className="checks">
@@ -130,6 +131,6 @@ export default function Discussion({ item, isRequester, onClose, onChanged }) {
         </ol>
         {can && <Composer item={item} isRequester={isRequester} onDone={done} />}
       </div>
-    </Modal>
+    </section>
   );
 }

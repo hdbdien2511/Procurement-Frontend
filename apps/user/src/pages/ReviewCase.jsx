@@ -431,6 +431,14 @@ function CaseView({ id }) {
 
   const steps = caseSteps(item);
   const current = steps.filter((x) => x.state === 'current');
+  const reviewer = hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit');
+  // Điều kiện đọc từ dữ liệu hồ sơ, chỉ để xem; máy chủ vẫn là nơi chặn.
+  const conditions = [
+    [!item.valueGap, 'Đủ giá trị và mã ngân sách'],
+    [item.files.every((f) => f.scanStatus !== 'INFECTED' && f.scanStatus !== 'PENDING'), 'Không có tệp nhiễm mã độc hoặc đang chờ quét'],
+    [!item.messages.some((m) => m.status === 'OPEN'), 'Không còn trao đổi cần xử lý'],
+    ...(item.source ? [[!item.sourceBlocksSigning, 'Tờ trình liên quan đã ký duyệt']] : []),
+  ];
   const list = isRequester ? ['/review', 'Hồ sơ của tôi'] : ['/review/queue', 'Hàng chờ rà soát'];
 
   return (
@@ -450,7 +458,7 @@ function CaseView({ id }) {
         </div>
         <div className="head-actions">
           <button type="button" className="outline" onClick={() => setDrawer('audit')}><Icon name="clock" size={16} />Lịch sử</button>
-          <button type="button" className="outline" onClick={() => setDrawer('talk')}><Icon name="message" size={16} />{`Trao đổi (${item.messages.length})`}{item.messages.some((m) => m.status === 'OPEN') && <span className="badge PENDING">{`${item.messages.filter((m) => m.status === 'OPEN').length} còn mở`}</span>}</button>
+          <a className="btn-link" href="#discussion" onClick={(e) => { e.preventDefault(); document.getElementById('discussion')?.scrollIntoView({ behavior: 'smooth' }); }}><Icon name="message" size={16} />{`Trao đổi (${item.messages.length})`}</a>
         </div>
       </div>
       <Alerts error={error} msg={msg} />
@@ -482,25 +490,6 @@ function CaseView({ id }) {
               <span>{item.signedFiles ? 'Đã đính bản ký, chờ FAD xác nhận.' : 'Trình ký theo thẩm quyền, sau đó người đề xuất đính bản đã ký.'}</span>
             </div>
           )}
-          <section className="card">
-            <h3>Phiếu rà soát</h3>
-            {!item.parts.length && <p className="muted">{unclassified ? 'Hồ sơ chờ phân loại, chưa có phiếu rà soát.' : 'Không có phiếu rà soát.'}</p>}
-            {item.parts.map((p) => (
-              <div key={p.id} className="file-row">
-                <div>
-                  <b>{`Phần ${PART_LABEL[p.part] || p.part}`}</b> <Badge status={p.status} />
-                  {p.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
-                  <small>Người phụ trách: {p.assigneeName || 'chưa phân công'} · Hạn: {dateTime(p.dueAt)}</small>
-                </div>
-                <span className="row-actions">
-                  {p.canClaim && <button className="outline" onClick={() => void claimAndOpen(p)}>Nhận & Mở</button>}
-                  {p.canAssign && <button className="outline" onClick={open('assign', { part: p })}>Phân công</button>}
-                  {p.canDecide && <button onClick={open('decide', { part: p, round: item.round })}>Kết luận</button>}
-                </span>
-              </div>
-            ))}
-          </section>
-
           {item.closing && <Closing item={item} run={run} open={open} />}
 
           <CaseCorrections caseId={item.id} />
@@ -530,7 +519,7 @@ function CaseView({ id }) {
             );
           })}
 
-          {hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit') && <RuleCheck caseId={item.id} files={item.files} />}
+          {reviewer && <RuleCheck caseId={item.id} files={item.files} />}
 
           {(item.docType === 'HOP_DONG' || item.docType === 'PHU_LUC') && hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit') && <Negotiation caseId={item.id} />}
 
@@ -540,12 +529,42 @@ function CaseView({ id }) {
             <CompareModal versions={words.map(version)} {...comparing} onClose={() => setComparing(null)} />
           )}
 
+          <Discussion item={item} isRequester={isRequester} onChanged={(ok) => { setMsg(ok); load(); }} />
+
           {item.external && (
             <ExternalApproval info={item.external} path={`/review/cases/${item.id}`} limits={meta?.limits} review={item} last={item.lastApprovalStep}
               onOpen={(f) => void run(() => downloadFile(f.id))} onDone={done} />
           )}
         </div>
         <aside className="case-side">
+          <section className="card">
+            <h3>Thông tin hồ sơ</h3>
+            {merged && <p>Đã gộp vào <Link to={`/review/cases/${merged}`}>hồ sơ gốc</Link>.</p>}
+            <dl className="side-info">
+              {info.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          </section>
+          <section className="card">
+            <h3>Phiếu rà soát hiện tại</h3>
+            {!item.parts.length && <p className="muted">{unclassified ? 'Hồ sơ chờ phân loại, chưa có phiếu rà soát.' : 'Không có phiếu rà soát.'}</p>}
+            {item.parts.map((p) => (
+              <div key={p.id} className="review-part">
+                <b>{`Phần ${PART_LABEL[p.part] || p.part}`}</b> <Badge status={p.status} />
+                {p.overdue && <span className="badge TU_CHOI">Quá hạn</span>}
+                <small>Người phụ trách: {p.assigneeName || 'chưa phân công'} · Hạn: {dateTime(p.dueAt)}</small>
+                {(p.canClaim || p.canAssign || p.canDecide) && (
+                  <span className="row-actions">
+                    {p.canClaim && <button type="button" onClick={() => void claimAndOpen(p)}>Nhận & Mở Review</button>}
+                    {p.canAssign && <button type="button" className="outline" onClick={open('assign', { part: p })}>Phân công</button>}
+                    {p.canDecide && <button type="button" onClick={open('decide', { part: p, round: item.round })}><Icon name="check" size={16} />Kết luận</button>}
+                  </span>
+                )}
+              </div>
+            ))}
+            <ul className="cond-list">
+              {conditions.map(([ok, label]) => <li key={label} className={ok ? 'ok' : 'todo'}><Icon name={ok ? 'check' : 'alert'} size={16} /><span>{label}</span><small className="muted">{ok ? 'Đạt' : 'Chưa đạt'}</small></li>)}
+            </ul>
+          </section>
           <div className="card action-bar">
             <div className="action-owner">
               <h4>{current.length ? `Bước hiện tại: ${current.map((x) => x.name).join(', ')}` : STATUS_LABEL[item.status]}</h4>
@@ -566,25 +585,18 @@ function CaseView({ id }) {
               {words.length > 1 && hasPermission('review.finance', 'review.legal', 'review.coordinate', 'review.audit') && <Link className="link-btn" to={`/review/cases/${item.id}/compare`}>Đối chiếu ba bản</Link>}
             </div>
           </div>
-          <section className="card">
-            <h3>Thông tin hồ sơ</h3>
-            {merged && <p>Đã gộp vào <Link to={`/review/cases/${merged}`}>hồ sơ gốc</Link>.</p>}
-            <dl className="side-info">
-              {info.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-            </dl>
-          </section>
           <dl className="card sum-box">
             <div><dt>Vòng hiện tại</dt><dd>{item.round}</dd></div>
             <div><dt>Số tệp</dt><dd>{item.files.length}</dd></div>
             <div className={item.overdue ? 'wide bad' : 'wide'}><dt>Hạn rà soát</dt><dd>{dateTime(item.dueAt)}</dd></div>
             {item.amount !== null && item.amount !== undefined && <div className="wide"><dt>Giá trị</dt><dd>{`${money(item.amount)} ${item.currency || ''}`}</dd></div>}
           </dl>
+          <button type="button" className="link-btn audit-link" onClick={() => setDrawer('audit')}>Xem lịch sử thay đổi và nhật ký Audit</button>
         </aside>
         </div>
       </div>
 
       {drawer === 'audit' && <CaseAuditDrawer item={item} steps={steps} onClose={closeDrawer} />}
-      {drawer === 'talk' && <Discussion item={item} isRequester={isRequester} onClose={closeDrawer} onChanged={(ok) => { setMsg(ok); load(); }} />}
 
       {dialog?.type === 'version' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} related={dialog.related} />}
       {dialog?.type === 'reviewFiles' && <UploadModal {...common} limits={meta.limits} initialFiles={dialog.files} review />}

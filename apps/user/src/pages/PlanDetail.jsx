@@ -177,6 +177,12 @@ export default function PlanDetail() {
         <div className="alert warn">{d.canEditLocked ? 'Kỳ đã khóa. Bạn vẫn sửa được, mỗi lần lưu phải nhập lý do và số cũ được giữ ở lịch sử phiên bản.' : 'Kỳ ngân sách đã khóa. Chỉ Quản trị mua sắm hoặc FAD sửa được.'}</div>
       )}
       {d.scoped && <div className="alert warn">Bạn đang xem phần được giao. Tổng tiền và các dòng dưới đây chỉ gồm phần đó.</div>}
+      {!editable && d.comparison?.rows?.some((r) => r.removed) && (
+        <div className="alert warn">
+          <b>Mã FAD đã forecast nhưng phiếu không còn:</b>
+          {d.comparison.rows.filter((r) => r.removed).map((r) => <div key={r.costCode}>{`${r.costCode}, FAD forecast ${money(r.forecast)} VND. Lý do: ${r.note || 'chưa ghi'}`}</div>)}
+        </div>
+      )}
       <PlanNext d={d} can={can} editable={editable} restricted={restricted} myOpen={myOpen} canAdjust={canAdjust} frozen={frozen} />
 
       {catalog && <AssignmentPanel d={d} catalog={catalog} editable={open && !frozen} onError={setError} onDone={(ok) => { setMsg(ok); load(); }} />}
@@ -199,6 +205,7 @@ export default function PlanDetail() {
               <PlanForm
                 key={d.revision}
                 comparison={d.comparison}
+                askRemoved
                 allowed={restricted ? (c) => mine(c.code) : null}
                 extra={d.reference ? (lines, addLine) => (
                   <BudgetReference planId={d.id} reference={d.reference} year={d.year} division={d.division}
@@ -213,6 +220,7 @@ export default function PlanDetail() {
                   year: d.year,
                   division: d.division,
                   note: d.note || '',
+                  removedNotes: d.comparison?.removedNotes || {},
                   lines: formLines.map(toForm),
                 }}
                 onSubmit={async (v) => {
@@ -220,7 +228,7 @@ export default function PlanDetail() {
                   if (reason === null) return;
                   await api(`/budget-plans/${id}`, {
                     method: 'PUT',
-                    body: { reason, note: v.note || null, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
+                    body: { reason, note: v.note || null, removedNotes: v.removedNotes, revision: d.revision, lines: v.lines.map((l) => ({ ...l, projectCode: l.projectCode || null })) },
                   });
                   setMsg('Đã lưu.');
                   load();
@@ -228,7 +236,7 @@ export default function PlanDetail() {
                 actions={restricted || !can('budget_plan.edit') ? null : (
                   <>
                     {!d.fadDraft && <button onClick={() => { load(); setConfirming(true); }}>Gửi duyệt</button>}
-                    <button
+                    {!d.fromCycle && <button
                       className="danger"
                       onClick={async () => {
                         if (!await ask(`Xóa phiếu #${d.id}?`)) return;
@@ -239,7 +247,7 @@ export default function PlanDetail() {
                           setError(e.message);
                         }
                       }}
-                    >Xóa phiếu</button>
+                    >Xóa phiếu</button>}
                   </>
                 )}
               />
